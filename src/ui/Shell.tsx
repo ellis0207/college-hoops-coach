@@ -5,8 +5,15 @@ import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
 import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, RecruitsPage, TeamPage } from './screens/World';
 import { SavesPage } from './screens/Saves';
+import { BoxPage, ClockBar, InboxPage, OfficePage, RankingsPage, ScoresPage, StatsPage, TourneysPage, unreadCount } from './screens/Season';
 
 const NAV: { label: string; route: Route }[] = [
+  { label: 'Office', route: { page: 'office' } },
+  { label: 'Inbox', route: { page: 'inbox' } },
+  { label: 'Scoreboard', route: { page: 'scores' } },
+  { label: 'Rankings', route: { page: 'rankings' } },
+  { label: 'Tournaments', route: { page: 'tourneys' } },
+  { label: 'Stats', route: { page: 'stats' } },
   { label: 'Conferences', route: { page: 'home' } },
   { label: 'Play a game', route: { page: 'game' } },
   { label: 'Prospects', route: { page: 'recruits' } },
@@ -18,6 +25,8 @@ const AUTOSAVE_MS = 5 * 60 * 1000;
 
 export function Shell() {
   const { world, route, go, back, history, saveName } = useGame();
+  useGame((s) => s.tick);
+  const unread = unreadCount(world!.seasonState);
 
   // Autosave every few minutes while a world is open.
   useEffect(() => {
@@ -42,7 +51,9 @@ export function Shell() {
         <ul>
           {NAV.map((n) => (
             <li key={n.label}>
-              <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>{n.label}</button>
+              <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>
+                {n.label}{n.route.page === 'inbox' && unread ? <span className="rail-count">{unread}</span> : null}
+              </button>
             </li>
           ))}
         </ul>
@@ -50,6 +61,7 @@ export function Shell() {
         <div className="rail-save">{saveName}</div>
       </nav>
       <main className="main">
+        <ClockBar />
         {history.length > 0 && <button className="back" onClick={back}>Back</button>}
         <Page route={route} />
       </main>
@@ -59,6 +71,13 @@ export function Shell() {
 
 function Page({ route }: { route: Route }) {
   switch (route.page) {
+    case 'office': return <OfficePage />;
+    case 'inbox': return <InboxPage />;
+    case 'scores': return <ScoresPage key={route.day ?? 'today'} day={route.day} />;
+    case 'rankings': return <RankingsPage tab={route.tab} />;
+    case 'tourneys': return <TourneysPage key={route.id ?? 'list'} id={route.id} />;
+    case 'stats': return <StatsPage />;
+    case 'box': return <BoxPage gameId={route.gameId} />;
     case 'home': return <Home />;
     case 'conference': return <ConferencePage id={route.id} />;
     case 'team': return <TeamPage id={route.id} />;

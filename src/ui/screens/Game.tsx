@@ -53,7 +53,7 @@ export function GamePage({ homeId }: { homeId?: string }) {
   );
 }
 
-function GameView({ g, onTeam }: { g: GameResult; onTeam: (id: string) => void }) {
+export function GameView({ g, onTeam }: { g: GameResult; onTeam: (id: string) => void }) {
   const { world } = useGame();
   const w = world!;
   const hs = w.schools[g.homeId];

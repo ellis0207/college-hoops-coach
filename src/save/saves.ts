@@ -1,6 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { World } from '../core/types';
 import { WORLD_VERSION } from '../gen/world';
+import { ensureSeason } from '../season/season';
 
 /** Save system (mechanics 14.04 and 14.05): browser save slots, autosave, file export and import. */
 
@@ -89,6 +90,12 @@ export async function freeSlot(): Promise<string | null> {
 /** Upgrade older saves when the world format changes. */
 export function migrate(world: World): World {
   if (world.version > WORLD_VERSION) throw new Error('This save was made by a newer version of the game.');
+  // Version 2 added the season: schedules, standings, polls and tournaments.
+  if (world.version < 2) {
+    ensureSeason(world);
+    world.history ??= [];
+    world.version = 2;
+  }
   return world;
 }
 
