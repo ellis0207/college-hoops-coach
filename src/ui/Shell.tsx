@@ -18,7 +18,7 @@ export function Shell() {
 
   // Autosave every few minutes while a world is open.
   useEffect(() => {
-    const t = setInterval(() => world && autosave(world, saveName), AUTOSAVE_MS);
+    const t = setInterval(() => world && autosave(world, saveName).catch(() => {}), AUTOSAVE_MS);
     return () => clearInterval(t);
   }, [world, saveName]);
 

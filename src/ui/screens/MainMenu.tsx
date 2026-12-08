@@ -27,9 +27,15 @@ export function MainMenu() {
     try {
       const world = await generateWorldInWorker(seed, DRIFT[drift].value, (step, pct) => setBusy({ step, pct }));
       const name = `World ${seed}`;
-      const slot = (await freeSlot()) ?? 'slot1';
-      await saveWorld(world, slot, name);
-      await autosave(world, name);
+      // Saving can fail where browser storage is blocked; the world still opens.
+      let slot: string | null = null;
+      try {
+        slot = (await freeSlot()) ?? 'slot1';
+        await saveWorld(world, slot, name);
+        await autosave(world, name);
+      } catch {
+        slot = null;
+      }
       setWorld(world, name, slot);
     } catch (e) {
       setError(`The world could not be built: ${e instanceof Error ? e.message : e}`);
