@@ -6,6 +6,8 @@ import {
 import { Face } from '../Face';
 import { Stars, TeamBadge, TeamLink, money, readableOn } from '../bits';
 import { useGame } from '../store';
+import { courtFor, describeAtmosphere, uniformsFor, type Uniform } from '../../data/branding';
+import type { SchoolData } from '../../core/types';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
 const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning' };
@@ -164,6 +166,25 @@ export function TeamPage({ id }: { id: string }) {
             <p className="muted">Head coach, {w.season - hc.birthYear} years old{hc.almaMater !== 'Unknown' ? `, played or studied at ${hc.almaMater}` : ''}</p>
             <p className="prose">{describeCoach(hc)}</p>
           </div>
+        </div>
+      </section>
+
+      <section className="look">
+        <div>
+          <h2>Uniforms</h2>
+          <div className="uniforms">
+            {uniformsFor(s).map((u) => (
+              <figure key={u.name}>
+                <Jersey u={u} />
+                <figcaption>{u.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h2>The floor</h2>
+          <Court s={s} />
+          <p className="prose muted">{describeAtmosphere(s, t.level)}</p>
         </div>
       </section>
 
@@ -385,3 +406,33 @@ export function MediaPage() {
 }
 
 const styleWord = (s: string) => ({ measured: 'measured', 'hot-take': 'loves a hot take', analytical: 'numbers-driven', 'old-school': 'old-school', insider: 'well-sourced insider' }[s] ?? s);
+
+function Jersey({ u }: { u: Uniform }) {
+  return (
+    <svg viewBox="0 0 80 90" width="80" height="90" role="img" aria-label={`${u.name} jersey`}>
+      <path d="M22 4 L32 4 Q40 16 48 4 L58 4 L60 22 Q66 30 66 40 L66 86 L14 86 L14 40 Q14 30 20 22 Z" fill={u.jersey} stroke="rgba(0,0,0,.25)" />
+      <path d="M32 4 Q40 16 48 4" fill="none" stroke={u.trim} strokeWidth="4" />
+      <path d="M22 4 L20 22 Q14 30 14 40 M58 4 L60 22 Q66 30 66 40" fill="none" stroke={u.trim} strokeWidth="3" />
+      <text x="40" y="62" textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="28" fill={u.numbers} stroke={u.trim === u.numbers ? 'none' : u.trim} strokeWidth="0.8">23</text>
+    </svg>
+  );
+}
+
+function Court({ s }: { s: SchoolData }) {
+  const c = courtFor(s);
+  const ink = readableOn(c.paint);
+  return (
+    <svg className="court" viewBox="0 0 300 160" role="img" aria-label={`${s.short} home court`}>
+      <rect x="0" y="0" width="300" height="160" fill={c.border} />
+      <rect x="10" y="10" width="280" height="140" fill={c.woodColor} stroke="#fff" strokeWidth="1.5" />
+      <rect x="10" y="57" width="52" height="46" fill={c.paint} stroke="#fff" strokeWidth="1.5" />
+      <rect x="238" y="57" width="52" height="46" fill={c.paint} stroke="#fff" strokeWidth="1.5" />
+      <path d="M10 22 L30 22 A62 62 0 0 1 30 138 L10 138" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <path d="M290 22 L270 22 A62 62 0 0 0 270 138 L290 138" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <line x1="150" y1="10" x2="150" y2="150" stroke="#fff" strokeWidth="1.5" />
+      <circle cx="150" cy="80" r="22" fill={c.paint} stroke="#fff" strokeWidth="1.5" />
+      <text x="150" y="84" textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize={c.centerText.length > 8 ? 7 : 10} fill={ink}>{c.centerText}</text>
+      <text x="150" y="7.5" textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="6" fill={readableOn(c.border)}>{c.baselineText}</text>
+    </svg>
+  );
+}

@@ -1,9 +1,12 @@
+import { logoFor } from '../data/branding';
 import type { SchoolData } from '../core/types';
 import { useGame } from './store';
 
 export function TeamBadge({ school, size = 36 }: { school: SchoolData; size?: number }) {
   const letters = school.short.replace(/[^A-Za-z&]/g, ' ').split(/\s+/).filter(Boolean);
   const mono = letters.length > 1 ? letters.map((w) => w[0]).join('').slice(0, 3) : school.short.slice(0, 3);
+  const logo = logoFor(school.id);
+  if (logo) return <img className="badge badge-logo" src={logo} width={size} height={size} alt="" />;
   return (
     <span
       className="badge"

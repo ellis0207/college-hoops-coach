@@ -143,3 +143,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, .clickable:focu
 .level-tab:hover { background: rgba(28, 34, 48, 0.06); }
 .level-tab.on { background: var(--ink); color: #fff; }
 .level-tab:focus-visible { outline: 2px solid var(--broadcast); outline-offset: 2px; }
+.look { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin: 1.5rem 0; }
+.uniforms { display: flex; gap: 1rem; flex-wrap: wrap; }
+.uniforms figure { margin: 0; text-align: center; }
+.uniforms figcaption { font-size: 0.85rem; color: #5a6272; }
+.court { width: 100%; max-width: 420px; height: auto; display: block; border-radius: 4px; }
+.badge-logo { object-fit: contain; background: transparent; }
+@media (max-width: 800px) { .look { grid-template-columns: 1fr; } }
+.rail-search { position: relative; margin: 1rem 1.25rem; }
+.rail-search input { width: 100%; font: inherit; font-size: 16px; padding: 0.5rem 0.7rem; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; }
+.rail-search input::placeholder { color: rgba(255,255,255,.55); }
+.rail-search input:focus-visible { outline: 2px solid var(--court); outline-offset: 1px; }
+.search-results { position: absolute; left: 0; right: -6rem; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 0.25rem; background: #fff; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.search-results button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.45rem 0.5rem; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; border-radius: 4px; }
+.search-results button.on { background: rgba(30,70,168,.1); }
+.search-results small { margin-left: 0.4rem; color: #5a6272; }
