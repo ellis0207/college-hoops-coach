@@ -58,7 +58,7 @@ export function MainMenu() {
     <div className="menu">
       <header className="menu-head">
         <h1 className="menu-title">College Hoops Coach</h1>
-        <p className="menu-sub">Every program in Division I, a new world each time.</p>
+        <p className="menu-sub">Every college program from Division I to junior college, a new world each time.</p>
       </header>
 
       <section className="menu-panel">

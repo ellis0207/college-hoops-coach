@@ -1,0 +1,263 @@
+## jr22|NJCAA Region 22 (Alabama)|Region 22
+Bevill State | Bears | Sumiton | AL
+Bishop State | Wildcats | Mobile | AL
+Calhoun | Warhawks | Tanner | AL
+Chattahoochee Valley | Pirates | Phenix City | AL
+Central Alabama | Trojans | Alexander City | AL
+Coastal Alabama | Sun Chiefs | Bay Minette | AL
+Coastal Alabama Brewton | Warhawks | Brewton | AL
+Coastal Alabama Monroeville | Eagles | Monroeville | AL
+Enterprise State | Boll Weevils | Enterprise | AL
+Gadsden State | Cardinals | Gadsden | AL
+Lawson State | Cougars | Birmingham | AL
+Lurleen B. Wallace | Saints | Andalusia | AL
+Marion Military | Tigers | Marion | AL
+Northeast Alabama | Mustangs | Rainsville | AL
+Shelton State | Buccaneers | Tuscaloosa | AL
+Snead State | Parsons | Boaz | AL
+Southern Union | Bison | Wadley | AL
+Wallace-Dothan | Governors | Dothan | AL
+Wallace-Selma | Patriots | Selma | AL
+Wallace State | Lions | Hanceville | AL
+## jr1|NJCAA Region 1 (Arizona)|Region 1
+Arizona Western | Matadors | Yuma | AZ
+Central Arizona | Vaqueros | Coolidge | AZ
+Cochise | Apaches | Douglas | AZ
+Eastern Arizona | Gila Monsters | Thatcher | AZ
+Mesa CC | Thunderbirds | Mesa | AZ
+Mohave CC | Bighorns | Bullhead City | AZ
+Pima CC | Aztecs | Tucson | AZ
+Yavapai | Roughriders | Prescott | AZ
+## jr9|NJCAA Region 9 (Colorado, Wyoming, Nebraska)|Region 9
+Colorado Northwestern | Spartans | Rangely | CO
+Lamar CC | Runnin' Lopes | Lamar | CO
+Northeastern JC | Plainsmen | Sterling | CO
+Otero | Rattlers | La Junta | CO
+Trinidad State | Trojans | Trinidad | CO
+McCook CC | Indians | McCook | NE
+North Platte CC | Knights | North Platte | NE
+Western Nebraska CC | Cougars | Scottsbluff | NE
+Casper | Thunderbirds | Casper | WY
+Central Wyoming | Rustlers | Riverton | WY
+Eastern Wyoming | Lancers | Torrington | WY
+Gillette | Pronghorns | Gillette | WY
+Laramie County CC | Golden Eagles | Cheyenne | WY
+Northwest (WY) | Trappers | Powell | WY
+Sheridan | Generals | Sheridan | WY
+Western Wyoming | Mustangs | Rock Springs | WY
+## jr8|NJCAA Region 8 (Florida)|Region 8
+ASA Miami | Silver Storm | Miami | FL
+Broward | Seahawks | Fort Lauderdale | FL
+Chipola | Indians | Marianna | FL
+Central Florida (JC) | Patriots | Ocala | FL
+Daytona State | Falcons | Daytona Beach | FL
+Eastern Florida State | Titans | Cocoa | FL
+Florida SouthWestern | Buccaneers | Fort Myers | FL
+FSC Jacksonville | Blue Wave | Jacksonville | FL
+Gulf Coast State | Commodores | Panama City | FL
+Hillsborough CC | Hawks | Tampa | FL
+Indian River State | Pioneers | Fort Pierce | FL
+Lake-Sumter State | Lakehawks | Leesburg | FL
+Miami Dade | Sharks | Miami | FL
+North Florida (JC) | Sentinels | Madison | FL
+Northwest Florida State | Raiders | Niceville | FL
+Palm Beach State | Panthers | Lake Worth | FL
+Pensacola State | Pirates | Pensacola | FL
+Polk State | Eagles | Winter Haven | FL
+Santa Fe | Saints | Gainesville | FL
+Seminole State (FL) | Raiders | Sanford | FL
+South Florida State | Panthers | Avon Park | FL
+State College of Florida | Manatees | Bradenton | FL
+St. Johns River | Vikings | Palatka | FL
+St. Petersburg | Titans | St. Petersburg | FL
+Tallahassee CC | Eagles | Tallahassee | FL
+## jr17|NJCAA Region 17 (Georgia)|Region 17
+Albany Tech | Titans | Albany | GA
+Atlanta Metropolitan | Trailblazers | Atlanta | GA
+Chattahoochee Tech | Golden Eagles | Marietta | GA
+Georgia Highlands | Chargers | Rome | GA
+Georgia Military | Bulldogs | Milledgeville | GA
+Gordon State | Highlanders | Barnesville | GA
+South Georgia Tech | Jets | Americus | GA
+Waycross | Swamp Foxes | Waycross | GA
+## jr18|NJCAA Region 18 (Mountain West)|Region 18
+North Idaho | Cardinals | Coeur d'Alene | ID
+Southern Idaho | Golden Eagles | Twin Falls | ID
+Southern Nevada | Coyotes | Henderson | NV
+Western Nevada | Wildcats | Carson City | NV
+Salt Lake CC | Bruins | Salt Lake City | UT
+Snow | Badgers | Ephraim | UT
+USU Eastern | Eagles | Price | UT
+Big Bend CC | Vikings | Moses Lake | WA
+Pacific Northwest Christian | Gladiators | Kennewick | WA
+Community Christian | Saints | Redlands | CA
+## jr4|NJCAA Region 4 (Northern Illinois)|Region 4
+Kishwaukee | Kougars | Malta | IL
+South Suburban | Bulldogs | South Holland | IL
+Triton | Trojans | River Grove | IL
+## jr24|NJCAA Region 24 (Southern Illinois)|Region 24
+Frontier CC | Bobcats | Fairfield | IL
+John A. Logan | Volunteers | Carterville | IL
+Kaskaskia | Blue Devils | Centralia | IL
+Lake Land | Lakers | Mattoon | IL
+Lincoln Trail | Statesmen | Robinson | IL
+Olney Central | Blue Knights | Olney | IL
+Shawnee CC | Saints | Ullin | IL
+Southeastern Illinois | Falcons | Harrisburg | IL
+Southwestern Illinois | Blue Storm | Belleville | IL
+Wabash Valley | Warriors | Mount Carmel | IL
+## jr12|NJCAA Region 12 (Indiana, Ohio, Michigan)|Region 12
+Vincennes | Trailblazers | Vincennes | IN
+Hocking | Hawks | Nelsonville | OH
+## jr11|NJCAA Region 11 (Iowa, Nebraska)|Region 11
+Ellsworth CC | Panthers | Iowa Falls | IA
+Hawkeye CC | Redtails | Waterloo | IA
+Indian Hills | Warriors | Ottumwa | IA
+Iowa Central | Tritons | Fort Dodge | IA
+Iowa Lakes | Lakers | Estherville | IA
+Iowa Western | Reivers | Council Bluffs | IA
+Marshalltown CC | Tigers | Marshalltown | IA
+Northeast (NE) CC | Hawks | Norfolk | NE
+## jr6|NJCAA Region 6 (Kansas)|Region 6
+Allen CC | Red Devils | Iola | KS
+Barton CC | Cougars | Great Bend | KS
+Butler CC | Grizzlies | El Dorado | KS
+Cloud County | Thunderbirds | Concordia | KS
+Coffeyville | Red Ravens | Coffeyville | KS
+Colby CC | Trojans | Colby | KS
+Cowley | Tigers | Arkansas City | KS
+Dodge City | Conquistadors | Dodge City | KS
+Garden City | Broncbusters | Garden City | KS
+Hutchinson | Blue Dragons | Hutchinson | KS
+Independence | Pirates | Independence | KS
+Northwest Kansas Tech | Mavericks | Goodland | KS
+Pratt CC | Beavers | Pratt | KS
+Seward County | Saints | Liberal | KS
+## jr23|NJCAA Region 23 (Mississippi, Louisiana)|Region 23
+Baton Rouge CC | Bears | Baton Rouge | LA
+Bossier Parish | Cavaliers | Bossier City | LA
+Delgado | Dolphins | New Orleans | LA
+Southern-Shreveport | Jaguars | Shreveport | LA
+LSU Eunice | Bengals | Eunice | LA
+Coahoma | Tigers | Clarksdale | MS
+Copiah-Lincoln | Wolves | Wesson | MS
+East Central (MS) | Warriors | Decatur | MS
+East Mississippi | Lions | Scooba | MS
+Hinds | Eagles | Raymond | MS
+Holmes | Bulldogs | Goodman | MS
+Itawamba | Indians | Fulton | MS
+Jones College | Bobcats | Ellisville | MS
+Meridian CC | Eagles | Meridian | MS
+Mississippi Delta | Trojans | Moorhead | MS
+Mississippi Gulf Coast | Bulldogs | Perkinston | MS
+Northeast Mississippi | Tigers | Booneville | MS
+Northwest Mississippi | Rangers | Senatobia | MS
+Pearl River | Wildcats | Poplarville | MS
+Southwest Mississippi | Bears | Summit | MS
+## jr20|NJCAA Region 20 (Maryland, West Virginia)|Region 20
+Allegany | Trojans | Cumberland | MD
+Carroll CC | Lynx | Westminster | MD
+Chesapeake | Skipjacks | Wye Mills | MD
+Garrett | Lakers | McHenry | MD
+Frederick CC | Cougars | Frederick | MD
+Hagerstown | Hawks | Hagerstown | MD
+Harford | Fighting Owls | Bel Air | MD
+Montgomery | Raptors | Rockville | MD
+Potomac State | Catamounts | Keyser | WV
+## jr16|NJCAA Region 16 (Missouri)|Region 16
+Crowder | Roughriders | Neosho | MO
+Mineral Area | Cardinals | Park Hills | MO
+Missouri State-West Plains | Grizzlies | West Plains | MO
+Moberly Area | Greyhounds | Moberly | MO
+State Fair CC | Roadrunners | Sedalia | MO
+Three Rivers | Raiders | Poplar Bluff | MO
+St. Charles CC | Cougars | St. Charles | MO
+## jr13|NJCAA Region 13 (Northern Plains)|Region 13
+Dawson CC | Buccaneers | Glendive | MT
+Little Big Horn | Rams | Crow Agency | MT
+Miles CC | Pioneers | Miles City | MT
+Lake Region State | Royals | Devils Lake | ND
+NDSCS | Wildcats | Wahpeton | ND
+Williston State | Tetons | Williston | ND
+## jr5|NJCAA Region 5 (West Texas, New Mexico)|Region 5
+New Mexico JC | Thunderbirds | Hobbs | NM
+New Mexico Military | Broncos | Roswell | NM
+Mesalands | Stampede | Tucumcari | NM
+Clarendon | Bulldogs | Clarendon | TX
+Cisco | Wranglers | Cisco | TX
+Frank Phillips | Plainsmen | Borger | TX
+Howard College | Hawks | Big Spring | TX
+Midland | Chaparrals | Midland | TX
+Odessa | Wranglers | Odessa | TX
+Ranger | Rangers | Ranger | TX
+South Plains | Texans | Levelland | TX
+Western Texas | Westerners | Snyder | TX
+## jr15|NJCAA Region 15 (New York)|Region 15
+Monroe | Mustangs | New Rochelle | NY
+## jr10|NJCAA Region 10 (Carolinas)|Region 10
+Brunswick CC | Dolphins | Bolivia | NC
+Cape Fear | Sea Devils | Wilmington | NC
+Guilford Tech | Titans | Jamestown | NC
+Lenoir CC | Lancers | Kinston | NC
+Louisburg | Hurricanes | Louisburg | NC
+Pitt CC | Bulldogs | Winterville | NC
+Roanoke-Chowan | Waves | Ahoskie | NC
+Rockingham CC | Eagles | Wentworth | NC
+Surry CC | Knights | Dobson | NC
+Wake Tech | Eagles | Raleigh | NC
+Wilkes CC | Cougars | Wilkesboro | NC
+Gaston | Rhinos | Dallas | NC
+Aiken Tech | Knights | Aiken | SC
+Clinton | Golden Bears | Rock Hill | SC
+Denmark Tech | Panthers | Denmark | SC
+USC Lancaster | Lancers | Lancaster | SC
+USC Salkehatchie | Indians | Allendale | SC
+USC Sumter | Fire Ants | Sumter | SC
+## jr2|NJCAA Region 2 (Oklahoma)|Region 2
+Carl Albert State | Vikings | Poteau | OK
+Connors State | Cowboys | Warner | OK
+Eastern Oklahoma State | Mountaineers | Wilburton | OK
+Murray State (OK) | Aggies | Tishomingo | OK
+NEO A&M | Golden Norsemen | Miami | OK
+Northern Oklahoma Enid | Jets | Enid | OK
+Northern Oklahoma Tonkawa | Mavericks | Tonkawa | OK
+Redlands CC | Cougars | El Reno | OK
+Seminole State (OK) | Trojans | Seminole | OK
+Western Oklahoma State | Pioneers | Altus | OK
+## jr19|NJCAA Region 19 (Pennsylvania, New Jersey)|Region 19
+Lackawanna | Falcons | Scranton | PA
+## jr7|NJCAA Region 7 (Tennessee, Kentucky)|Region 7
+Chattanooga State | Tigers | Chattanooga | TN
+Cleveland State (TN) | Cougars | Cleveland | TN
+Columbia State | Chargers | Columbia | TN
+Dyersburg State | Eagles | Dyersburg | TN
+Jackson State CC | Green Jays | Jackson | TN
+Motlow State | Bucks | Lynchburg | TN
+Pellissippi State | Panthers | Knoxville | TN
+Roane State | Raiders | Harriman | TN
+Southwest Tennessee | Saluqis | Memphis | TN
+Volunteer State | Pioneers | Gallatin | TN
+Walters State | Senators | Morristown | TN
+Simmons (KY) | Falcons | Louisville | KY
+## jr14|NJCAA Region 14 (East Texas)|Region 14
+Angelina | Roadrunners | Lufkin | TX
+Blinn | Buccaneers | Brenham | TX
+Coastal Bend | Cougars | Beeville | TX
+Collin | Cougars | McKinney | TX
+Grayson | Vikings | Denison | TX
+Hill College | Rebels | Hillsboro | TX
+Jacksonville College | Jaguars | Jacksonville | TX
+Kilgore | Rangers | Kilgore | TX
+Lee College | Runnin' Rebels | Baytown | TX
+McLennan | Highlanders | Waco | TX
+Navarro | Bulldogs | Corsicana | TX
+Northeast Texas CC | Eagles | Mount Pleasant | TX
+Panola | Ponies | Carthage | TX
+Paris JC | Dragons | Paris | TX
+San Jacinto | Gators | Pasadena | TX
+Southwestern Christian | Rams | Terrell | TX
+Temple College | Leopards | Temple | TX
+Texas Southmost | Scorpions | Brownsville | TX
+Trinity Valley | Cardinals | Athens | TX
+Tyler JC | Apaches | Tyler | TX
+Wharton County | Pioneers | Wharton | TX

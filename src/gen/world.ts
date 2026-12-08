@@ -30,9 +30,23 @@ const LEVEL_LIMITS: Record<Level, { roster: number; scholarships: number }> = {
   JUCO: { roster: 15, scholarships: 15 },
 };
 
-/** Map hidden team strength (0-100) to mean player overall for a regular rotation player. */
-export function strengthToQuality(strength: number): number {
-  return 36 + strength * 0.3;
+/**
+ * Each level's prestige runs 0-100 within that level. This maps it onto one talent scale:
+ * mean player overall for a rotation player = base + strength * slope. The best D-II, NAIA and
+ * JUCO teams overlap the bottom of D-I; D-III sits below.
+ */
+const LEVEL_TALENT: Record<Level, { base: number; slope: number; coach: number; staff: number; hcPay: number; recruitShare: number }> = {
+  D1: { base: 36, slope: 0.3, coach: 8, staff: 4, hcPay: 0, recruitShare: 4.2 },
+  D2: { base: 28, slope: 0.14, coach: 6, staff: 3, hcPay: 95_000, recruitShare: 2.4 },
+  JUCO: { base: 27, slope: 0.16, coach: 5.5, staff: 2, hcPay: 60_000, recruitShare: 2.6 },
+  NAIA: { base: 26, slope: 0.14, coach: 5.5, staff: 2, hcPay: 65_000, recruitShare: 2.2 },
+  D3: { base: 22, slope: 0.13, coach: 5, staff: 2, hcPay: 70_000, recruitShare: 2.0 },
+};
+
+/** Map hidden team strength (0-100 within its level) to mean player overall for a regular rotation player. */
+export function strengthToQuality(strength: number, level: Level = 'D1'): number {
+  const t = LEVEL_TALENT[level];
+  return t.base + strength * t.slope;
 }
 
 const CLASS_AGE: Record<ClassYear, number> = { FR: 18, SO: 19, JR: 20, SR: 21, GR: 22 };
@@ -78,9 +92,11 @@ export function generateWorld(opts: WorldOptions): World {
 
   progress('Programs, coaches and rosters', 0.15);
   const schools = data.schools;
+  const levelOf = (s: SchoolData) => world.conferences[s.conferenceId]?.level ?? 'D1';
+  const schoolsByLevel = groupBy(schools, levelOf);
   const teamRng = rng.fork('teams');
   schools.forEach((school, i) => {
-    if (i % 40 === 0) progress('Programs, coaches and rosters', 0.15 + 0.55 * (i / schools.length));
+    if (i % 100 === 0) progress('Programs, coaches and rosters', 0.15 + 0.55 * (i / schools.length));
     const conf = world.conferences[school.conferenceId];
     const level = conf?.level ?? 'D1';
     const limits = LEVEL_LIMITS[level];
@@ -109,14 +125,15 @@ export function generateWorld(opts: WorldOptions): World {
     const real = realCoachBySchool.get(school.id);
     const hc: Coach = real
       ? realHeadCoach(r, real, school, season)
-      : generatedCoach(r, { role: 'HC', teamId: school.id, quality: 8 + strength / 10, season });
+      : generatedCoach(r, { role: 'HC', teamId: school.id, quality: LEVEL_TALENT[level].coach + strength / 10, season });
+    if (!real) hc.salary = Math.round((LEVEL_TALENT[level].hcPay * (0.7 + school.prestige / 100) * r.range(0.85, 1.15)) / 1000) * 1000;
     world.coaches[hc.id] = hc;
     team.headCoachId = hc.id;
     const staffRoles: Coach['role'][] = ['ASSOC', 'AC', 'AC', 'DBO', 'GM', 'ANALYST', 'SC'];
-    const staffCount = level === 'D1' ? (conf.tier === 'power' ? 7 : conf.tier === 'high' ? 6 : 4) : 3;
+    const staffCount = level === 'D1' ? (conf.tier === 'power' ? 7 : conf.tier === 'high' ? 6 : 4) : LEVEL_TALENT[level].staff;
     for (const role of staffRoles.slice(0, staffCount)) {
-      const c = generatedCoach(r, { role, teamId: school.id, quality: 7 + strength / 12, season });
-      c.salary = assistantSalary(r, strength, role);
+      const c = generatedCoach(r, { role, teamId: school.id, quality: LEVEL_TALENT[level].coach - 1 + strength / 12, season });
+      c.salary = assistantSalary(r, strength, role, level);
       world.coaches[c.id] = c;
       team.staffIds.push(c.id);
     }
@@ -136,7 +153,7 @@ export function generateWorld(opts: WorldOptions): World {
     }
 
     // Roster
-    for (const p of generateRoster(r, school, strength, level, season, pickers, schools)) {
+    for (const p of generateRoster(r, school, strength, level, season, pickers, schoolsByLevel)) {
       world.players[p.id] = p;
       team.playerIds.push(p.id);
     }
@@ -148,20 +165,30 @@ export function generateWorld(opts: WorldOptions): World {
   const classes = opts.recruitClasses ?? 2;
   for (let c = 0; c < classes; c++) {
     const gradYear = season + 1 + c;
-    for (const p of generateRecruitClass(recruitRng, gradYear, season, pickers, Math.round(schools.length * 4.2))) {
+    // One national pyramid sized by D-I demand, plus a deeper pool of small-college prospects.
+    const d1Count = schoolsByLevel.D1?.length ?? 0;
+    const lowerDemand = schools.reduce((n, s) => n + (levelOf(s) === 'D1' ? 0 : LEVEL_TALENT[levelOf(s)].recruitShare), 0);
+    for (const p of generateRecruitClass(recruitRng, gradYear, season, pickers, Math.round(d1Count * 4.2))) {
+      world.players[p.id] = p;
+    }
+    for (const p of generateRecruitClass(recruitRng, gradYear, season, pickers, Math.round(lowerDemand), 'small-college')) {
       world.players[p.id] = p;
     }
   }
 
   progress('Media', 0.9);
-  generateMedia(rng.fork('media'), world, schools);
+  generateMedia(rng.fork('media'), world, schoolsByLevel.D1 ?? []);
 
   progress('Done', 1);
   return world;
 }
 
-function assistantSalary(rng: Rng, strength: number, role: Coach['role']): number {
+function assistantSalary(rng: Rng, strength: number, role: Coach['role'], level: Level): number {
   const roleMult: Record<string, number> = { ASSOC: 1, AC: 0.65, DBO: 0.3, GM: 0.6, ANALYST: 0.25, SC: 0.35 };
+  if (level !== 'D1') {
+    const base = (level === 'D2' ? 45_000 : 32_000) * (0.75 + strength / 200) * (roleMult[role] ?? 0.5);
+    return Math.round(clamp(base * rng.range(0.8, 1.2), 8_000, 120_000) / 1000) * 1000;
+  }
   const base = 60_000 * Math.exp(strength / 30) * (roleMult[role] ?? 0.5);
   return Math.round(clamp(base * rng.range(0.8, 1.2), 30_000, 1_800_000) / 1000) * 1000;
 }
@@ -196,13 +223,14 @@ const ROSTER_POSITIONS: Position[] = ['PG', 'PG', 'SG', 'SG', 'SF', 'SF', 'PF', 
 
 /** Initial roster generation (mechanic 1.15): class balance, scholarships, walk-ons, transfers. */
 export function generateRoster(
-  rng: Rng, school: SchoolData, strength: number, level: Level, season: number, pickers: Pickers, allSchools: SchoolData[],
+  rng: Rng, school: SchoolData, strength: number, level: Level, season: number, pickers: Pickers, byLevel: Record<string, SchoolData[]>,
 ): Player[] {
   const limits = LEVEL_LIMITS[level];
-  const scholarshipPlayers = level === 'D1' ? rng.int(12, Math.min(15, limits.scholarships)) : limits.scholarships;
-  const walkOns = Math.max(0, Math.min(limits.roster - scholarshipPlayers, rng.int(0, 3)));
-  const total = scholarshipPlayers + walkOns;
-  const baseQ = strengthToQuality(strength);
+  // Core roster: scholarship players at D-I and JUCO; elsewhere aid is split, so the core is larger.
+  const corePlayers = level === 'D1' ? rng.int(12, Math.min(15, limits.scholarships)) : level === 'JUCO' ? rng.int(12, 15) : rng.int(13, 16);
+  const walkOns = Math.max(0, Math.min(limits.roster - corePlayers, rng.int(0, 3)));
+  const total = corePlayers + walkOns;
+  const baseQ = strengthToQuality(strength, level);
   // Portal era: higher-strength programs lean on older transfers.
   const classWeights: Record<ClassYear, number> = { FR: 3, SO: 2.6, JR: 2.6, SR: 2.6, GR: 1.2 + strength / 50 };
   const classes = Object.keys(classWeights) as ClassYear[];
@@ -211,7 +239,7 @@ export function generateRoster(
   const players: Player[] = [];
   const usedJerseys = new Set<number>();
   for (let i = 0; i < total; i++) {
-    const walkOn = i >= scholarshipPlayers;
+    const walkOn = i >= corePlayers;
     const classYear = rng.weighted(classes, classes.map((c) => classWeights[c]));
     // Talent tiers within a roster: stars, rotation, bench, walk-ons.
     const slotOffset = walkOn ? -14 : i < 2 ? 7 : i < 5 ? 3 : i < 9 ? -1 : -6;
@@ -231,9 +259,9 @@ export function generateRoster(
       teamId: school.id,
     });
     p.walkOn = walkOn;
-    p.scholarship = !walkOn && level !== 'D3';
+    p.scholarship = !walkOn && i < limits.scholarships;
     if (classYear !== 'FR' && rng.chance(classYear === 'GR' ? 0.85 : 0.35)) {
-      p.transferredFrom.push(pickPreviousSchool(rng, school, allSchools, strength));
+      p.transferredFrom.push(pickPreviousSchool(rng, school, level, byLevel, strength));
     }
     if (classYear !== 'FR' && rng.chance(0.18)) p.redshirted = true;
     p.stars = walkOn ? Math.min(2, assignStars(rng, p)) : assignStars(rng, p);
@@ -246,7 +274,14 @@ export function generateRoster(
   return players;
 }
 
-function pickPreviousSchool(rng: Rng, school: SchoolData, all: SchoolData[], strength: number): string {
+function pickPreviousSchool(rng: Rng, school: SchoolData, level: Level, byLevel: Record<string, SchoolData[]>, strength: number): string {
+  // Many four-year players started at a junior college; most others moved within their level.
+  if (level !== 'JUCO' && byLevel.JUCO?.length && rng.chance(level === 'D1' ? 0.12 : 0.3)) {
+    const juco = byLevel.JUCO;
+    const good = juco.filter((s) => s.prestige >= (level === 'D1' ? 55 : 30));
+    return rng.pick(good.length ? good : juco).id;
+  }
+  const all = byLevel[level] ?? [school];
   // Transfers usually move up a little, sometimes sideways or down.
   const target = strength - rng.range(-8, 25);
   const candidates = all.filter((s) => s.id !== school.id && Math.abs(s.prestige - target) < 12);
@@ -254,14 +289,18 @@ function pickPreviousSchool(rng: Rng, school: SchoolData, all: SchoolData[], str
 }
 
 /** A high school graduating class (mechanic 1.10): talent spread by state, plus international. */
-export function generateRecruitClass(rng: Rng, gradYear: number, season: number, pickers: Pickers, size: number): Player[] {
+export function generateRecruitClass(
+  rng: Rng, gradYear: number, season: number, pickers: Pickers, size: number, pool: 'national' | 'small-college' = 'national',
+): Player[] {
   const yearsOut = gradYear - season - 1; // 0 = current seniors
   const classYearLabel: ClassYear = 'FR';
   const out: Player[] = [];
   for (let i = 0; i < size; i++) {
     // Steep talent pyramid: a few elite prospects, many fringe D-I players.
     const tier = rng.next();
-    const quality = tier < 0.01 ? 56 : tier < 0.05 ? 50 : tier < 0.18 ? 44 : tier < 0.45 ? 38 : 32;
+    const quality = pool === 'small-college'
+      ? (tier < 0.15 ? 31 : tier < 0.5 ? 27 : 23)
+      : tier < 0.01 ? 56 : tier < 0.05 ? 50 : tier < 0.18 ? 44 : tier < 0.45 ? 38 : 32;
     const { hometown, hs } = pickHometown(pickers);
     const p = generatePlayer(rng, {
       quality: quality - yearsOut * 4,

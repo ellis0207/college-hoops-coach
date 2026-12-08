@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Coach, ConferenceTier, Player, World } from '../../core/types';
+import type { Coach, ConferenceTier, Level, Player, Team, World } from '../../core/types';
 import {
   describeAbility, describeCoach, describeFanMood, describePersonality, describePotential, describeProgram, describeStrengthsWeaknesses, heightString,
 } from '../../core/describe';
@@ -12,41 +12,70 @@ const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 const seasonLabel = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 
+const LEVELS: { id: Level; label: string; blurb: string }[] = [
+  { id: 'D1', label: 'Division I', blurb: 'Division I programs' },
+  { id: 'D2', label: 'Division II', blurb: 'Division II programs' },
+  { id: 'D3', label: 'Division III', blurb: 'Division III programs' },
+  { id: 'NAIA', label: 'NAIA', blurb: 'NAIA programs' },
+  { id: 'JUCO', label: 'Junior college', blurb: 'NJCAA Division I junior colleges, grouped by region' },
+];
+
 export function Home() {
   const { world, go } = useGame();
   const w = world!;
-  const byTier = useMemo(() => {
-    const groups: Record<string, string[]> = {};
-    for (const c of Object.values(w.conferences)) (groups[c.tier] ??= []).push(c.id);
-    return groups;
+  const [level, setLevel] = useState<Level>('D1');
+  const { teamsByConf, confsByLevel } = useMemo(() => {
+    const teamsByConf: Record<string, Team[]> = {};
+    for (const t of Object.values(w.teams)) (teamsByConf[t.conferenceId] ??= []).push(t);
+    const confsByLevel: Record<string, Record<string, string[]>> = {};
+    for (const c of Object.values(w.conferences)) ((confsByLevel[c.level] ??= {})[c.tier] ??= []).push(c.id);
+    return { teamsByConf, confsByLevel };
   }, [w]);
+  const groups = confsByLevel[level] ?? {};
+  const confCount = Object.values(groups).reduce((n, g) => n + g.length, 0);
+  const teamCount = Object.values(groups).flat().reduce((n, cid) => n + (teamsByConf[cid]?.length ?? 0), 0);
+  const info = LEVELS.find((l) => l.id === level)!;
+  const tile = (cid: string) => {
+    const c = w.conferences[cid];
+    const teams = teamsByConf[cid] ?? [];
+    return (
+      <button key={cid} className="conf-tile" onClick={() => go({ page: 'conference', id: cid })}>
+        <span className="conf-name">{c.short}</span>
+        <span className="conf-badges">
+          {teams.slice(0, 8).map((t) => <TeamBadge key={t.id} school={w.schools[t.schoolId]} size={18} />)}
+        </span>
+        <span className="conf-count">{teams.length} teams</span>
+      </button>
+    );
+  };
   return (
     <div className="page">
       <h1 className="page-title">The {seasonLabel(w.season)} season</h1>
       <p className="lede">
-        {Object.keys(w.teams).length} Division I programs in {Object.keys(w.conferences).length} conferences.
-        Pick a conference to look around.
+        {Object.keys(w.teams).length.toLocaleString()} college programs across five levels. Pick a level, then a conference to look around.
       </p>
-      {(['power', 'high', 'mid', 'low'] as ConferenceTier[]).map((tier) => (
-        <section key={tier} className="tier">
-          <h2>{TIER_LABEL[tier]}</h2>
+      <div className="level-tabs" role="tablist">
+        {LEVELS.map((l) => (
+          <button key={l.id} role="tab" aria-selected={l.id === level} className={l.id === level ? 'level-tab on' : 'level-tab'} onClick={() => setLevel(l.id)}>
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted">{teamCount} {info.blurb} in {confCount} {level === 'JUCO' ? 'regions' : 'conferences'}.</p>
+      {level === 'D1' ? (
+        (['power', 'high', 'mid', 'low'] as ConferenceTier[]).map((tier) => (
+          <section key={tier} className="tier">
+            <h2>{TIER_LABEL[tier]}</h2>
+            <div className="conf-grid">{(groups[tier] ?? []).map(tile)}</div>
+          </section>
+        ))
+      ) : (
+        <section className="tier">
           <div className="conf-grid">
-            {(byTier[tier] ?? []).map((cid) => {
-              const c = w.conferences[cid];
-              const teams = Object.values(w.teams).filter((t) => t.conferenceId === cid);
-              return (
-                <button key={cid} className="conf-tile" onClick={() => go({ page: 'conference', id: cid })}>
-                  <span className="conf-name">{c.short}</span>
-                  <span className="conf-badges">
-                    {teams.slice(0, 8).map((t) => <TeamBadge key={t.id} school={w.schools[t.schoolId]} size={18} />)}
-                  </span>
-                  <span className="conf-count">{teams.length} teams</span>
-                </button>
-              );
-            })}
+            {Object.values(groups).flat().sort((a, b) => w.conferences[a].short.localeCompare(w.conferences[b].short, undefined, { numeric: true })).map(tile)}
           </div>
         </section>
-      ))}
+      )}
     </div>
   );
 }
@@ -59,7 +88,7 @@ export function ConferencePage({ id }: { id: string }) {
   return (
     <div className="page">
       <h1 className="page-title">{c.name}</h1>
-      <p className="lede">{teams.length} members. Tournament: {formatTourney(c.tourneyFormat)}. TV partners: {c.mediaDeal}.</p>
+      <p className="lede">{teams.length} members. {c.tourneyFormat !== 'none' && <>Tournament: {formatTourney(c.tourneyFormat)}. </>}{c.mediaDeal && <>TV partners: {c.mediaDeal}.</>}</p>
       <table className="table">
         <thead><tr><th>School</th><th>Location</th><th>Head coach</th><th>Arena</th></tr></thead>
         <tbody>
@@ -85,6 +114,7 @@ function formatTourney(f: string): string {
   const map: Record<string, string> = {
     'all-teams': 'every team qualifies', 'all-teams-15': 'all 15 top teams qualify', 'top-15': 'top 15 qualify', 'top-8': 'top eight qualify',
     'top-4': 'top four qualify', 'top-10': 'top 10 qualify', stepladder: 'stepladder bracket', 'all-teams-campus': 'every team, games on campus', 'top-8-campus': 'top eight, games on campus',
+    'top-6': 'top six qualify', region: 'region tournament, winner goes to the national tournament',
   };
   return map[f] ?? f;
 }
@@ -114,7 +144,7 @@ export function TeamPage({ id }: { id: string }) {
         <dl className="team-hero-facts">
           <div><dt>Home</dt><dd>{s.arena.name}, {s.arena.capacity.toLocaleString()} seats</dd></div>
           <div><dt>Campus</dt><dd>{s.city}, {s.state}{s.arena.altitudeFt >= 4000 ? `, ${s.arena.altitudeFt.toLocaleString()} ft up` : ''}</dd></div>
-          <div><dt>History</dt><dd>{historyLine(s.history)}</dd></div>
+          <div><dt>History</dt><dd>{t.level === 'D1' ? historyLine(s.history) : 'Records for this level are still being gathered'}</dd></div>
         </dl>
       </header>
 

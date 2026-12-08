@@ -24,7 +24,7 @@ describe('save system', () => {
     const { world: back, name } = await importWorld(blob);
     expect(name).toBe('Export test');
     expect(back.seed).toBe('save-test');
-    expect(Object.keys(back.teams).length).toBe(365);
+    expect(Object.keys(back.teams).length).toBe(1530);
     console.log(`export size: ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
   });
 });

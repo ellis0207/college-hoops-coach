@@ -78,8 +78,18 @@ export function describePersonality(p: Player): string[] {
   return out;
 }
 
+const LEVEL_NAME: Record<Team['level'], string> = { D1: 'Division I', D2: 'Division II', D3: 'Division III', NAIA: 'NAIA', JUCO: 'junior college' };
+
 export function describeProgram(team: Team, school: SchoolData): string {
   const p = team.prestige;
+  if (team.level !== 'D1') {
+    const lv = LEVEL_NAME[team.level];
+    if (p >= 80) return `${school.short} is one of the best-known ${lv} programs in the country, with national titles in its sights most years.`;
+    if (p >= 62) return `${school.short} is a ${lv} power that expects to win its league and make a run in March.`;
+    if (p >= 45) return `${school.short} is a steady ${lv} program that is usually in the conference race.`;
+    if (p >= 28) return `${school.short} is a middle-of-the-pack ${lv} program where a winning season is a good season.`;
+    return `${school.short} has rarely won at the ${lv} level. Whoever turns it around will make a name for himself.`;
+  }
   if (p >= 90) return `${school.short} is a blue blood. Banners in the rafters, a national brand, and a job everyone wants.`;
   if (p >= 75) return `${school.short} is a perennial power that expects to contend every March.`;
   if (p >= 60) return `${school.short} is a solid high-major program that makes the tournament more often than not.`;

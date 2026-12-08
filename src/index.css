@@ -138,3 +138,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .clickable:focu
   .team-hero { margin: 0 -1rem 1rem; padding: 1.5rem 1rem; grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.level-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 2px solid var(--ink); margin: 1rem 0 0.5rem; }
+.level-tab { font-family: 'Barlow Condensed', sans-serif; font-size: 1.15rem; font-weight: 600; padding: 0.4rem 1rem; border: 0; background: transparent; color: var(--ink); cursor: pointer; border-radius: 4px 4px 0 0; }
+.level-tab:hover { background: rgba(28, 34, 48, 0.06); }
+.level-tab.on { background: var(--ink); color: #fff; }
+.level-tab:focus-visible { outline: 2px solid var(--broadcast); outline-offset: 2px; }

@@ -1,0 +1,245 @@
+## amc|American Midwest Conference|AMC
+Central Baptist | Mustangs | Conway | AR
+Columbia (MO) | Cougars | Columbia | MO
+Crowley's Ridge | Pioneers | Paragould | AR
+Hannibal-LaGrange | Trojans | Hannibal | MO
+Harris-Stowe State | Hornets | St. Louis | MO
+UHSP | Eutectics | St. Louis | MO
+Mission | Patriots | Springfield | MO
+Williams Baptist | Eagles | Walnut Ridge | AR
+## aac2|Appalachian Athletic Conference|AAC
+Bluefield | Rams | Bluefield | VA
+Bryan | Lions | Dayton | TN
+Columbia (SC) | Koalas | Columbia | SC
+Columbia International | Rams | Columbia | SC
+Johnson (TN) | Royals | Kimberlin Heights | TN
+Milligan | Buffaloes | Elizabethton | TN
+Montreat | Cavaliers | Montreat | NC
+Pikeville | Bears | Pikeville | KY
+Reinhardt | Eagles | Waleska | GA
+Spartanburg Methodist | Pioneers | Saxon | SC
+Tennessee Wesleyan | Bulldogs | Athens | TN
+Truett McConnell | Bears | Cleveland | GA
+Union Commonwealth | Bulldogs | Barbourville | KY
+## calpac|California Pacific Conference|Cal Pac
+Northern New Mexico | Eagles | Espanola | NM
+Pacific Union | Pioneers | Angwin | CA
+Simpson (CA) | Red Hawks | Redding | CA
+Stanton | Elks | Anaheim | CA
+Westcliff | Warriors | Irvine | CA
+## ccc|Cascade Collegiate Conference|CCC
+British Columbia | Thunderbirds | Vancouver | BC
+Bushnell | Beacons | Eugene | OR
+Corban | Warriors | Salem | OR
+Eastern Oregon | Mountaineers | La Grande | OR
+Evergreen State | Geoducks | Olympia | WA
+College of Idaho | Coyotes | Caldwell | ID
+Lewis-Clark State | Warriors | Lewiston | ID
+Northwest (WA) | Eagles | Kirkland | WA
+Oregon Tech | Owls | Klamath Falls | OR
+Southern Oregon | Raiders | Ashland | OR
+Trinity Western | Spartans | Langley | BC
+Walla Walla | Wolves | College Place | WA
+Warner Pacific | Knights | Portland | OR
+## ccac|Chicagoland Collegiate Athletic Conference|CCAC
+Calumet | Crimson Wave | Whiting | IN
+Governors State | Jaguars | University Park | IL
+Holy Cross (IN) | Saints | Notre Dame | IN
+IU Northwest | RedHawks | Gary | IN
+IU South Bend | Titans | South Bend | IN
+Judson | Eagles | Elgin | IL
+Olivet Nazarene | Tigers | Bourbonnais | IL
+St. Francis (IL) | Fighting Saints | Joliet | IL
+Saint Xavier | Cougars | Chicago | IL
+Viterbo | V-Hawks | La Crosse | WI
+## cac|Continental Athletic Conference|Continental
+Arkansas Baptist | Buffaloes | Little Rock | AR
+Carolina | Bruins | Winston-Salem | NC
+Champion Christian | Tigers | Hot Springs | AR
+Fisher | Falcons | Boston | MA
+Florida College | Falcons | Temple Terrace | FL
+Florida National | Conquistadors | Miami | FL
+Georgia Gwinnett | Grizzlies | Lawrenceville | GA
+East Georgia | Golden Eagles | Swainsboro | GA
+Haskell | Fighting Indians | Lawrence | KS
+Hesston | Larks | Hesston | KS
+Morris | Hornets | Sumter | SC
+US Sports University | Eagles | Daphne | AL
+Victoria | Vikes | Victoria | BC
+Washington Adventist | Shock | Takoma Park | MD
+## cl|Crossroads League|Crossroads
+Bethel (IN) | Pilots | Mishawaka | IN
+Goshen | Maple Leafs | Goshen | IN
+Grace | Lancers | Winona Lake | IN
+Huntington | Foresters | Huntington | IN
+Indiana Wesleyan | Wildcats | Marion | IN
+Marian (IN) | Knights | Indianapolis | IN
+Mount Vernon Nazarene | Cougars | Mount Vernon | OH
+Saint Francis (IN) | Cougars | Fort Wayne | IN
+Spring Arbor | Cougars | Spring Arbor | MI
+Taylor | Trojans | Upland | IN
+## fc|Frontier Conference|Frontier
+Bellevue | Bruins | Bellevue | NE
+Bismarck State | Mystics | Bismarck | ND
+Carroll (MT) | Fighting Saints | Helena | MT
+Dakota State | Trojans | Madison | SD
+Dickinson State | Blue Hawks | Dickinson | ND
+Mayville State | Comets | Mayville | ND
+MSU-Northern | Lights | Havre | MT
+Montana Tech | Orediggers | Butte | MT
+Montana Western | Bulldogs | Dillon | MT
+Providence (MT) | Argonauts | Great Falls | MT
+Rocky Mountain | Battlin' Bears | Billings | MT
+Valley City State | Vikings | Valley City | ND
+## gpac|Great Plains Athletic Conference|GPAC
+Briar Cliff | Chargers | Sioux City | IA
+Concordia (NE) | Bulldogs | Seward | NE
+Dakota Wesleyan | Tigers | Mitchell | SD
+Dordt | Defenders | Sioux Center | IA
+Doane | Tigers | Crete | NE
+Hastings | Broncos | Hastings | NE
+Midland | Warriors | Fremont | NE
+Morningside | Mustangs | Sioux City | IA
+Mount Marty | Lancers | Yankton | SD
+Northwestern (IA) | Red Raiders | Orange City | IA
+Waldorf | Warriors | Forest City | IA
+## gsac|Great Southwest Athletic Conference|GSAC
+Arizona Christian | Firestorm | Glendale | AZ
+Benedictine Mesa | Redhawks | Mesa | AZ
+Embry-Riddle (AZ) | Eagles | Prescott | AZ
+Hope International | Royals | Fullerton | CA
+La Sierra | Golden Eagles | Riverside | CA
+Life Pacific | Warriors | San Dimas | CA
+The Master's | Mustangs | Santa Clarita | CA
+Nevada State | Scorpions | Henderson | NV
+Ottawa (AZ) | Spirit | Surprise | AZ
+Park Gilbert | Buccaneers | Gilbert | AZ
+Soka | Lions | Aliso Viejo | CA
+## hbcuac|HBCU Athletic Conference|HBCUAC
+Dillard | Bleu Devils | New Orleans | LA
+Fisk | Bulldogs | Nashville | TN
+Huston-Tillotson | Rams | Austin | TX
+Jarvis Christian | Bulldogs | Hawkins | TX
+Oakwood | Ambassadors | Huntsville | AL
+Paul Quinn | Tigers | Dallas | TX
+Philander Smith | Panthers | Little Rock | AR
+Rust | Bearcats | Holly Springs | MS
+SUNO | Knights | New Orleans | LA
+Stillman | Tigers | Tuscaloosa | AL
+Talladega | Tornadoes | Talladega | AL
+Tougaloo | Bulldogs | Tougaloo | MS
+Virgin Islands | Buccaneers | Charlotte Amalie | VI
+Voorhees | Tigers | Denmark | SC
+Wilberforce | Bulldogs | Wilberforce | OH
+Wiley | Wildcats | Marshall | TX
+## hac|Heart of America Athletic Conference|Heart
+Baker | Wildcats | Baldwin City | KS
+Benedictine (KS) | Ravens | Atchison | KS
+Central Methodist | Eagles | Fayette | MO
+Clarke | Crusaders | Dubuque | IA
+Culver-Stockton | Wildcats | Canton | MO
+Graceland | Yellowjackets | Lamoni | IA
+Grand View | Vikings | Des Moines | IA
+MidAmerica Nazarene | Pioneers | Olathe | KS
+Missouri Baptist | Spartans | St. Louis | MO
+Missouri Valley | Vikings | Marshall | MO
+Mount Mercy | Mustangs | Cedar Rapids | IA
+Park | Pirates | Parkville | MO
+Peru State | Bobcats | Peru | NE
+St. Ambrose | Fighting Bees | Davenport | IA
+William Penn | Statesmen | Oskaloosa | IA
+William Woods | Owls | Fulton | MO
+## kcac|Kansas Collegiate Athletic Conference|KCAC
+Avila | Eagles | Kansas City | MO
+Bethany (KS) | Swedes | Lindsborg | KS
+Bethel (KS) | Threshers | North Newton | KS
+Evangel | Valor | Springfield | MO
+Friends | Falcons | Wichita | KS
+Kansas Wesleyan | Coyotes | Salina | KS
+McPherson | Bulldogs | McPherson | KS
+Oklahoma Wesleyan | Eagles | Bartlesville | OK
+Ottawa (KS) | Braves | Ottawa | KS
+Southwestern (KS) | Moundbuilders | Winfield | KS
+Sterling | Warriors | Sterling | KS
+Tabor | Bluejays | Hillsboro | KS
+Saint Mary (KS) | Spires | Leavenworth | KS
+York (NE) | Panthers | York | NE
+## msc|Mid-South Conference|Mid-South
+Bethel (TN) | Wildcats | McKenzie | TN
+Campbellsville | Tigers | Campbellsville | KY
+Cumberland | Phoenix | Lebanon | TN
+Freed-Hardeman | Lions | Henderson | TN
+Georgetown (KY) | Tigers | Georgetown | KY
+Lindsey Wilson | Blue Raiders | Columbia | KY
+Cumberlands | Patriots | Williamsburg | KY
+## rrac|Red River Athletic Conference|RRAC
+Louisiana Christian | Wildcats | Pineville | LA
+LSU Alexandria | Generals | Alexandria | LA
+LSU Shreveport | Pilots | Shreveport | LA
+North American | Stallions | Stafford | TX
+Our Lady of the Lake | Saints | San Antonio | TX
+Texas A&M-San Antonio | Jaguars | San Antonio | TX
+Texas A&M-Texarkana | Eagles | Texarkana | TX
+Texas A&M-Victoria | Jaguars | Victoria | TX
+Texas College | Steers | Tyler | TX
+UNT Dallas | Trailblazers | Dallas | TX
+Southwest (NM) | Mustangs | Hobbs | NM
+## rsc|River States Conference|RSC
+Brescia | Bearcats | Owensboro | KY
+IU Columbus | Crimson Pride | Columbus | IN
+IU East | Red Wolves | Richmond | IN
+IU Kokomo | Cougars | Kokomo | IN
+IU Southeast | Grenadiers | New Albany | IN
+Kentucky Christian | Knights | Grayson | KY
+Midway | Eagles | Midway | KY
+Rio Grande | RedStorm | Rio Grande | OH
+WVU Tech | Golden Bears | Beckley | WV
+## sac2|Sooner Athletic Conference|SAC
+College of the Ozarks | Bobcats | Point Lookout | MO
+John Brown | Golden Eagles | Siloam Springs | AR
+Langston | Lions | Langston | OK
+Mid-America Christian | Evangels | Oklahoma City | OK
+Nelson | Lions | Waxahachie | TX
+Oklahoma City | Stars | Oklahoma City | OK
+Oklahoma Panhandle State | Aggies | Goodwell | OK
+Southwestern Christian | Eagles | Bethany | OK
+Texas Wesleyan | Rams | Fort Worth | TX
+USAO | Drovers | Chickasha | OK
+Wayland Baptist | Pioneers | Plainview | TX
+## ssac|Southern States Athletic Conference|SSAC
+ABAC | Golden Stallions | Tifton | GA
+Andrew | Fighting Tigers | Cuthbert | GA
+Blue Mountain Christian | Toppers | Blue Mountain | MS
+Brewton-Parker | Barons | Mount Vernon | GA
+Dalton State | Roadrunners | Dalton | GA
+Faulkner | Eagles | Montgomery | AL
+Life | Running Eagles | Marietta | GA
+Loyola New Orleans | Wolf Pack | New Orleans | LA
+Point | Skyhawks | West Point | GA
+Thomas (GA) | Night Hawks | Thomasville | GA
+Mobile | Rams | Prichard | AL
+UT Southern | FireHawks | Pulaski | TN
+William Carey | Crusaders | Hattiesburg | MS
+Xavier (LA) | Gold Rush | New Orleans | LA
+## sun|The Sun Conference|Sun
+Ave Maria | Gyrenes | Ave Maria | FL
+Coastal Georgia | Mariners | Brunswick | GA
+Florida Memorial | Lions | Miami Gardens | FL
+Keiser | Seahawks | West Palm Beach | FL
+New College of Florida | Mighty Banyans | Sarasota | FL
+St. Thomas (FL) | Bobcats | Miami Gardens | FL
+SCAD Savannah | Bees | Savannah | GA
+Southeastern (FL) | Fire | Lakeland | FL
+Warner | Royals | Lake Wales | FL
+Webber International | Warriors | Babson Park | FL
+## whac|Wolverine-Hoosier Athletic Conference|WHAC
+Aquinas | Saints | Grand Rapids | MI
+Cleary | Cougars | Howell | MI
+Cornerstone | Golden Eagles | Grand Rapids | MI
+Defiance | Yellow Jackets | Defiance | OH
+Indiana Tech | Warriors | Fort Wayne | IN
+Lawrence Tech | Blue Devils | Southfield | MI
+Madonna | Crusaders | Livonia | MI
+Rochester Christian | Warriors | Rochester Hills | MI
+Michigan-Dearborn | Wolverines | Dearborn | MI
+Northwestern Ohio | Racers | Lima | OH

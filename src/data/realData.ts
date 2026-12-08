@@ -3,6 +3,14 @@ import { parsePsv } from './csv';
 import d1Conferences from '../../data/real/d1/conferences.csv?raw';
 import d1Schools from '../../data/real/d1/schools.csv?raw';
 import d1Coaches from '../../data/real/d1/coaches.csv?raw';
+import d2Conferences from '../../data/real/d2/conferences.csv?raw';
+import d2Schools from '../../data/real/d2/schools.csv?raw';
+import d3Conferences from '../../data/real/d3/conferences.csv?raw';
+import d3Schools from '../../data/real/d3/schools.csv?raw';
+import naiaConferences from '../../data/real/naia/conferences.csv?raw';
+import naiaSchools from '../../data/real/naia/schools.csv?raw';
+import jucoConferences from '../../data/real/juco/conferences.csv?raw';
+import jucoSchools from '../../data/real/juco/schools.csv?raw';
 
 /**
  * Real-world data sets, one per level. To strip real data from the game (principle 8),
@@ -63,10 +71,24 @@ export function parseCoaches(text: string): RealCoachData[] {
   }));
 }
 
-export function loadRealData(): RealDataSet {
-  return {
-    conferences: parseConferences(d1Conferences),
-    schools: parseSchools(d1Schools),
-    coaches: parseCoaches(d1Coaches),
-  };
+const LEVEL_FILES: Record<Level, { conferences: string; schools: string; coaches?: string }> = {
+  D1: { conferences: d1Conferences, schools: d1Schools, coaches: d1Coaches },
+  D2: { conferences: d2Conferences, schools: d2Schools },
+  D3: { conferences: d3Conferences, schools: d3Schools },
+  NAIA: { conferences: naiaConferences, schools: naiaSchools },
+  JUCO: { conferences: jucoConferences, schools: jucoSchools },
+};
+
+export const ALL_LEVELS: Level[] = ['D1', 'D2', 'D3', 'NAIA', 'JUCO'];
+
+/** Load real data for the given levels (all five by default). Only D-I has real head coaches. */
+export function loadRealData(levels: Level[] = ALL_LEVELS): RealDataSet {
+  const out: RealDataSet = { conferences: [], schools: [], coaches: [] };
+  for (const lv of levels) {
+    const f = LEVEL_FILES[lv];
+    out.conferences.push(...parseConferences(f.conferences));
+    out.schools.push(...parseSchools(f.schools));
+    if (f.coaches) out.coaches.push(...parseCoaches(f.coaches));
+  }
+  return out;
 }
