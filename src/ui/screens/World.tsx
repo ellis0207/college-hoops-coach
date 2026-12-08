@@ -169,6 +169,8 @@ export function TeamPage({ id }: { id: string }) {
         </div>
       </section>
 
+      <p><button className="primary" onClick={() => go({ page: 'game', homeId: id })}>Play a game at {s.short}</button></p>
+
       <section className="look">
         <div>
           <h2>Uniforms</h2>

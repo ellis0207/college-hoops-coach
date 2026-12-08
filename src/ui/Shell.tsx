@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { TeamBadge } from './bits';
+import { useEffect, useRef } from 'react';
+import { SchoolPicker } from './SchoolPicker';
+import { GamePage } from './screens/Game';
 import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
 import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, RecruitsPage, TeamPage } from './screens/World';
@@ -7,6 +8,7 @@ import { SavesPage } from './screens/Saves';
 
 const NAV: { label: string; route: Route }[] = [
   { label: 'Conferences', route: { page: 'home' } },
+  { label: 'Play a game', route: { page: 'game' } },
   { label: 'Prospects', route: { page: 'recruits' } },
   { label: 'Media', route: { page: 'media' } },
   { label: 'Save and load', route: { page: 'saves' } },
@@ -65,26 +67,14 @@ function Page({ route }: { route: Route }) {
     case 'recruits': return <RecruitsPage />;
     case 'media': return <MediaPage />;
     case 'saves': return <SavesPage />;
+    case 'game': return <GamePage homeId={route.homeId} />;
   }
 }
 
 /** Find any of the 1,500+ programs by name, nickname or city. Press / to jump here. */
 function TeamSearch() {
-  const { world, go } = useGame();
-  const [q, setQ] = useState('');
-  const [sel, setSel] = useState(0);
+  const { go } = useGame();
   const input = useRef<HTMLInputElement>(null);
-  const index = useMemo(
-    () => Object.values(world!.schools).map((s) => ({ s, key: `${s.short} ${s.name} ${s.nickname} ${s.city} ${s.state}`.toLowerCase() })),
-    [world],
-  );
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2) return [];
-    const starts = index.filter((x) => x.s.short.toLowerCase().startsWith(t));
-    const rest = index.filter((x) => !x.s.short.toLowerCase().startsWith(t) && x.key.includes(t));
-    return [...starts, ...rest].slice(0, 8).map((x) => x.s);
-  }, [q, index]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -93,35 +83,9 @@ function TeamSearch() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const open = (id: string) => { go({ page: 'team', id }); setQ(''); input.current?.blur(); };
   return (
     <div className="rail-search">
-      <input
-        ref={input}
-        type="search"
-        placeholder="Find a school  /"
-        aria-label="Find a school"
-        value={q}
-        onChange={(e) => { setQ(e.target.value); setSel(0); }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(i + 1, results.length - 1)); }
-          if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(i - 1, 0)); }
-          if (e.key === 'Enter' && results[sel]) open(results[sel].id);
-          if (e.key === 'Escape') { setQ(''); input.current?.blur(); }
-        }}
-      />
-      {results.length > 0 && (
-        <ul className="search-results" role="listbox">
-          {results.map((s, i) => (
-            <li key={s.id} role="option" aria-selected={i === sel}>
-              <button className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onClick={() => open(s.id)}>
-                <TeamBadge school={s} size={20} />
-                <span>{s.short}<small>{world!.conferences[s.conferenceId]?.short}</small></span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SchoolPicker inputRef={input} placeholder="Find a school  /" label="Find a school" onPick={(id) => { go({ page: 'team', id }); input.current?.blur(); }} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { World } from '../core/types';
+import type { GameResult } from '../sim/types';
 
 export type Route =
   | { page: 'home' }
@@ -9,7 +10,8 @@ export type Route =
   | { page: 'coach'; id: string }
   | { page: 'recruits' }
   | { page: 'media' }
-  | { page: 'saves' };
+  | { page: 'saves' }
+  | { page: 'game'; homeId?: string };
 
 interface GameState {
   world: World | null;
@@ -21,6 +23,8 @@ interface GameState {
   setSlot: (slot: string, name: string) => void;
   go: (r: Route) => void;
   back: () => void;
+  lastGame: GameResult | null;
+  setLastGame: (g: GameResult | null) => void;
 }
 
 export const useGame = create<GameState>((set) => ({
@@ -29,6 +33,8 @@ export const useGame = create<GameState>((set) => ({
   slot: null,
   route: { page: 'home' },
   history: [],
+  lastGame: null,
+  setLastGame: (lastGame) => set({ lastGame }),
   setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: { page: 'home' }, history: [] }),
   setSlot: (slot, saveName) => set({ slot, saveName }),
   go: (route) => set((s) => ({ route, history: [...s.history.slice(-30), s.route] })),
