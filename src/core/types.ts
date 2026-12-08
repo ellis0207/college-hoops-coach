@@ -146,7 +146,7 @@ export interface Player {
   hometown: { city: string; state: string; country: string };
   highSchoolId: string;
   /** 'hs' = currently a high school recruit; 'college' = on a roster. */
-  status: 'hs' | 'college';
+  status: 'hs' | 'college' | 'former';
   teamId: string | null;
   classYear: ClassYear;
   /** High school graduating year for recruits; college players keep theirs. */
@@ -324,4 +324,103 @@ export interface World {
   aau: Record<string, AauProgram>;
   /** The human coach, once created (Phase 6). */
   userCoachId: string | null;
+  /** The current season: schedule, results, stats, polls, tournaments (Phase 3). */
+  seasonState?: SeasonState;
+  /** One line per finished season. */
+  history?: SeasonHistory[];
+}
+
+export type GameKind = 'conf' | 'nonconf' | 'mte' | 'conf-tourney' | 'ncaa' | 'nit' | 'cbi' | 'level-champ' | 'exhibition';
+
+export interface SchedGame {
+  id: number;
+  day: string; // 'YYYY-MM-DD'
+  hour: number;
+  homeId: string;
+  awayId: string;
+  neutral: boolean;
+  site?: string;
+  kind: GameKind;
+  tv?: string;
+  tourneyId?: string;
+  round?: number;
+  /** Final score, once played. */
+  result?: { hs: number; as: number; ot: number; poss: number };
+}
+
+/** Compact season line: [gp, gs, sec, pts, fgm, fga, tpm, tpa, ftm, fta, oreb, dreb, ast, stl, blk, tov, pf]. */
+export type StatLine = number[];
+
+export interface PollEntry { teamId: string; points: number; firstPlace: number; prev: number | null }
+export interface Poll { day: string; week: number; entries: PollEntry[]; others: { teamId: string; points: number }[] }
+
+export interface TourneySlot { teamId: string | null; seed: number; fromGame?: number; loserOf?: boolean }
+
+export interface Tourney {
+  id: string;
+  name: string;
+  kind: GameKind;
+  level: Level;
+  conferenceId?: string;
+  /** Games by round; ids into the season's games list. Later rounds fill in as winners advance. */
+  rounds: number[][];
+  roundDays: string[];
+  roundNames: string[];
+  site?: string;
+  campus: boolean;
+  /** For brackets with regions (NCAA). */
+  regions?: string[];
+  seeds: { teamId: string; seed: number; region?: string }[];
+  championId?: string;
+  format: 'single' | 'mte8' | 'mte4';
+  /** Where each game's winner (or loser) goes next. */
+  links: Record<number, { to: number; side: 'h' | 'a'; loser?: boolean }[]>;
+  /** For MTEs: final placing per team, 1 = winner. */
+  places?: Record<string, number>;
+}
+
+export interface InboxItem {
+  id: number;
+  day: string;
+  hour: number;
+  title: string;
+  body: string;
+  kind: 'news' | 'result' | 'poll' | 'injury' | 'event' | 'tournament';
+  teamId?: string;
+  read: boolean;
+}
+
+export interface SeasonState {
+  year: number;
+  games: SchedGame[];
+  tourneys: Record<string, Tourney>;
+  playerStats: Record<string, StatLine>;
+  ap: Poll[];
+  coaches: Poll[];
+  /** NET-style power rating per D-I team (points per 100 possessions above average) and its rank. */
+  net: Record<string, number>;
+  netRank: Record<string, number>;
+  bracketology: { day: string; author: string; field: { teamId: string; seed: number }[] } | null;
+  inbox: InboxItem[];
+  followTeamId: string | null;
+  /** Box scores kept for followed-team, tournament and recent games. */
+  boxScores: Record<number, import('../sim/types').GameResult>;
+  rivalries: { a: string; b: string; yearsLeft: number }[];
+  nextInboxId: number;
+  phase: 'preseason' | 'regular' | 'postseason' | 'offseason';
+  /** Conference champions: regular season and tournament. */
+  confChamps: Record<string, { regular: string[]; tourney?: string }>;
+  nextGameId: number;
+}
+
+export interface SeasonHistory {
+  season: number;
+  champion?: string;
+  runnerUp?: string;
+  finalFour?: string[];
+  nit?: string;
+  cbi?: string;
+  levelChamps: Record<string, string>;
+  apNo1?: string;
+  confChamps: Record<string, { regular: string[]; tourney?: string }>;
 }

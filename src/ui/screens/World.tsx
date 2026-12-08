@@ -8,6 +8,7 @@ import { Stars, TeamBadge, TeamLink, money, readableOn } from '../bits';
 import { useGame } from '../store';
 import { courtFor, describeAtmosphere, uniformsFor, type Uniform } from '../../data/branding';
 import type { SchoolData } from '../../core/types';
+import { ConfStandings, SeasonLine, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
 const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning' };
@@ -91,6 +92,8 @@ export function ConferencePage({ id }: { id: string }) {
     <div className="page">
       <h1 className="page-title">{c.name}</h1>
       <p className="lede">{teams.length} members. {c.tourneyFormat !== 'none' && <>Tournament: {formatTourney(c.tourneyFormat)}. </>}{c.mediaDeal && <>TV partners: {c.mediaDeal}.</>}</p>
+      {w.seasonState && <ConfStandings confId={id} />}
+      <h2>Members</h2>
       <table className="table">
         <thead><tr><th>School</th><th>Location</th><th>Head coach</th><th>Arena</th></tr></thead>
         <tbody>
@@ -189,6 +192,8 @@ export function TeamPage({ id }: { id: string }) {
           <p className="prose muted">{describeAtmosphere(s, t.level)}</p>
         </div>
       </section>
+
+      {w.seasonState && <TeamSeason teamId={id} />}
 
       <h2>Roster</h2>
       <table className="table roster">
@@ -291,6 +296,12 @@ export function PlayerPage({ id }: { id: string }) {
           <p>Recruiting services: <Stars n={p.stars} /></p>
         </div>
       </header>
+      {p.status === 'college' && w.seasonState && (
+        <section>
+          <h2>This season</h2>
+          <SeasonLine line={w.seasonState.playerStats[id]} />
+        </section>
+      )}
       <article className="report">
         <h2>Scouting report</h2>
         {scout && <p className="byline">From {fullName(scout)}, {ROLE_LABEL[scout.role].toLowerCase()}</p>}

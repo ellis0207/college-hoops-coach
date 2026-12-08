@@ -8,7 +8,7 @@ import { generateHsWorld } from './highschools';
 import { assignStars, generatePlayer, resetPlayerIds } from './player';
 import { generateAdmin, generateMediaFigure, generateOutlets, generatedCoach, realHeadCoach, resetPeopleIds } from './people';
 
-export const WORLD_VERSION = 1;
+export const WORLD_VERSION = 2;
 
 export interface WorldOptions {
   seed: string;
@@ -35,7 +35,7 @@ const LEVEL_LIMITS: Record<Level, { roster: number; scholarships: number }> = {
  * mean player overall for a rotation player = base + strength * slope. The best D-II, NAIA and
  * JUCO teams overlap the bottom of D-I; D-III sits below.
  */
-const LEVEL_TALENT: Record<Level, { base: number; slope: number; coach: number; staff: number; hcPay: number; recruitShare: number }> = {
+export const LEVEL_TALENT: Record<Level, { base: number; slope: number; coach: number; staff: number; hcPay: number; recruitShare: number }> = {
   D1: { base: 36, slope: 0.3, coach: 8, staff: 4, hcPay: 0, recruitShare: 4.2 },
   D2: { base: 28, slope: 0.14, coach: 6, staff: 3, hcPay: 95_000, recruitShare: 2.4 },
   JUCO: { base: 27, slope: 0.16, coach: 5.5, staff: 2, hcPay: 60_000, recruitShare: 2.6 },
@@ -193,7 +193,7 @@ function assistantSalary(rng: Rng, strength: number, role: Coach['role'], level:
   return Math.round(clamp(base * rng.range(0.8, 1.2), 30_000, 1_800_000) / 1000) * 1000;
 }
 
-interface Pickers {
+export interface Pickers {
   rng: Rng;
   hsByState: Record<string, HighSchool[]>;
 }
