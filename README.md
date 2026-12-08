@@ -1,0 +1,31 @@
+# College Hoops Coach
+
+A deep, realistic men's college basketball coaching career sim that runs in a desktop browser.
+Personal hobby project. Planning docs live in the Claude project (General Plan, Mechanics List).
+
+## Run it
+
+```bash
+npm install
+npm run dev      # open the printed localhost URL
+npm test         # data checks, world generation, saves, hidden-rating guard
+npm run build    # production build into dist/
+```
+
+## Where things live
+
+| Path | What it is |
+| --- | --- |
+| `data/real/` | Real-world data (schools, conferences, arenas, head coaches, coach face presets) as pipe-separated files. Swap or strip these to remove real references. |
+| `data/names/` | Name pools for generated people. |
+| `src/core/` | World types, seeded RNG, and `describe.ts`, which turns hidden values into words. |
+| `src/gen/` | Generators: players, coaches, staff, admins, media, high schools, faces, the whole world. |
+| `src/save/` | IndexedDB save slots, autosave, file export and import. |
+| `src/worker/` | World generation in a Web Worker. |
+| `src/ui/` | React screens. |
+
+## Rules the code follows
+
+- **Hidden truth, visible signals.** Ratings, potential, skills, prestige and moods are stored as numbers but the UI never prints them. Go through `src/core/describe.ts`. A test fails if those descriptions ever contain digits.
+- **Data-driven and swappable.** No code names a specific school or coach.
+- **Seeded.** A world seed always produces the same world.
