@@ -171,6 +171,8 @@ export interface Player {
   stars: number;
   academicRisk: number; // 1-20 high = risky
   jersey: number;
+  /** Current injury, if any (set by the sim, healed day by day in the season loop). */
+  injury?: { description: string; days: number };
 }
 
 export interface CoachSkills {

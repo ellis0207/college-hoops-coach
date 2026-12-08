@@ -1,0 +1,87 @@
+/**
+ * Game simulation types (Part 4). Box scores and play-by-play are public facts, so the UI may
+ * show them as numbers. The hidden ratings that produce them never leave the sim.
+ */
+
+export interface PlayerLine {
+  playerId: string;
+  name: string;
+  jersey: number;
+  position: string;
+  starter: boolean;
+  seconds: number;
+  pts: number;
+  fgm: number;
+  fga: number;
+  tpm: number;
+  tpa: number;
+  ftm: number;
+  fta: number;
+  oreb: number;
+  dreb: number;
+  ast: number;
+  stl: number;
+  blk: number;
+  tov: number;
+  pf: number;
+  plusMinus: number;
+  fouledOut: boolean;
+  injured: boolean;
+}
+
+export interface TeamBox {
+  teamId: string;
+  score: number;
+  /** Points by period: two halves, then overtimes. */
+  periods: number[];
+  players: PlayerLine[];
+  possessions: number;
+  timeoutsLeft: number;
+  /** Largest lead held. */
+  bigLead: number;
+}
+
+export type PlayKind =
+  | 'tip' | 'made' | 'miss' | 'ft-made' | 'ft-miss' | 'oreb' | 'dreb' | 'turnover' | 'steal' | 'block'
+  | 'foul' | 'sub' | 'timeout' | 'media-timeout' | 'period-end' | 'injury' | 'foul-out' | 'game-end';
+
+export interface PlayEvent {
+  period: number;
+  /** Seconds left in the period. */
+  clock: number;
+  teamId: string | null;
+  kind: PlayKind;
+  text: string;
+  home: number;
+  away: number;
+}
+
+export interface InjuryReport {
+  playerId: string;
+  teamId: string;
+  description: string;
+  /** Days the player is expected to miss. */
+  days: number;
+}
+
+export interface GameResult {
+  homeId: string;
+  awayId: string;
+  neutral: boolean;
+  home: TeamBox;
+  away: TeamBox;
+  overtimes: number;
+  winnerId: string;
+  plays: PlayEvent[];
+  injuries: InjuryReport[];
+  /** Name of the officiating crew chief (generated). */
+  crewChief: string;
+}
+
+export interface SimOptions {
+  /** Seed text; the same seed and rosters give the same game. */
+  seed: string;
+  neutral?: boolean;
+  /** Record play-by-play text (costs time; off for bulk sims). */
+  playByPlay?: boolean;
+}

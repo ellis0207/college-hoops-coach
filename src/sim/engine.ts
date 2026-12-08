@@ -1,0 +1,682 @@
+import type { World } from '../core/types';
+import { Rng, clamp } from '../core/rng';
+import { adultName } from '../gen/names';
+import { prepareTeam, travelMiles, type SimPlayer, type SimTeam } from './prep';
+import type { GameResult, InjuryReport, PlayEvent, PlayKind, PlayerLine, SimOptions, TeamBox } from './types';
+
+/**
+ * Possession-by-possession game engine (mechanics 4.01-4.21).
+ *
+ * Each possession: maybe a foul away from the ball, maybe a turnover, else a shot chosen by who has
+ * the ball and what the defense gives up. Makes come from the shooter's composite skill against his
+ * defender's, plus fatigue, form, crowd, coaching, momentum and the clock. Misses go to a rebound
+ * battle. Coaches (AI) sub at dead balls, call timeouts to stop runs, adjust at half, and manage the
+ * end of games. Everything draws from one seeded Rng, so a seed replays the same game.
+ */
+
+const HALF = 1200;
+const OT = 300;
+const MEDIA_MARKS = [960, 720, 480, 240];
+type ShotType = 'rim' | 'post' | 'mid' | 'three';
+const ZONES = new Set(['2-3 zone', 'matchup zone', '1-3-1 zone']);
+const POS_INDEX: Record<string, number> = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
+
+interface Side {
+  t: SimTeam;
+  box: TeamBox;
+  lines: PlayerLine[];
+  on: number[];
+  energy: number[];
+  fouls: number[];
+  out: boolean[];
+  starters: Set<number>;
+  teamFouls: number;
+  timeouts: number;
+  run: number;
+  defense: string;
+  shotAdj: number;
+  foulMult: number;
+  drainMult: number;
+  // halftime adjustment inputs
+  oppThreeA: number;
+  oppThreeM: number;
+  oppRimA: number;
+  oppRimM: number;
+}
+
+export function simulateGame(world: World, homeId: string, awayId: string, opts: SimOptions): GameResult {
+  return simulatePrepared(prepareTeam(world, homeId), prepareTeam(world, awayId), opts);
+}
+
+export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions): GameResult {
+  const rng = new Rng(`game:${opts.seed}`);
+  const neutral = !!opts.neutral;
+  const pbp = !!opts.playByPlay;
+  const plays: PlayEvent[] = [];
+  const injuries: InjuryReport[] = [];
+
+  // Officials (4.13): how tight the crew calls it, and a crew chief for the box score.
+  const tight = clamp(rng.normal(1, 0.08), 0.8, 1.2);
+  const chief = adultName(rng);
+
+  const home = makeSide(homeTeam, rng);
+  const away = makeSide(awayTeam, rng);
+
+  // Home court (4.11), travel and altitude (4.12).
+  if (!neutral) {
+    home.shotAdj += 0.02 * (0.5 + homeTeam.crowd);
+    away.foulMult *= 1 + 0.07 * homeTeam.crowd;
+    home.foulMult *= 1 - 0.03 * homeTeam.crowd;
+    if (homeTeam.altitudeFt >= 4000 && awayTeam.altitudeFt < 3000) away.drainMult *= 1.12;
+  }
+  const miles = travelMiles(homeTeam, awayTeam);
+  if (miles > 800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
+  if (miles > 1800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
+
+  let period = 1;
+  let clock = HALF;
+  let nextMedia = 0;
+  let mediaPending = false;
+  let fastBreak = false;
+
+  const scoreOf = (s: Side) => s.box.score;
+  const log = (teamId: string | null, kind: PlayKind, text: string) => {
+    if (pbp) plays.push({ period, clock: Math.max(0, Math.round(clock)), teamId, kind, text, home: home.box.score, away: away.box.score });
+  };
+  const name = (s: Side, i: number) => s.t.players[i].name;
+
+  // Opening tip: the tallest, bounciest big on each side.
+  const jumper = (s: Side) => s.on.reduce((b, i) => (s.t.players[i].heightIn > s.t.players[b].heightIn ? i : b), s.on[0]);
+  const hj = jumper(home);
+  const aj = jumper(away);
+  let off = rng.chance(0.5 + (home.t.players[hj].heightIn - away.t.players[aj].heightIn) * 0.04) ? home : away;
+  let def = off === home ? away : home;
+  const secondHalfFirst = def;
+  log(off.t.id, 'tip', `${name(off, off === home ? hj : aj)} wins the opening tip for ${off.t.short}.`);
+
+  const swap = () => { const t = off; off = def; def = t; };
+
+  // ---------- helpers ----------
+  const eff = (s: Side, i: number) => (s.energy[i] >= 92 ? 1 : 1 - (92 - s.energy[i]) * 0.012);
+  const fatigueAdj = (s: Side, i: number) => -(100 - s.energy[i]) * 0.0011;
+
+  const pickWeighted = (s: Side, f: (p: SimPlayer, i: number) => number, exclude = -1): number => {
+    let total = 0;
+    const w: number[] = [];
+    for (const i of s.on) {
+      const v = i === exclude ? 0 : Math.max(0.01, f(s.t.players[i], i));
+      w.push(v);
+      total += v;
+    }
+    let r = rng.next() * total;
+    for (let k = 0; k < s.on.length; k++) { r -= w[k]; if (r < 0) return s.on[k]; }
+    return s.on[s.on.length - 1];
+  };
+
+  const defenderFor = (shooter: SimPlayer): number => {
+    // Man: matching position. Zones: whoever is in that area, so a bit random.
+    const target = POS_INDEX[shooter.position];
+    let best = def.on[0];
+    let bestD = 99;
+    for (const i of def.on) {
+      const d = Math.abs(POS_INDEX[def.t.players[i].position] - target) + (ZONES.has(def.defense) ? rng.next() * 2 : rng.next() * 0.5);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
+
+  const teamAvg = (s: Side, f: (p: SimPlayer) => number) => s.on.reduce((a, i) => a + f(s.t.players[i]) * eff(s, i), 0) / s.on.length;
+
+  const addPoints = (s: Side, pts: number) => {
+    s.box.score += pts;
+    const pi = Math.min(period, 3) - 1 + Math.max(0, period - 3);
+    s.box.periods[pi] = (s.box.periods[pi] ?? 0) + pts;
+    for (const i of s.on) s.lines[i].plusMinus += pts;
+    const o = s === home ? away : home;
+    for (const i of o.on) o.lines[i].plusMinus -= pts;
+    s.run += pts;
+    o.run = 0;
+    const lead = s.box.score - o.box.score;
+    if (lead > s.box.bigLead) s.box.bigLead = lead;
+  };
+
+  const momentum = (s: Side) => {
+    // A run lifts the team on it; a motivating coach steadies his side (4.10).
+    if (s.run < 6) return 0;
+    const o = s === home ? away : home;
+    return Math.min(0.02, (s.run - 4) * 0.003) * (1 - (o.t.coach.motivation - 10) * 0.04);
+  };
+
+  const elapse = (secs: number) => {
+    const before = clock;
+    clock -= secs;
+    for (const s of [home, away]) {
+      const pace = 1 + (s.defense === 'full-court press' ? 0.12 : 0) + ((s === off ? s.t.tempo : def.t.tempo) - 10) * 0.01;
+      for (let i = 0; i < s.t.players.length; i++) {
+        if (s.on.includes(i)) {
+          s.lines[i].seconds += secs;
+          s.energy[i] = Math.max(20, s.energy[i] - secs * 0.056 * (1.55 - s.t.players[i].stamina / 100) * pace * s.drainMult);
+        } else {
+          s.energy[i] = Math.min(100, s.energy[i] + secs * 0.07);
+        }
+      }
+    }
+    if (period <= 2) {
+      for (const m of MEDIA_MARKS) if (before > m && clock <= m && m < (nextMedia || 99999)) { mediaPending = true; nextMedia = m; }
+    }
+  };
+
+  const injuryCheck = (s: Side) => {
+    for (const i of s.on) {
+      const p = s.t.players[i];
+      if (rng.chance(0.00006 * (1.6 - p.durability / 100))) {
+        const roll = rng.next();
+        const [desc, days] = roll < 0.55 ? ['ankle sprain', rng.int(3, 14)] : roll < 0.8 ? ['knee injury', rng.int(10, 45)] : roll < 0.92 ? ['hamstring strain', rng.int(7, 21)] : ['broken hand', rng.int(30, 60)];
+        s.out[i] = true;
+        s.lines[i].injured = true;
+        injuries.push({ playerId: p.id, teamId: s.t.id, description: desc as string, days: days as number });
+        log(s.t.id, 'injury', `${p.name} goes down with an apparent ${desc} and heads to the locker room.`);
+        subs(s, true);
+        return;
+      }
+    }
+  };
+
+  // ---------- AI coaching (4.16) ----------
+  const subValue = (s: Side, i: number) => {
+    if (s.out[i] || s.fouls[i] >= 5) return -999;
+    const p = s.t.players[i];
+    let v = p.value * eff(s, i);
+    if (s.starters.has(i)) v += 1;
+    const f = s.fouls[i];
+    if (period === 1 && f >= 2 && clock > 240) v -= 6 + (f - 2) * 8;
+    if (period >= 2 && f === 4 && clock > 300) v -= 8;
+    // Garbage time: empty the bench.
+    const margin = Math.abs(home.box.score - away.box.score);
+    if (period >= 2 && clock < 240 && margin > 18 && s.starters.has(i)) v -= 30;
+    return v;
+  };
+
+  const subs = (s: Side, forced = false) => {
+    const changes: string[] = [];
+    for (let k = 0; k < 5; k++) {
+      const cur = s.on[k];
+      const curV = subValue(s, cur);
+      let best = -1;
+      let bestV = -Infinity;
+      for (let i = 0; i < s.t.players.length; i++) {
+        if (s.on.includes(i)) continue;
+        const p = s.t.players[i];
+        const cp = s.t.players[cur];
+        let v = subValue(s, i);
+        if (p.big !== cp.big) v -= 4;
+        if (p.guard !== cp.guard) v -= 2;
+        if (v > bestV) { bestV = v; best = i; }
+      }
+      if (best >= 0 && (bestV > curV + 1.5 || (forced && curV < -100 && bestV > -100))) {
+        s.on[k] = best;
+        if (pbp) changes.push(`${s.t.players[best].short} in for ${s.t.players[cur].short}`);
+      }
+    }
+    if (changes.length) log(s.t.id, 'sub', `${s.t.short} substitution: ${changes.join(', ')}.`);
+  };
+
+  const timeoutCheck = (s: Side) => {
+    const o = s === home ? away : home;
+    const threshold = 10 - (s.t.coach.inGame - 10) * 0.3;
+    const reserve = period >= 2 ? 1 : 2;
+    if (o.run >= threshold && s.timeouts > reserve) {
+      s.timeouts--;
+      o.run = 0;
+      for (const i of s.on) s.energy[i] = Math.min(100, s.energy[i] + 4);
+      log(s.t.id, 'timeout', `${s.t.short} calls timeout to stop a ${threshold.toFixed(0)}-plus point run.`);
+      subs(s);
+    }
+  };
+
+  const halftimeAdjust = (s: Side) => {
+    const sharp = (s.t.coach.inGame + s.t.coach.adaptability) / 2;
+    if (!rng.chance(clamp((sharp - 6) / 12, 0.05, 0.9))) return;
+    const zone = ZONES.has(s.defense);
+    if (zone && s.oppThreeA >= 8 && s.oppThreeM / s.oppThreeA > 0.42) {
+      s.defense = 'man pressure';
+      log(s.t.id, 'timeout', `${s.t.short} comes out of the locker room in man-to-man after getting torched from three.`);
+    } else if (!zone && s.oppRimA >= 10 && s.oppRimM / s.oppRimA > 0.65) {
+      s.defense = '2-3 zone';
+      log(s.t.id, 'timeout', `${s.t.short} switches to a 2-3 zone to wall off the paint.`);
+    }
+  };
+
+  // ---------- free throws ----------
+  const freeThrows = (shooterIdx: number, n: number, oneAndOne: boolean): boolean => {
+    const p = off.t.players[shooterIdx];
+    const line = off.lines[shooterIdx];
+    const late = period >= 2 && clock < 120 && Math.abs(home.box.score - away.box.score) <= 6;
+    const pct = clamp(0.355 + p.ft * 0.0075 + (late ? (p.clutch - 45) * 0.0012 : 0) + p.form * 0.5 + fatigueAdj(off, shooterIdx) * 0.5, 0.3, 0.95);
+    let lastMade = false;
+    for (let k = 0; k < n; k++) {
+      line.fta++;
+      if (rng.chance(pct)) {
+        line.ftm++;
+        line.pts++;
+        addPoints(off, 1);
+        lastMade = true;
+        log(off.t.id, 'ft-made', `${p.name} makes free throw ${k + 1} of ${oneAndOne && k === 0 ? 'a one-and-one' : n}.`);
+        if (oneAndOne && k === 0) n = 2;
+      } else {
+        lastMade = false;
+        log(off.t.id, 'ft-miss', `${p.name} misses free throw ${k + 1}.`);
+        if (oneAndOne && k === 0) break;
+      }
+    }
+    return lastMade;
+  };
+
+  /** Defensive foul on the floor: returns true if it sent the offense to the line. */
+  const commonFoul = (shooterIdx: number, fouler: number, intentional = false): 'ft-made' | 'ft-miss' | 'inbound' => {
+    def.fouls[fouler]++;
+    def.lines[fouler].pf++;
+    def.teamFouls++;
+    log(def.t.id, 'foul', `${intentional ? 'Intentional foul' : 'Foul'} on ${name(def, fouler)}${def.fouls[fouler] >= 3 ? ` (${def.fouls[fouler]})` : ''}.`);
+    checkFoulOut(def, fouler);
+    subs(def);
+    subs(off);
+    if (def.teamFouls >= 10) return freeThrows(shooterIdx, 2, false) ? 'ft-made' : 'ft-miss';
+    if (def.teamFouls >= 7) return freeThrows(shooterIdx, 1, true) ? 'ft-made' : 'ft-miss';
+    return 'inbound';
+  };
+
+  const checkFoulOut = (s: Side, i: number) => {
+    if (s.fouls[i] >= 5) {
+      s.lines[i].fouledOut = true;
+      log(s.t.id, 'foul-out', `${name(s, i)} has fouled out.`);
+      subs(s, true);
+    }
+  };
+
+  const rebound = (shotType: ShotType | 'ft', blocked: boolean): boolean => {
+    const offR = teamAvg(off, (p) => p.orb);
+    const defR = teamAvg(def, (p) => p.drb);
+    let pOrb = shotType === 'ft' ? 0.13 : 0.285 + (offR - defR) * 0.002 + (shotType === 'three' ? 0.02 : 0) + (blocked ? 0.04 : 0);
+    if (ZONES.has(def.defense)) pOrb += 0.02;
+    if (rng.chance(clamp(pOrb, 0.08, 0.55))) {
+      const r = pickWeighted(off, (p, i) => (p.orb * eff(off, i)) ** 2);
+      off.lines[r].oreb++;
+      log(off.t.id, 'oreb', `Offensive rebound, ${name(off, r)}.`);
+      return true;
+    }
+    const r = pickWeighted(def, (p, i) => (p.drb * eff(def, i)) ** 2);
+    def.lines[r].dreb++;
+    log(def.t.id, 'dreb', `Rebound ${name(def, r)}.`);
+    return false;
+  };
+
+  // ---------- one possession ----------
+  /** Returns true when the ball changes hands. */
+  const playSegment = (maxSecs: number, secondChance: boolean): void => {
+    const margin = scoreOf(off) - scoreOf(def);
+    const late = period >= 2 && clock <= 60;
+    const timeLeft = clock;
+    const offCoach = off.t.coach;
+    const defCoach = def.t.coach;
+
+    // End of game (4.17): trailing defense fouls on purpose.
+    if (period >= 2 && margin > 0 && margin <= 6 && timeLeft <= 30 + (defCoach.inGame - 10) * 2 + (margin > 3 ? 25 : 0)) {
+      elapse(rng.range(1, 4));
+      const target = defCoach.inGame >= 13
+        ? off.on.reduce((b, i) => (off.t.players[i].ft < off.t.players[b].ft ? i : b), off.on[0])
+        : off.on[rng.int(0, 4)];
+      const fouler = def.on.reduce((b, i) => (def.fouls[i] < def.fouls[b] ? i : b), def.on[0]);
+      const res = commonFoul(target, fouler, true);
+      if (res === 'inbound') { playSegment(maxSecs - 3, secondChance); return; }
+      if (res === 'ft-miss' && rebound('ft', false)) { playSegment(20, true); return; }
+      swap();
+      return;
+    }
+
+    // How long this trip takes.
+    let base = secondChance ? 9 : 16.8 - (off.t.tempo - 10) * 0.28 - (def.t.tempo - 10) * 0.08;
+    if (!secondChance) {
+      if (def.defense === 'full-court press') base -= 1.6;
+      if (ZONES.has(def.defense)) base += 0.8;
+      if (off.t.offense === 'princeton') base += 2;
+      if (off.t.offense === 'pace-and-space') base -= 1;
+    }
+    let secs = fastBreak ? rng.range(4, 8) : clamp(rng.normal(base, 5), 3, Math.min(maxSecs, 30));
+    let forceThree = false;
+    let lateClock = secs > 26;
+    if (late) {
+      if (margin > 0 && timeLeft <= 35) { secs = Math.min(timeLeft, 30) - rng.range(0, 2); lateClock = true; }
+      else if (margin >= -2 && margin <= 0 && timeLeft <= 30) { secs = Math.max(timeLeft - rng.range(2, 5), 1); }
+      else if (margin === -3 && timeLeft <= 25) { forceThree = true; secs = Math.min(secs, Math.max(timeLeft - 4, 1)); }
+      else if (margin < -3) { secs = rng.range(4, 8); if (margin <= -4) forceThree = rng.chance(0.6); }
+    }
+    if (secs >= timeLeft) secs = Math.max(0.5, timeLeft - 0.3);
+    fastBreak = false;
+
+    // Foul away from the ball (reach-ins, holds, illegal screens get folded into turnovers).
+    if (!late && rng.chance(0.1 * def.foulMult * tight)) {
+      elapse(secs * 0.45);
+      const fouled = pickWeighted(off, (p) => p.handle);
+      const fouler = pickWeighted(def, (p) => 60 - p.discipline * 0.5);
+      const res = commonFoul(fouled, fouler);
+      if (res === 'inbound') { playSegment(Math.max(5, 30 - secs * 0.45), false); return; }
+      if (res === 'ft-miss' && rebound('ft', false)) { playSegment(20, true); return; }
+      swap();
+      return;
+    }
+
+    elapse(secs);
+    injuryCheck(off);
+    injuryCheck(def);
+
+    // Turnover check.
+    const handlerIdx = pickWeighted(off, (p) => p.handle ** 2);
+    const handler = off.t.players[handlerIdx];
+    const pressure = teamAvg(def, (p) => (p.steal + p.perD) / 2);
+    let pTo = 0.152 + (pressure - (handler.handle * eff(off, handlerIdx) * 0.6 + teamAvg(off, (p) => p.handle) * 0.4)) * 0.0014;
+    if (def.defense === 'full-court press') pTo += 0.025;
+    if (def.defense === 'man pressure' || def.defense === '1-3-1 zone') pTo += 0.012;
+    if (def.defense === 'pack-line') pTo -= 0.01;
+    if (off.t.offense === 'princeton') pTo -= 0.008;
+    if (off.t.offense === 'dribble-drive') pTo += 0.006;
+    pTo -= off.t.chemistry * 0.01;
+    if (lateClock) pTo += 0.02;
+    if (rng.chance(clamp(pTo, 0.08, 0.32))) {
+      const lost = rng.chance(0.55) ? handlerIdx : pickWeighted(off, (p) => p.usage);
+      off.lines[lost].tov++;
+      const stealOdds = 0.52 + (pressure - 45) * 0.004 + (def.defense === 'full-court press' ? 0.06 : 0);
+      if (rng.chance(clamp(stealOdds, 0.3, 0.75))) {
+        const st = pickWeighted(def, (p) => p.steal ** 2);
+        def.lines[st].stl++;
+        log(def.t.id, 'steal', `${name(def, st)} steals it from ${name(off, lost)}.`);
+        fastBreak = rng.chance(0.55);
+      } else if (rng.chance(0.25)) {
+        off.fouls[lost]++;
+        off.lines[lost].pf++;
+        log(off.t.id, 'turnover', `Offensive foul on ${name(off, lost)}.`);
+        checkFoulOut(off, lost);
+        subs(off);
+        subs(def);
+      } else {
+        log(off.t.id, 'turnover', `Turnover by ${name(off, lost)}${rng.chance(0.5) ? ', stepped out of bounds' : ', traveling'}.`);
+        subs(off);
+        subs(def);
+      }
+      swap();
+      return;
+    }
+
+    // Who shoots and what shot.
+    const sIdx = pickWeighted(off, (p, i) => (p.usage * (0.7 + 0.3 * eff(off, i))) ** 3.2);
+    const sh = off.t.players[sIdx];
+    const type = forceThree ? 'three' : pickShot(sh, off, def, rng, secondChance);
+    const dIdx = defenderFor(sh);
+    const dp = def.t.players[dIdx];
+    const dEff = eff(def, dIdx);
+    const clutchy = period >= 2 && clock < 120 && Math.abs(margin) <= 5;
+
+    let p: number;
+    if (type === 'rim') p = 0.64 + 0.002 * (sh.rimO * eff(off, sIdx) - (dp.intD * dEff * 0.55 + teamAvg(def, (x) => x.intD) * 0.45));
+    else if (type === 'post') p = 0.56 + 0.002 * (sh.postO * eff(off, sIdx) - dp.intD * dEff);
+    else if (type === 'mid') p = 0.40 + 0.0017 * (sh.midO * eff(off, sIdx) - dp.perD * dEff);
+    else p = 0.33 + 0.0015 * (sh.threeO * eff(off, sIdx) - (dp.perD * dEff * 0.7 + teamAvg(def, (x) => x.perD) * 0.3));
+    p += sh.form + off.shotAdj + momentum(off) + fatigueAdj(off, sIdx);
+    p += (offCoach.offense - 10) * 0.0015 - (defCoach.defense - 10) * 0.0015;
+    p += off.t.chemistry * 0.006;
+    if (def.defense === 'pack-line') p += type === 'rim' || type === 'post' ? -0.025 : type === 'three' ? 0.008 : 0;
+    if (ZONES.has(def.defense)) p += type === 'rim' || type === 'post' ? -0.015 : type === 'three' ? 0.006 : 0;
+    if (off.t.offense === 'motion' || off.t.offense === 'read-and-react') p += 0.004;
+    if (fastBreakShot(secs)) p += type === 'rim' ? 0.08 : 0.02;
+    if (secondChance && type === 'rim' && secs < 4) p += 0.05;
+    if (lateClock) p -= 0.04;
+    if (clutchy) p += (sh.clutch - 45) * 0.001;
+    if (forceThree && late) p -= 0.03;
+    p = clamp(p, 0.12, 0.88);
+
+    const foulBase = type === 'rim' ? 0.215 : type === 'post' ? 0.235 : type === 'mid' ? 0.06 : 0.02;
+    const fouled = rng.chance(foulBase * def.foulMult * tight * (1 + (55 - dp.discipline) * 0.004));
+    // Blocks happen on the attempt, before the make roll.
+    let blocked = false;
+    if (!fouled && type !== 'three') {
+      const blk = (type === 'mid' ? 0.035 : 0.15) + (dp.block * dEff - sh.rimO * 0.6 - 18) * 0.002;
+      blocked = rng.chance(clamp(blk, 0.01, 0.25));
+    }
+    const made = !blocked && rng.chance(fouled ? p * 0.55 : p);
+    const pts = type === 'three' ? 3 : 2;
+    const line = off.lines[sIdx];
+    line.fga++;
+    if (type === 'three') line.tpa++;
+    if (type === 'three') { def.oppThreeA++; if (made) def.oppThreeM++; }
+    if (type === 'rim') { def.oppRimA++; if (made) def.oppRimM++; }
+
+    if (made) {
+      line.fgm++;
+      if (type === 'three') line.tpm++;
+      line.pts += pts;
+      addPoints(off, pts);
+      let assist = '';
+      const astOdds = ({ rim: 0.47, post: 0.3, mid: 0.42, three: 0.82 } as const)[type] * (1 + off.t.chemistry * 0.1) * (off.t.offense === 'motion' ? 1.07 : 1);
+      if (!secondChance && rng.chance(astOdds)) {
+        const a = pickWeighted(off, (x) => x.pass ** 3, sIdx);
+        if (a !== sIdx) { off.lines[a].ast++; assist = ` (${off.t.players[a].short} assists)`; }
+      }
+      log(off.t.id, 'made', `${sh.name} ${shotText(type, true, rng)}${assist}.`);
+      if (fouled) {
+        const fouler = dIdx;
+        def.fouls[fouler]++;
+        def.lines[fouler].pf++;
+        def.teamFouls++;
+        log(def.t.id, 'foul', `And one! Foul on ${dp.name}.`);
+        checkFoulOut(def, fouler);
+        const ftMade = freeThrows(sIdx, 1, false);
+        if (!ftMade && rebound('ft', false)) { playSegment(20, true); return; }
+        subs(def);
+        subs(off);
+      }
+      timeoutCheck(def);
+      swap();
+      return;
+    }
+
+    // Missed or blocked.
+    if (blocked) {
+      def.lines[dIdx].blk++;
+      log(def.t.id, 'block', `${dp.name} blocks ${sh.name}'s shot.`);
+    }
+    if (!blocked) log(off.t.id, 'miss', `${sh.name} ${shotText(type, false, rng)}.`);
+    if (fouled) {
+      def.fouls[dIdx]++;
+      def.lines[dIdx].pf++;
+      def.teamFouls++;
+      line.fga--;
+      if (type === 'three') { line.tpa--; def.oppThreeA--; }
+      if (type === 'rim') def.oppRimA--;
+      log(def.t.id, 'foul', `Shooting foul on ${dp.name}.`);
+      checkFoulOut(def, dIdx);
+      subs(def);
+      subs(off);
+      const ftMade = freeThrows(sIdx, pts, false);
+      if (!ftMade && rebound('ft', false)) { playSegment(20, true); return; }
+      swap();
+      return;
+    }
+    if (clock <= 0.3) { swap(); return; }
+    if (rebound(type, blocked)) {
+      if (clock > 1) { playSegment(20, true); return; }
+    }
+    swap();
+  };
+
+  const fastBreakShot = (secs: number) => secs <= 8 && fastBreakFlag;
+  let fastBreakFlag = false;
+
+  // ---------- game loop ----------
+  const startPeriod = () => {
+    if (pbp && period > 1) log(null, 'tip', period === 2 ? 'Second half underway.' : `Overtime ${period - 2} underway.`);
+  };
+  for (;;) {
+    startPeriod();
+    while (clock > 0.3) {
+      fastBreakFlag = fastBreak;
+      off.box.possessions++;
+      const before = off;
+      playSegment(30, false);
+      if (mediaPending) {
+        mediaPending = false;
+        for (const s of [home, away]) { for (const i of s.on) s.energy[i] = Math.min(100, s.energy[i] + 7); s.run = Math.floor(s.run / 2); }
+        log(null, 'media-timeout', 'Media timeout.');
+        subs(home);
+        subs(away);
+      } else if (before !== off) {
+        timeoutCheck(off);
+      }
+    }
+    log(null, 'period-end', period === 1 ? `Halftime: ${home.t.short} ${home.box.score}, ${away.t.short} ${away.box.score}.` : `End of ${period === 2 ? 'regulation' : `overtime ${period - 2}`}.`);
+    if (period >= 2 && home.box.score !== away.box.score) break;
+    if (period === 1) {
+      halftimeAdjust(home);
+      halftimeAdjust(away);
+      for (const s of [home, away]) {
+        s.teamFouls = 0;
+        s.timeouts = Math.min(s.timeouts, 3);
+        for (let i = 0; i < s.energy.length; i++) s.energy[i] = Math.min(100, s.energy[i] + 25);
+        s.on = [...s.starters].filter((i) => !s.out[i] && s.fouls[i] < 5);
+        s.run = 0;
+        if (s.on.length < 5) subsFill(s);
+        subs(s);
+      }
+      off = secondHalfFirst;
+      def = off === home ? away : home;
+      clock = HALF;
+    } else {
+      // Overtime: team fouls carry over from the second half; one extra timeout each.
+      for (const s of [home, away]) { s.timeouts++; s.run = 0; for (let i = 0; i < s.energy.length; i++) s.energy[i] = Math.min(100, s.energy[i] + 10); }
+      off = rng.chance(0.5) ? home : away;
+      def = off === home ? away : home;
+      clock = OT;
+    }
+    period++;
+    nextMedia = 0;
+  }
+
+  const overtimes = Math.max(0, period - 2);
+  const winner = home.box.score > away.box.score ? home : away;
+  log(null, 'game-end', `Final${overtimes ? `/${overtimes > 1 ? overtimes : ''}OT` : ''}: ${winner.t.short} wins ${winner.box.score}-${(winner === home ? away : home).box.score}.`);
+  home.box.timeoutsLeft = home.timeouts;
+  away.box.timeoutsLeft = away.timeouts;
+  return {
+    homeId: home.t.id,
+    awayId: away.t.id,
+    neutral,
+    home: home.box,
+    away: away.box,
+    overtimes,
+    winnerId: winner.t.id,
+    plays,
+    injuries,
+    crewChief: `${chief.first} ${chief.last}`,
+  };
+
+  function subsFill(s: Side) {
+    const order = s.t.players.map((_, i) => i).filter((i) => !s.out[i] && s.fouls[i] < 5).sort((a, b) => s.t.players[b].value - s.t.players[a].value);
+    for (let i = 0; order.length < 5 && i < s.t.players.length; i++) if (!order.includes(i)) order.push(i);
+    s.on = order.slice(0, 5);
+  }
+}
+
+function makeSide(t: SimTeam, rng: Rng): Side {
+  // Game-day form from consistency (streaky players swing more).
+  for (const p of t.players) {
+    const sd = 0.012 + (100 - clamp(p.iq, 1, 99)) * 0.0002 + (p.traits.has('streaky') ? 0.02 : 0);
+    p.form = rng.normal(0, sd);
+  }
+  const starters = chooseStarters(t.players);
+  const lines: PlayerLine[] = t.players.map((p, i) => ({
+    playerId: p.id, name: p.name, jersey: p.jersey, position: p.position, starter: starters.includes(i),
+    seconds: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, plusMinus: 0,
+    fouledOut: false, injured: false,
+  }));
+  return {
+    t,
+    box: { teamId: t.id, score: 0, periods: [0, 0], players: lines, possessions: 0, timeoutsLeft: 4, bigLead: 0 },
+    lines,
+    on: [...starters],
+    energy: t.players.map(() => 100),
+    fouls: t.players.map(() => 0),
+    out: t.players.map(() => false),
+    starters: new Set(starters),
+    teamFouls: 0,
+    timeouts: 4,
+    run: 0,
+    defense: t.defense,
+    shotAdj: 0,
+    foulMult: 1,
+    drainMult: 1,
+    oppThreeA: 0,
+    oppThreeM: 0,
+    oppRimA: 0,
+    oppRimM: 0,
+  };
+}
+
+/** Best five with a sane shape: at least two guards, no more than three bigs (4.16). */
+export function chooseStarters(players: SimPlayer[]): number[] {
+  const order = players.map((_, i) => i).sort((a, b) => players[b].value - players[a].value);
+  const pick: number[] = [];
+  const guards = () => pick.filter((i) => players[i].guard).length;
+  const bigs = () => pick.filter((i) => players[i].big).length;
+  for (const i of order) {
+    if (pick.length >= 5) break;
+    const p = players[i];
+    const slotsLeft = 5 - pick.length;
+    if (p.big && bigs() >= 3) continue;
+    if (!p.guard && guards() < 2 && slotsLeft <= 2 - guards()) continue;
+    pick.push(i);
+  }
+  for (const i of order) if (pick.length < 5 && !pick.includes(i)) pick.push(i);
+  return pick;
+}
+
+/** Shot selection (4.05, 4.06): the player's strengths, scheme, and what the defense allows. */
+function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: boolean): ShotType {
+  if (secondChance && rng.chance(0.45)) return p.big ? 'rim' : rng.chance(0.6) ? 'rim' : 'three';
+  const avg = (p.rimO + p.threeO + p.midO) / 3;
+  let wRim = 0.36 * (p.rimO / avg) ** 3;
+  let wPost = p.big ? 0.1 * (p.postO / avg) ** 3 : 0.015;
+  let wMid = 0.16 * (p.midO / avg) ** 3;
+  let wThree = 0.265 * (p.threeO / avg) ** 4;
+  if (p.traits.has('slasher')) wRim *= 1.3;
+  if (p.traits.has('post-scorer')) wPost *= 1.6;
+  if (p.traits.has('stretch-big')) wThree *= 1.5;
+  const o = off.t.offense;
+  if (o === 'pace-and-space') { wThree *= 1.25; wMid *= 0.7; }
+  if (o === 'post-centric') { wPost *= 1.8; wThree *= 0.85; }
+  if (o === 'flex' || o === 'swing') wMid *= 1.2;
+  if (o === 'dribble-drive') wRim *= 1.25;
+  if (o === 'princeton') { wRim *= 1.1; wThree *= 1.1; wMid *= 0.8; }
+  const d = def.defense;
+  if (ZONES.has(d)) { wThree *= 1.2; wRim *= 0.85; wPost *= 0.85; }
+  if (d === 'pack-line') { wThree *= 1.1; wRim *= 0.9; }
+  if (d === 'no-middle') wMid *= 0.85;
+  const total = wRim + wPost + wMid + wThree;
+  let r = rng.next() * total;
+  if ((r -= wRim) < 0) return 'rim';
+  if ((r -= wPost) < 0) return 'post';
+  if ((r -= wMid) < 0) return 'mid';
+  return 'three';
+}
+
+function shotText(type: ShotType, made: boolean, rng: Rng): string {
+  const pick = (a: string[]) => a[Math.floor(rng.next() * a.length)];
+  if (made) {
+    if (type === 'rim') return pick(['scores at the rim', 'finishes a layup', 'throws down a dunk', 'banks in a layup', 'scores on a floater']);
+    if (type === 'post') return pick(['scores on a post move', 'hits a turnaround hook', 'drops in a jump hook']);
+    if (type === 'mid') return pick(['hits a pull-up jumper', 'knocks down a midrange jumper', 'drains an elbow jumper']);
+    return pick(['buries a three', 'hits a three from the wing', 'drains a corner three', 'knocks down a deep three']);
+  }
+  if (type === 'rim') return pick(['misses a layup', 'can\'t finish at the rim', 'misses a contested layup']);
+  if (type === 'post') return pick(['misses a hook shot', 'misses in the post']);
+  if (type === 'mid') return pick(['misses a jumper', 'misses a pull-up']);
+  return pick(['misses a three', 'misses from deep', 'misses a corner three']);
+}
