@@ -1,0 +1,28 @@
+# country|first names|last names (space separated)
+Canada|Liam Noah Ethan Lucas Owen Benjamin Nathan Samuel Jacob Logan Andrew Zach Kyle Elijah Tyrese Jamal Dillon Olivier Mathieu Ryan|Smith Brown Tremblay Martin Roy Wilson MacDonald Gagnon Johnson Taylor Campbell Anderson Leblanc Thompson Gauthier Fraser Clarke Alexander Boucher Murray
+Australia|Jack Oliver William Lachlan Josh Mitchell Ben Matisse Dyson Joe Tom Liam Harrison Riley Kai Cooper Angus Will Lucas Xavier|Smith Jones Williams Brown Wilson Taylor Johnson White Martin Anderson Thompson Thomas Walker Harris Ryan Green Kelly Cooper Daniels
+France|Lucas Hugo Louis Gabriel Arthur Theo Mathis Nathan Enzo Tom Maxime Victor Bilal Ousmane Moussa Killian Yohan Rudy Evan Sekou|Martin Bernard Dubois Thomas Robert Richard Petit Durand Leroy Moreau Simon Laurent Lefebvre Michel Fournier Diallo Traore Coulibaly Fofana Kone
+Serbia|Nikola Luka Stefan Marko Aleksa Nemanja Filip Uros Vasilije Bogdan Milos Dusan Ognjen Vuk Lazar|Jovanovic Petrovic Nikolic Markovic Djordjevic Stojanovic Ilic Pavlovic Milosevic Popovic Tomic Savic Kostic
+Lithuania|Lukas Mantas Jonas Tomas Rokas Arnas Matas Paulius Nojus Ignas Deividas Kristupas|Kazlauskas Jankauskas Petrauskas Stankevicius Vasiliauskas Zukauskas Butkus
+Nigeria|Chukwuemeka Oluwaseun Ifeanyi Tobi Emeka Chidi Femi Ayo Obinna Uchenna Kelechi Nnamdi Segun Babatunde Chinedu Josh Precious Daniel Victor Samuel|Okafor Adeyemi Okonkwo Eze Nwosu Obi Okoro Adebayo Olawale Ugonna Ibekwe
+Senegal|Moussa Mamadou Cheikh Ibrahima Ousmane Abdoulaye Babacar Pape Modou Souleymane Youssoupha|Diop Ndiaye Fall Sow Gueye Diallo Sy Ba Mbaye Faye Seck Dieng Niang Fall
+Mali|Mamadou Oumar Bakary Seydou Siaka Adama Boubacar Moussa Sekou Amadou|Traore Keita Coulibaly Diarra Konate Sissoko Doumbia Toure Sangare Dembele
+Cameroon|Joel Pascal Christian Yves Junior Landry Franck Ulrich Arsene|Mbah Nkemdiche Ngando Fotsing Kamga Tchamwa Ondoa Eyenga Mballa
+DR Congo|Bismack Christian Jonathan Emmanuel Dieu-Donne Glody Patrick Serge Jordan|Mbala Kabongo Mukendi Tshibangu Ilunga Kalala Kasongo Lukusa Nzuzi
+South Sudan|Deng Wenyen Majok Bol Mangok Nuni Kuany Garang Akol Marial|Deng Bol Gabriel Majok Garang Mayen Chol Kuol Akec Makur
+Spain|Pablo Alejandro Daniel Hugo Alvaro Adrian Javier Sergio Mario Diego Carlos Santi|Garcia Fernandez Gonzalez Rodriguez Lopez Martinez Sanchez Perez Gomez Martin Jimenez Ruiz Hernandez Diaz Moreno Navarro
+Germany|Lukas Leon Finn Jonas Paul Moritz Felix Niklas Tim Maximilian Elias Dennis Franz Johannes|Muller Schmidt Schneider Fischer Weber Meyer Wagner Becker Schulz Hoffmann Koch Richter Klein Wolf
+Greece|Giorgos Nikos Kostas Dimitris Kostas Vasilis Alexandros Panagiotis Christos|Papadopoulos Papanikolaou Georgiou Dimitriou Nikolaidis
+Finland|Lauri Mikael Elias Joonas Sasu Olivier Aleksi Eetu Miro Onni|Korhonen Virtanen Makinen Nieminen Heikkinen Koskinen Lehtonen
+Latvia|Kristaps Davis Rolands Arturs Rihards Janis Martins Rodions Kaspars|Berzins Kalnins Ozolins Liepins Smits
+Croatia|Luka Ivan Mario Ante Dario Bojan Matej Roko Toni Filip|Horvat Kovacevic Babic Maric Juric Novak Saric
+Turkey|Alperen Cedi Furkan Ergin Mehmet Emre Kerem Berk Ahmet Yusuf|Korkmaz Yilmaz Kaya Demir Celik Sahin Ozturk
+Dominican Republic|Angel Juan Jose Luis Francisco Eloy Al Karl Edgar Johan|Rodriguez Perez Martinez Reyes Mejia Vargas Polanco Feliz
+Puerto Rico|Jose Carlos Ismael Gian Alex Angel Tremont Jorge Daniel|Rivera Santiago Cruz Torres Ortiz Colon Romero Vazquez Rosado Figueroa
+United Kingdom|Oliver George Harry Jack Charlie Thomas James Jacob Alfie Ovie|Smith Jones Williams Taylor Brown Davies Evans Wilson Thomas Johnson
+Italy|Francesco Alessandro Lorenzo Leonardo Matteo Andrea Gabriele Riccardo Simone Nico|Rossi Russo Ferrari Esposito Bianchi Romano Colombo Ricci Marino Greco
+Israel|Noam Ariel Yonatan Itai Omer Daniel Yam Ido Ben|Cohen Levi Mizrahi Peretz Biton Dahan Avraham Friedman Madar
+Japan|Yuki Rui Haruto Yuta Kai Ren Sota Daiki Riku|Sato Suzuki Takahashi Tanaka Watanabe Ito Yamamoto Nakamura
+New Zealand|Jack Oliver Tai Finn Flynn Sam Hunter Kalani Reuben Tom|Smith Wilson Webster Ngata Te Rangi Loe Fotu Ili
+Brazil|Lucas Gabriel Matheus Pedro Rafael Bruno Felipe Gui Yago Leo|Silva Santos Oliveira Souza Lima Pereira Ferreira Costa Rodrigues Almeida
+Bahamas|Deandre Buddy Kai Chavano Eric Kevin Travis|Rolle Johnson Ferguson Knowles Smith

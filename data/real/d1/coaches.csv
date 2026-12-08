@@ -1,0 +1,366 @@
+schoolId|name|birthYear|almaMater|tier
+albany|Dwayne Killings||Temple|2
+binghamton|Levell Sanders|||1
+bryant|Jamion Christian|1982|Mount St. Mary's|2
+maine|Chris Markwood|||1
+new-hampshire|Nathan Davis|||1
+njit|Grant Billmeier|||1
+umass-lowell|Pat Duquette|1971|Williams|2
+umbc|Jim Ferry|1967|Keene State|2
+vermont|John Becker|1968|Catholic|3
+charlotte|Wes Miller|1983|North Carolina|2
+east-carolina|Michael Schwartz|||2
+fau|John Jakus|||2
+memphis|Penny Hardaway|1971|Memphis|3
+north-texas|Daniyal Robinson|||2
+rice|Rob Lanier|1968|St. Bonaventure|2
+south-florida|Chris Mack|1970|Xavier|3
+temple|Adam Fisher|||2
+tulane|Ron Hunter|1964|Miami (OH)|3
+tulsa|Eric Konkol|1976|Ripon|2
+uab|Andy Kennedy|1968|UAB|3
+utsa|Austin Claunch|1989|Texas|2
+wichita-state|Paul Mills|1973|Texas A&M|3
+boston-college|Luke Murray|||2
+cal|Mark Madsen|1976|Stanford|2
+clemson|Brad Brownell|1968|DePauw|3
+duke|Jon Scheyer|1987|Duke|4
+florida-state|Luke Loucks|1989|Florida State|2
+georgia-tech|Scott Cross|1975|UT Arlington|2
+louisville|Pat Kelsey|1975|Xavier|3
+miami|Jai Lucas|1988|Texas|2
+nc-state|Justin Gainey|1977|NC State|2
+north-carolina|Michael Malone|1971|Loyola Maryland|3
+notre-dame|Micah Shrewsberry|1976|Indiana-South Bend|3
+pitt|Jeff Capel III|1975|Duke|3
+smu|Andy Enfield|1969|Johns Hopkins|3
+stanford|Kyle Smith|1969|Hamilton|3
+syracuse|Gerry McNamara|1983|Syracuse|2
+virginia|Ryan Odom|1974|Hampden-Sydney|3
+virginia-tech|Mike Young|1963|Emory & Henry|3
+wake-forest|Steve Forbes|1965|Southern Arkansas|3
+bellarmine|Doug Davenport|||1
+fgcu|Pat Chambers|1971|Philadelphia|2
+jacksonville|Jordan Mincy|||1
+lipscomb|Kevin Carroll|||1
+north-florida|Bobby Kennen|||1
+queens|Grant Leonard|||1
+stetson|Donnie Jones|1966|Marshall|2
+west-florida|Tanner Smith|||1
+davidson|Matt McKillop|1983|Davidson|2
+dayton|Anthony Grant|1966|Dayton|4
+duquesne|Dru Joyce III|1984|Akron|1
+fordham|Mike Magpayo|||1
+george-mason|Tony Skinn|1983|George Mason|2
+gw|Chris Caputo|||2
+la-salle|Darris Nichols|1986|West Virginia|1
+loyola-chicago|Drew Valentine|1991|Oakland|2
+rhode-island|Archie Miller|1978|NC State|3
+richmond|Chris Mooney|1972|Princeton|3
+saint-josephs|Steve Donahue|1962|Ursinus|2
+saint-louis|Josh Schertz|1975|Florida Atlantic|3
+st-bonaventure|Mike MacDonald|||2
+vcu|Phil Martelli Jr.|||2
+butler|Ronald Nored|1990|Butler|2
+creighton|Alan Huss|1979|Creighton|2
+depaul|Chris Holtmann|1971|Taylor|3
+georgetown|Ed Cooley|1970|Stonehill|3
+marquette|Shaka Smart|1977|Kenyon|4
+providence|Bryan Hodgson|1987|Jamestown CC|2
+seton-hall|Shaheen Holloway|1976|Seton Hall|3
+st-johns|Rick Pitino|1952|UMass|5
+uconn|Dan Hurley|1973|Seton Hall|5
+villanova|Kevin Willard|1975|Pittsburgh|3
+xavier|Richard Pitino|1982|Providence|3
+eastern-washington|Dan Monson|1961|Idaho|2
+idaho|Alex Pribble|||1
+idaho-state|Ryan Looney|||1
+montana|Travis DeCuire|1971|Montana|2
+montana-state|Matt Logie|||2
+northern-arizona|Shane Burcar|||1
+northern-colorado|Steve Smiley|||2
+portland-state|Jase Coburn|||1
+southern-utah|Rob Jeter|1969|Wisconsin-Platteville|2
+utah-tech|Jon Judkins|||1
+weber-state|Kaleb Canales|1978|Texas A&M-Kingsville|1
+charleston-southern|Saah Nimley|||1
+gardner-webb|Jeremy Luther|||1
+high-point|Flynn Clayman|||1
+longwood|Ronnie Thomas|||1
+presbyterian|Quinton Ferrell|||1
+radford|Zach Chu|||1
+unc-asheville|Mike Morrell|1984|UNC Greensboro|2
+usc-upstate|Marty Richter|||1
+winthrop|Mark Prosser|||2
+illinois|Brad Underwood|1964|Kansas State|4
+indiana|Darian DeVries|1975|Northern Iowa|3
+iowa|Ben McCollum|1981|Northwest Missouri State|3
+maryland|Buzz Williams|1972|Texas A&M-Kingsville|3
+michigan|Mike Boynton|1982|South Carolina|2
+michigan-state|Tom Izzo|1955|Northern Michigan|5
+minnesota|Niko Medved|1973|Minnesota|2
+nebraska|Fred Hoiberg|1972|Iowa State|3
+northwestern|Chris Collins|1974|Duke|3
+ohio-state|Jake Diebler|1986|Valparaiso|2
+oregon|Dana Altman|1958|Eastern New Mexico|4
+penn-state|Mike Rhoades|1973|Lebanon Valley|2
+purdue|Matt Painter|1970|Purdue|5
+rutgers|Steve Pikiell|1968|UConn|3
+ucla|Mick Cronin|1971|Cincinnati|4
+usc|Eric Musselman|1964|San Diego|4
+washington|Danny Sprinkle|1977|Montana State|2
+wisconsin|Greg Gard|1970|Wisconsin-Platteville|3
+arizona|Tommy Lloyd|1974|Whitman|4
+arizona-state|Randy Bennett|1962|San Diego|4
+baylor|Scott Drew|1970|Butler|4
+byu|Kevin Young|1981|Clayton State|3
+cincinnati|Jerrod Calhoun|1981|Cleveland State|2
+colorado|Tad Boyle|1963|Kansas|3
+houston|Kelvin Sampson|1955|UNC Pembroke|5
+iowa-state|T. J. Otzelberger|1977|UW-Whitewater|3
+kansas|Bill Self|1962|Oklahoma State|5
+kansas-state|Casey Alexander|1972|Belmont|2
+oklahoma-state|Steve Lutz|1972|Texas A&M-Corpus Christi|2
+tcu|Jamie Dixon|1965|TCU|3
+texas-tech|Grant McCasland|1976|Baylor|3
+ucf|Johnny Dawkins|1963|Duke|2
+utah|Alex Jensen|1976|Utah|2
+west-virginia|Ross Hodge|1980|Paris JC|2
+cal-baptist|Kyle Getter|||1
+cal-poly|Mike DeGeorge|||1
+csu-bakersfield|Todd Lee|||1
+cal-state-fullerton|Dedrique Taylor|1973|Cal State Fullerton|1
+csun|Andy Newman|||1
+long-beach-state|Chris Acker|||1
+sacramento-state|Mike Bibby|1978|Arizona|2
+uc-irvine|Russell Turner|1970|Hampden-Sydney|2
+uc-riverside|Gus Argenal|||1
+uc-san-diego|Clint Allard|||1
+uc-santa-barbara|Joe Pasternack|1977|Indiana|2
+utah-valley|Todd Phillips|||1
+campbell|Jimmie Williams|||1
+charleston|John Groce|1971|Taylor|2
+drexel|Zach Spiker|1977|Ithaca|1
+elon|Billy Taylor|1973|Notre Dame|1
+hampton|Ivan Thomas|||1
+hofstra|Speedy Claxton|1978|Hofstra|2
+monmouth|King Rice|1968|North Carolina|2
+nc-at|Monté Ross|1970|Winston-Salem State|1
+northeastern|Bill Coen|1961|Saint Michael's|2
+stony-brook|Geno Ford|1974|Ohio|1
+towson|Pat Skerry|1970|Tufts|2
+uncw|Takayo Siddle|1986|Gardner-Webb|2
+william-mary|Brian Earl|1976|Princeton|1
+delaware|Martin Ingelsby|1979|Notre Dame|2
+fiu|Joey Cantens|||1
+jacksonville-state|Ray Harper|1962|Kentucky Wesleyan|2
+kennesaw-state|Antoine Pettway|1982|Alabama|1
+liberty|Ritchie McKay|1965|Seattle Pacific|3
+mtsu|Nick McDevitt|1979|UNC Asheville|2
+missouri-state|Cuonzo Martin|1971|Purdue|3
+new-mexico-state|Jason Hooten|1972|Sam Houston|2
+sam-houston|Chris Mudge|||1
+wku|Hank Plona|||1
+cleveland-state|Rob Summers|||1
+detroit-mercy|Mark Montgomery|1970|Michigan State|1
+green-bay|Doug Gottlieb|1977|Oklahoma State|1
+iu-indy|Ben Howlett|||1
+milwaukee|Bart Lundy|1971|Lees-McRae|1
+niu|Matt Majkrzak|||1
+nku|Darrin Horn|1972|Western Kentucky|2
+oakland|Greg Kampe|1955|Bowling Green|3
+purdue-fort-wayne|Jon Coffman|1977|Purdue|2
+robert-morris|Andrew Toole|1981|Penn|2
+wright-state|Clint Sargent|||1
+youngstown-state|Ethan Faulkner|||1
+brown|Eric Reveno|||1
+columbia|Kevin Hovde|||1
+cornell|Jon Jaques|||1
+dartmouth|Brett MacConnell|||1
+harvard|Tommy Amaker|1965|Duke|3
+penn|Fran McCaffery|1959|Penn|3
+princeton|Mitch Henderson|1975|Princeton|2
+yale|James Jones|1964|Albany|3
+canisius|Jim Christian|1965|Boston University|1
+fairfield|Chris Casey|||1
+iona|Dan Geriot|||1
+manhattan|John Gallagher|||1
+marist|John Dunne|1970|Saint Peter's|1
+merrimack|Joe Gallo|||1
+mount-st-marys|Donny Lind|||1
+niagara|Greg Paulus|1986|Duke|1
+quinnipiac|Tom Pecora|1958|Adelphi|1
+rider|Kevin Baggett|1966|Delaware State|1
+sacred-heart|Anthony Latina|||1
+saint-peters|Bashir Mason|1984|Drexel|2
+siena|Nevada Smith|||1
+akron|Dustin Ford|||2
+ball-state|Chris Capko|||1
+bowling-green|Todd Simon|1980|Saginaw Valley|2
+buffalo|George Halcovage|||1
+central-michigan|Andy Bronkema|||1
+eastern-michigan|Billy Donlon|1977|UNC Wilmington|1
+kent-state|Rob Senderoff|1973|Albany|2
+miami-oh|Travis Steele|1981|Ball State|2
+ohio|Jeff Boals|1972|Ohio|2
+toledo|Tod Kowalczyk|1966|Minnesota-Duluth|2
+umass|Frank Martin|1966|Florida International|3
+western-michigan|Kahil Fennell|||1
+coppin-state|Larry Stewart|||1
+delaware-state|Stan Waterman|||1
+howard|Kenny Blakeney|1974|Duke|2
+umes|Cleo Hill Jr.|||1
+morgan-state|Kevin Broadus|1964|Bowie State|1
+norfolk-state|Robert Jones|1979|Mount Saint Mary (NY)|2
+nccu|LeVelle Moton|1974|North Carolina Central|2
+sc-state|Erik Martin|||1
+belmont|Evan Bradds|1994|Belmont|1
+bradley|Brian Wardle|1979|Marquette|2
+drake|Eric Henderson|||1
+evansville|David Ragland|||1
+illinois-state|Ryan Pedon|||1
+indiana-state|Matthew Graves|1974|Butler|1
+murray-state|Ryan Miller|||1
+northern-iowa|Kyle Green|||1
+southern-illinois|Scott Nagy|1966|South Dakota State|2
+uic|Robert Ehsan|||1
+valparaiso|Roger Powell|1983|Illinois|1
+air-force|Joe Crispin|1979|Penn State|1
+grand-canyon|Bryce Drew|1974|Valparaiso|3
+hawaii|Eran Ganot|1981|UC San Diego|2
+nevada|Steve Alford|1964|Indiana|3
+new-mexico|Eric Olen|1978|UC San Diego|2
+san-jose-state|Tim Miles|1966|Mary|2
+uc-davis|Jim Les|1963|Bradley|2
+unlv|Josh Pastner|1977|Arizona|2
+utep|Joe Golding|1976|Abilene Christian|2
+wyoming|Sundance Wicks|1980|Northern State|1
+central-connecticut|Patrick Sellers|1971|UConn|1
+chicago-state|Landon Bussie|||1
+fdu|Jack Castleberry|||1
+liu|Rod Strickland|1966|DePaul|1
+le-moyne|Nate Champion|||1
+mercyhurst|Gary Manchel|||1
+new-haven|Ted Hotaling|||1
+stonehill|Chris Kraus|||1
+wagner|Dwan McMillan|||1
+eastern-illinois|Marty Simmons|1965|Evansville|1
+lindenwood|Kyle Gerdeman|||1
+morehead-state|Jonathan Mattox|||1
+southeast-missouri|Brad Korn|||1
+siue|Brian Barone|||1
+southern-indiana|Stan Gouard|1973|Indiana State|1
+tennessee-state|Nolan Smith|1988|Duke|1
+ut-martin|Jeremy Shulman|||1
+western-illinois|Chad Boudreau|||1
+boise-state|Leon Rice|1963|Washington State|3
+colorado-state|Ali Farokhmanesh|1988|Northern Iowa|2
+fresno-state|Vance Walberg|1956|Fresno State|1
+gonzaga|Mark Few|1962|Oregon|5
+oregon-state|Justin Joyner|||1
+san-diego-state|Brian Dutcher|1959|Illinois|3
+texas-state|Terrence Johnson|||1
+utah-state|Ben Jacobson|1970|North Dakota|3
+washington-state|David Riley|1988|Whitworth|2
+american|Duane Simpkins|1974|Maryland|1
+army|Kevin Kuwik|||1
+boston-university|Joe Jones|1965|Oswego State|2
+bucknell|John Griffin III|||1
+colgate|Matt Langel|1977|Penn|2
+holy-cross|Dave Paulsen|1964|Williams|1
+lafayette|Mike McGarvey|||1
+lehigh|Brett Reed|1972|Wayne State|2
+loyola-maryland|Josh Loeffler|||1
+navy|Jon Perry|||1
+alabama|Nate Oats|1974|Maranatha Baptist|4
+arkansas|John Calipari|1959|Clarion|5
+auburn|Steven Pearl|1987|Auburn|2
+florida|Todd Golden|1985|Saint Mary's|4
+georgia|Mike White|1977|Ole Miss|3
+kentucky|Mark Pope|1972|Kentucky|3
+lsu|Will Wade|1982|Clemson|3
+mississippi-state|Chris Jans|1969|Loras|3
+missouri|Dennis Gates|1980|California|3
+oklahoma|Porter Moser|1968|Creighton|3
+ole-miss|Chris Beard|1973|Texas|4
+south-carolina|Lamont Paris|1974|Wooster|2
+tennessee|Rick Barnes|1954|Lenoir-Rhyne|5
+texas|Sean Miller|1968|Pittsburgh|4
+texas-am|Bucky McMillan|1983|Birmingham-Southern|2
+vanderbilt|Mark Byington|1976|UNC Wilmington|3
+chattanooga|Dan Earl|1976|Penn State|1
+citadel|Ed Conroy|1967|The Citadel|1
+etsu|Brooks Savage|||1
+furman|Bob Richey|1983|Charlotte|2
+mercer|Ryan Ridder|||1
+uncg|Jerod Haase|1974|Kansas|2
+vmi|Andrew Wilson|||1
+western-carolina|Tim Craft|||1
+wofford|Kevin Giltner|||1
+samford|Lennie Acuff|1965|Alabama-Huntsville|2
+tennessee-tech|Tobin Anderson|1972|Wesleyan|2
+houston-christian|Craig Doty|||1
+incarnate-word|Shane Heirman|||1
+lamar|Jordan Fee|||1
+uno|Stacy Hollowell|||1
+mcneese|Bill Armstrong|||2
+nicholls|Darion Brown|||1
+northwestern-state|Rick Cabrera|||1
+southeastern-louisiana|David Kiefer|||1
+sfa|Matt Braeuer|||1
+tamucc|Jim Shaw|||1
+utrgv|Brandon Chambers|||1
+east-texas-am|Jaret von Rosenberg|||1
+alabama-am|Donte Jackson|||1
+alabama-state|Chris Wright|||1
+alcorn-state|Jake Morton|||1
+uapb|Solomon Bozeman|1986|South Florida|1
+bethune-cookman|Reggie Theus|1957|UNLV|1
+famu|Charlie Ward|1970|Florida State|1
+grambling|Patrick Crarey II|||1
+jackson-state|Trey Johnson|1984|Jackson State|1
+mvsu|Mike Davis|1960|Alabama|2
+prairie-view|Byron Smith|||1
+southern|Kevin Johnson|||1
+texas-southern|Corey Lowery|||1
+kansas-city|Mark Turgeon|1965|Kansas|3
+north-dakota|Paul Sather|||1
+north-dakota-state|David Richman|1978|Concordia-Moorhead|2
+omaha|Chris Crutchfield|||1
+oral-roberts|Kory Barnett|||1
+south-dakota|Eric Peterson|||1
+south-dakota-state|Bryan Petersen|||1
+st-thomas|John Tauer|1971|St. Thomas|2
+appalachian-state|Dustin Kerns|1980|Ohio Wesleyan|2
+arkansas-state|Ryan Pannone|||1
+coastal-carolina|Justin Gray|||1
+georgia-southern|Charlie Henry|||1
+georgia-state|Jon Cremins|||1
+jmu|Preston Spradlin|1987|Kentucky|2
+louisiana|Quannas White|||1
+ulm|Ryan Cross|||1
+louisiana-tech|Talvin Hester|||1
+marshall|Cornelius Jackson|||1
+old-dominion|Mike Jones|1971|Old Dominion|2
+south-alabama|Richie Riley|1983|Clemson|2
+southern-miss|Jay Ladner|1965|Southern Miss|1
+troy|Adam Howard|||1
+abilene-christian|Brette Tanner|||1
+austin-peay|Corey Gipson|1981|Missouri State|2
+central-arkansas|John Shulman|1966|East Tennessee State|1
+eastern-kentucky|A. W. Hamilton|1982|Tennessee Tech|1
+little-rock|Travis Ford|1969|Kentucky|2
+north-alabama|Tony Pujol|||1
+tarleton|Eric Haut|||1
+ut-arlington|K. T. Turner|||1
+west-georgia|Dave Moore|||1
+denver|Tim Bergstraser|||1
+loyola-marymount|Stan Johnson|||1
+pacific|Dave Smart|||1
+pepperdine|Griff Aldrich|1974|Hampden-Sydney|1
+portland|Shantay Legans|1980|Fresno State|1
+saint-marys|Mickey McConnell|1989|Saint Mary's|2
+san-diego|JR Blount|||1
+san-francisco|Chris Gerlufsen|||2
+santa-clara|Herb Sendek|1963|Carnegie Mellon|3
+seattle|Chris Victor|||1

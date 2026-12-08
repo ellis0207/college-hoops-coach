@@ -1,0 +1,5 @@
+# Hand-tuned likeness presets for real coaches. Blank fields fall back to a face seeded from the name.
+# skin 0-7 light to dark; hairStyle 0 bald,1 buzz,2 short,3 fade,4 waves,5 twists,6 afro,7 locs,8 swept;
+# hairColor 0 black,1 dark brown,2 brown,3 light brown,4 dirty blond,5 blond,6 red,7 grey,8 white;
+# facialHair 0 none,1 stubble,2 mustache,3 goatee,4 beard; glasses 0/1/2; other fields 0-1.
+name|skin|hairStyle|hairColor|hairline|facialHair|glasses|build|shape|jaw

@@ -1,0 +1,366 @@
+id|name|short|nickname|conf|city|state|lat|lon|type|religion|enroll|acad|primary|secondary|arena|capacity|altFt|prestige|fan|bbPri|ncaa|ff|titles
+boston-college|Boston College|Boston College|Eagles|acc|Chestnut Hill|MA|42.34|-71.17|private|Catholic|15|5|#98002E|#BC9B6A|Conte Forum|8606|150|45|2|2|18|0|0
+cal|University of California, Berkeley|Cal|Golden Bears|acc|Berkeley|CA|37.87|-122.26|public||45|5|#003262|#FDB515|Haas Pavilion|11858|200|45|2|2|19|3|1
+clemson|Clemson University|Clemson|Tigers|acc|Clemson|SC|34.68|-82.84|public||28|4|#F56600|#522D80|Littlejohn Coliseum|9000|800|55|3|2|15|0|0
+duke|Duke University|Duke|Blue Devils|acc|Durham|NC|36.00|-78.94|private|Methodist|17|5|#003087|#FFFFFF|Cameron Indoor Stadium|9314|400|98|5|5|47|18|5
+florida-state|Florida State University|Florida State|Seminoles|acc|Tallahassee|FL|30.44|-84.30|public||44|4|#782F40|#CEB888|Donald L. Tucker Center|11500|200|62|3|2|17|1|0
+georgia-tech|Georgia Institute of Technology|Georgia Tech|Yellow Jackets|acc|Atlanta|GA|33.77|-84.40|public||45|5|#B3A369|#003057|McCamish Pavilion|8600|1000|50|2|3|17|2|0
+louisville|University of Louisville|Louisville|Cardinals|acc|Louisville|KY|38.21|-85.76|public||23|3|#AD0000|#000000|KFC Yum! Center|22090|450|85|5|5|44|10|2
+miami|University of Miami|Miami|Hurricanes|acc|Coral Gables|FL|25.72|-80.28|private||19|5|#F47321|#005030|Watsco Center|7972|10|55|2|2|13|1|0
+north-carolina|University of North Carolina at Chapel Hill|North Carolina|Tar Heels|acc|Chapel Hill|NC|35.91|-79.05|public||32|5|#7BAFD4|#13294B|Dean E. Smith Center|21750|500|99|5|5|54|21|6
+nc-state|North Carolina State University|NC State|Wolfpack|acc|Raleigh|NC|35.79|-78.68|public||37|4|#CC0000|#000000|Lenovo Center|19500|300|70|4|4|29|4|2
+notre-dame|University of Notre Dame|Notre Dame|Fighting Irish|acc|Notre Dame|IN|41.70|-86.24|private|Catholic|13|5|#0C2340|#C99700|Purcell Pavilion|9149|700|62|3|2|37|1|0
+pitt|University of Pittsburgh|Pitt|Panthers|acc|Pittsburgh|PA|40.44|-79.96|public||34|4|#003594|#FFB81C|Petersen Events Center|12508|900|58|3|3|28|1|0
+smu|Southern Methodist University|SMU|Mustangs|acc|Dallas|TX|32.84|-96.78|private|Methodist|12|4|#CC0035|#354CA1|Moody Coliseum|7000|500|45|2|2|13|1|0
+stanford|Stanford University|Stanford|Cardinal|acc|Stanford|CA|37.43|-122.16|private||18|5|#8C1515|#FFFFFF|Maples Pavilion|7233|50|55|2|2|17|2|1
+syracuse|Syracuse University|Syracuse|Orange|acc|Syracuse|NY|43.04|-76.14|private||22|4|#F76900|#000E54|JMA Wireless Dome|35446|400|85|5|5|42|6|1
+virginia|University of Virginia|Virginia|Cavaliers|acc|Charlottesville|VA|38.03|-78.51|public||26|5|#232D4B|#F84C1E|John Paul Jones Arena|14593|500|82|4|4|27|3|1
+virginia-tech|Virginia Tech|Virginia Tech|Hokies|acc|Blacksburg|VA|37.23|-80.42|public||38|4|#630031|#CF4420|Cassell Coliseum|8925|2080|52|3|2|13|0|0
+wake-forest|Wake Forest University|Wake Forest|Demon Deacons|acc|Winston-Salem|NC|36.13|-80.28|private||9|5|#9E7E38|#000000|LJVM Coliseum|14665|900|58|3|3|23|1|0
+illinois|University of Illinois Urbana-Champaign|Illinois|Fighting Illini|b10|Champaign|IL|40.10|-88.23|public||56|5|#E84A27|#13294B|State Farm Center|15544|740|80|4|4|35|6|0
+indiana|Indiana University|Indiana|Hoosiers|b10|Bloomington|IN|39.17|-86.52|public||48|4|#990000|#EEEDEB|Simon Skjodt Assembly Hall|17222|770|88|5|5|41|8|5
+iowa|University of Iowa|Iowa|Hawkeyes|b10|Iowa City|IA|41.66|-91.54|public||31|4|#FFCD00|#000000|Carver-Hawkeye Arena|14998|680|62|4|3|29|3|0
+maryland|University of Maryland|Maryland|Terrapins|b10|College Park|MD|38.99|-76.94|public||41|4|#E21833|#FFD200|Xfinity Center|17950|100|75|4|4|31|2|1
+michigan|University of Michigan|Michigan|Wolverines|b10|Ann Arbor|MI|42.28|-83.74|public||52|5|#00274C|#FFCB05|Crisler Center|12707|840|80|4|3|32|8|1
+michigan-state|Michigan State University|Michigan State|Spartans|b10|East Lansing|MI|42.73|-84.48|public||51|4|#18453B|#FFFFFF|Breslin Center|14797|860|88|5|4|39|10|2
+minnesota|University of Minnesota|Minnesota|Golden Gophers|b10|Minneapolis|MN|44.97|-93.23|public||54|4|#7A0019|#FFCC33|Williams Arena|14625|830|50|3|2|14|1|0
+nebraska|University of Nebraska-Lincoln|Nebraska|Cornhuskers|b10|Lincoln|NE|40.82|-96.70|public||23|4|#E41C38|#FFFFFF|Pinnacle Bank Arena|15147|1180|45|4|2|9|0|0
+northwestern|Northwestern University|Northwestern|Wildcats|b10|Evanston|IL|42.06|-87.68|private||23|5|#4E2A84|#FFFFFF|Welsh-Ryan Arena|7039|600|42|2|2|3|0|0
+ohio-state|Ohio State University|Ohio State|Buckeyes|b10|Columbus|OH|40.01|-83.03|public||61|4|#BB0000|#666666|Value City Arena|18809|760|78|4|2|33|10|1
+oregon|University of Oregon|Oregon|Ducks|b10|Eugene|OR|44.05|-123.07|public||24|4|#154733|#FEE123|Matthew Knight Arena|12364|430|68|3|3|20|2|1
+penn-state|Pennsylvania State University|Penn State|Nittany Lions|b10|University Park|PA|40.80|-77.86|public||48|4|#041E42|#FFFFFF|Bryce Jordan Center|15261|1150|40|2|1|10|1|0
+purdue|Purdue University|Purdue|Boilermakers|b10|West Lafayette|IN|40.42|-86.92|public||51|4|#CEB888|#000000|Mackey Arena|14876|620|85|5|5|37|3|0
+rutgers|Rutgers University|Rutgers|Scarlet Knights|b10|Piscataway|NJ|40.52|-74.46|public||50|4|#CC0033|#5F6A72|Jersey Mike's Arena|8000|100|42|3|2|9|1|0
+ucla|University of California, Los Angeles|UCLA|Bruins|b10|Los Angeles|CA|34.07|-118.44|public||47|5|#2D68C4|#F2A900|Pauley Pavilion|13800|400|92|4|4|51|19|11
+usc|University of Southern California|USC|Trojans|b10|Los Angeles|CA|34.02|-118.29|private||49|5|#990000|#FFC72C|Galen Center|10258|200|58|2|2|21|2|0
+washington|University of Washington|Washington|Huskies|b10|Seattle|WA|47.65|-122.30|public||52|5|#4B2E83|#B7A57A|Alaska Airlines Arena|10000|100|52|3|2|17|1|0
+wisconsin|University of Wisconsin-Madison|Wisconsin|Badgers|b10|Madison|WI|43.07|-89.40|public||50|5|#C5050C|#FFFFFF|Kohl Center|17287|860|75|4|3|28|4|1
+arizona|University of Arizona|Arizona|Wildcats|b12|Tucson|AZ|32.23|-110.95|public||53|4|#CC0033|#003366|McKale Center|14644|2400|90|5|5|40|5|1
+arizona-state|Arizona State University|Arizona State|Sun Devils|b12|Tempe|AZ|33.42|-111.93|public||80|4|#8C1D40|#FFC627|Desert Financial Arena|14000|1150|45|2|2|16|0|0
+baylor|Baylor University|Baylor|Bears|b12|Waco|TX|31.55|-97.12|private|Baptist|20|4|#154734|#FFB81C|Foster Pavilion|7500|470|75|3|3|17|3|1
+byu|Brigham Young University|BYU|Cougars|b12|Provo|UT|40.25|-111.65|private|LDS|35|4|#002E5D|#FFFFFF|Marriott Center|17978|4550|65|5|4|33|0|0
+cincinnati|University of Cincinnati|Cincinnati|Bearcats|b12|Cincinnati|OH|39.13|-84.51|public||53|4|#E00122|#000000|Fifth Third Arena|12012|800|65|3|3|33|6|2
+colorado|University of Colorado Boulder|Colorado|Buffaloes|b12|Boulder|CO|40.01|-105.27|public||39|4|#CFB87C|#000000|CU Events Center|11064|5430|45|2|2|16|2|0
+houston|University of Houston|Houston|Cougars|b12|Houston|TX|29.72|-95.34|public||47|3|#C8102E|#FFFFFF|Fertitta Center|7100|50|88|4|4|28|7|0
+iowa-state|Iowa State University|Iowa State|Cyclones|b12|Ames|IA|42.03|-93.65|public||30|4|#C8102E|#F1BE48|Hilton Coliseum|14267|930|72|5|4|25|1|0
+kansas|University of Kansas|Kansas|Jayhawks|b12|Lawrence|KS|38.95|-95.25|public||29|4|#0051BA|#E8000D|Allen Fieldhouse|16300|1030|99|5|5|52|16|4
+kansas-state|Kansas State University|Kansas State|Wildcats|b12|Manhattan|KS|39.19|-96.58|public||20|3|#512888|#D1D1D1|Bramlage Coliseum|11000|1020|55|4|2|32|4|0
+oklahoma-state|Oklahoma State University|Oklahoma State|Cowboys|b12|Stillwater|OK|36.12|-97.07|public||25|3|#FF7300|#000000|Gallagher-Iba Arena|13611|890|58|4|3|29|6|2
+tcu|Texas Christian University|TCU|Horned Frogs|b12|Fort Worth|TX|32.71|-97.36|private|Disciples of Christ|12|4|#4D1979|#A3A9AC|Schollmaier Arena|6800|650|50|2|2|12|0|0
+texas-tech|Texas Tech University|Texas Tech|Red Raiders|b12|Lubbock|TX|33.58|-101.88|public||41|3|#CC0000|#000000|United Supermarkets Arena|15098|3250|72|4|3|23|1|0
+ucf|University of Central Florida|UCF|Knights|b12|Orlando|FL|28.60|-81.20|public||70|3|#000000|#BA9B37|Addition Financial Arena|10000|90|42|2|1|6|0|0
+utah|University of Utah|Utah|Utes|b12|Salt Lake City|UT|40.76|-111.84|public||35|4|#CC0000|#FFFFFF|Jon M. Huntsman Center|15000|4650|58|4|3|30|4|1
+west-virginia|West Virginia University|West Virginia|Mountaineers|b12|Morgantown|WV|39.65|-79.95|public||26|3|#002855|#EAAA00|WVU Coliseum|14000|960|65|5|4|32|2|0
+alabama|University of Alabama|Alabama|Crimson Tide|sec|Tuscaloosa|AL|33.21|-87.55|public||39|3|#9E1B32|#FFFFFF|Coleman Coliseum|13474|220|78|4|2|26|1|0
+arkansas|University of Arkansas|Arkansas|Razorbacks|sec|Fayetteville|AR|36.07|-94.17|public||32|3|#9D2235|#FFFFFF|Bud Walton Arena|19368|1400|80|5|4|36|6|1
+auburn|Auburn University|Auburn|Tigers|sec|Auburn|AL|32.60|-85.49|public||33|3|#0C2340|#E87722|Neville Arena|9121|700|75|4|2|14|2|0
+florida|University of Florida|Florida|Gators|sec|Gainesville|FL|29.65|-82.35|public||55|5|#0021A5|#FA4616|Exactech Arena|10133|150|85|4|2|25|6|3
+georgia|University of Georgia|Georgia|Bulldogs|sec|Athens|GA|33.95|-83.37|public||40|4|#BA0C2F|#000000|Stegeman Coliseum|10523|650|48|3|1|14|1|0
+kentucky|University of Kentucky|Kentucky|Wildcats|sec|Lexington|KY|38.03|-84.50|public||33|3|#0033A0|#FFFFFF|Rupp Arena|20545|980|99|5|5|62|17|8
+lsu|Louisiana State University|LSU|Tigers|sec|Baton Rouge|LA|30.41|-91.18|public||40|3|#461D7C|#FDD023|Pete Maravich Assembly Center|13215|60|58|3|1|23|4|0
+ole-miss|University of Mississippi|Ole Miss|Rebels|sec|Oxford|MS|34.36|-89.53|public||25|3|#CE1126|#14213D|The Sandy and John Black Pavilion|9500|500|48|3|1|11|0|0
+mississippi-state|Mississippi State University|Mississippi State|Bulldogs|sec|Starkville|MS|33.46|-88.79|public||23|3|#660000|#FFFFFF|Humphrey Coliseum|9100|340|50|3|2|15|1|0
+missouri|University of Missouri|Missouri|Tigers|sec|Columbia|MO|38.94|-92.33|public||31|4|#F1B82D|#000000|Mizzou Arena|15061|760|55|3|2|31|0|0
+oklahoma|University of Oklahoma|Oklahoma|Sooners|sec|Norman|OK|35.21|-97.45|public||32|4|#841617|#FDF9D8|Lloyd Noble Center|10967|1170|58|3|1|34|5|0
+south-carolina|University of South Carolina|South Carolina|Gamecocks|sec|Columbia|SC|33.99|-81.03|public||37|4|#73000A|#000000|Colonial Life Arena|18000|300|45|3|2|10|1|0
+tennessee|University of Tennessee|Tennessee|Volunteers|sec|Knoxville|TN|35.95|-83.93|public||37|4|#FF8200|#FFFFFF|Thompson-Boling Arena|21678|900|82|5|3|29|0|0
+texas|University of Texas at Austin|Texas|Longhorns|sec|Austin|TX|30.28|-97.73|public||53|5|#BF5700|#FFFFFF|Moody Center|10763|500|72|3|1|39|3|0
+texas-am|Texas A&M University|Texas A&M|Aggies|sec|College Station|TX|30.61|-96.34|public||77|4|#500000|#FFFFFF|Reed Arena|12989|340|58|3|1|17|0|0
+vanderbilt|Vanderbilt University|Vanderbilt|Commodores|sec|Nashville|TN|36.14|-86.80|private||13|5|#000000|#CFAE70|Memorial Gymnasium|14316|550|48|3|2|17|0|0
+butler|Butler University|Butler|Bulldogs|bige|Indianapolis|IN|39.84|-86.17|private||5|4|#13294B|#FFFFFF|Hinkle Fieldhouse|9100|720|62|4|5|16|2|0
+creighton|Creighton University|Creighton|Bluejays|bige|Omaha|NE|41.27|-95.94|private|Catholic|9|4|#005CA9|#FFFFFF|CHI Health Center Omaha|17560|1090|70|5|5|27|0|0
+depaul|DePaul University|DePaul|Blue Demons|bige|Chicago|IL|41.92|-87.65|private|Catholic|21|3|#005EB8|#E4002B|Wintrust Arena|10387|600|40|2|5|22|2|0
+georgetown|Georgetown University|Georgetown|Hoyas|bige|Washington|DC|38.91|-77.07|private|Catholic|20|5|#041E42|#63666A|Capital One Arena|20356|50|75|3|5|31|5|1
+marquette|Marquette University|Marquette|Golden Eagles|bige|Milwaukee|WI|43.04|-87.93|private|Catholic|11|4|#003366|#FFCC00|Fiserv Forum|17385|620|75|4|5|36|3|1
+providence|Providence College|Providence|Friars|bige|Providence|RI|41.84|-71.44|private|Catholic|5|4|#000000|#A2AAAD|Amica Mutual Pavilion|12410|80|62|4|5|23|2|0
+st-johns|St. John's University|St. John's|Red Storm|bige|Queens|NY|40.72|-73.79|private|Catholic|20|3|#BA0C2F|#FFFFFF|Carnesecca Arena|5602|60|75|4|5|33|2|0
+seton-hall|Seton Hall University|Seton Hall|Pirates|bige|South Orange|NJ|40.74|-74.25|private|Catholic|10|3|#004488|#A2AAAD|Prudential Center|16514|140|55|3|5|14|1|0
+uconn|University of Connecticut|UConn|Huskies|bige|Storrs|CT|41.81|-72.25|public||32|4|#000E2F|#FFFFFF|Gampel Pavilion|10167|600|97|5|5|38|7|6
+villanova|Villanova University|Villanova|Wildcats|bige|Villanova|PA|40.04|-75.34|private|Catholic|10|5|#00205B|#13B5EA|Finneran Pavilion|6501|400|82|4|5|41|7|3
+xavier|Xavier University|Xavier|Musketeers|bige|Cincinnati|OH|39.15|-84.47|private|Catholic|7|4|#0C2340|#9EA2A2|Cintas Center|10250|800|68|4|5|30|0|0
+charlotte|University of North Carolina at Charlotte|Charlotte|49ers|aac|Charlotte|NC|35.31|-80.73|public||30|3|#046A38|#B9975B|Dale F. Halton Arena|9105|750|35|2|3|11|1|0
+east-carolina|East Carolina University|East Carolina|Pirates|aac|Greenville|NC|35.61|-77.37|public||28|3|#592A8A|#FDC82F|Minges Coliseum|8000|60|20|2|1|2|0|0
+fau|Florida Atlantic University|FAU|Owls|aac|Boca Raton|FL|26.37|-80.10|public||30|3|#003366|#CC0000|Eleanor R. Baldwin Arena|3161|20|40|2|2|3|1|0
+memphis|University of Memphis|Memphis|Tigers|aac|Memphis|TN|35.12|-89.94|public||22|3|#003087|#898D8D|FedExForum|18119|280|72|5|5|29|3|0
+north-texas|University of North Texas|North Texas|Mean Green|aac|Denton|TX|33.21|-97.15|public||46|3|#00853E|#FFFFFF|UNT Coliseum|9600|640|35|2|2|4|0|0
+rice|Rice University|Rice|Owls|aac|Houston|TX|29.72|-95.40|private||9|5|#00205B|#C1C6C8|Tudor Fieldhouse|5208|50|18|1|2|4|0|0
+south-florida|University of South Florida|South Florida|Bulls|aac|Tampa|FL|28.06|-82.41|public||50|3|#006747|#CFC493|Yuengling Center|10411|50|28|2|2|3|0|0
+temple|Temple University|Temple|Owls|aac|Philadelphia|PA|39.98|-75.16|public||30|3|#9D2235|#FFFFFF|Liacouras Center|10206|50|48|3|3|33|2|0
+uab|University of Alabama at Birmingham|UAB|Blazers|aac|Birmingham|AL|33.50|-86.80|public||22|3|#1E6B52|#F4C300|Bartow Arena|8508|600|42|3|3|19|0|0
+utsa|University of Texas at San Antonio|UTSA|Roadrunners|aac|San Antonio|TX|29.58|-98.62|public||34|3|#0C2340|#F15A22|Convocation Center|4080|1000|18|1|1|4|0|0
+tulane|Tulane University|Tulane|Green Wave|aac|New Orleans|LA|29.94|-90.12|private||14|5|#006747|#418FDE|Devlin Fieldhouse|4100|10|25|2|2|3|0|0
+tulsa|University of Tulsa|Tulsa|Golden Hurricane|aac|Tulsa|OK|36.15|-95.94|private|Presbyterian|4|4|#002D72|#C8102E|Reynolds Center|8355|720|35|2|3|16|0|0
+wichita-state|Wichita State University|Wichita State|Shockers|aac|Wichita|KS|37.72|-97.29|public||22|3|#FFC217|#000000|Charles Koch Arena|10506|1300|62|5|5|16|2|0
+davidson|Davidson College|Davidson|Wildcats|a10|Davidson|NC|35.50|-80.84|private|Presbyterian|2|5|#D42121|#000000|John M. Belk Arena|5223|840|45|3|5|15|0|0
+dayton|University of Dayton|Dayton|Flyers|a10|Dayton|OH|39.74|-84.18|private|Catholic|11|4|#CE1141|#004B8D|UD Arena|13409|750|65|5|5|19|1|0
+duquesne|Duquesne University|Duquesne|Dukes|a10|Pittsburgh|PA|40.44|-79.99|private|Catholic|8|3|#041E42|#BA0C2F|UPMC Cooper Fieldhouse|4390|900|28|2|4|6|1|0
+fordham|Fordham University|Fordham|Rams|a10|Bronx|NY|40.86|-73.89|private|Catholic|16|4|#860038|#FFFFFF|Rose Hill Gymnasium|3200|100|18|1|3|4|0|0
+george-mason|George Mason University|George Mason|Patriots|a10|Fairfax|VA|38.83|-77.31|public||40|3|#006633|#FFCC33|EagleBank Arena|10000|400|45|3|4|7|1|0
+gw|George Washington University|GW|Revolutionaries|a10|Washington|DC|38.90|-77.05|private||26|4|#033C5A|#AA9868|Charles E. Smith Center|5000|50|28|1|3|11|0|0
+la-salle|La Salle University|La Salle|Explorers|a10|Philadelphia|PA|40.04|-75.16|private|Catholic|4|3|#00386B|#FDBA31|Tom Gola Arena|3400|200|25|2|4|12|2|1
+loyola-chicago|Loyola University Chicago|Loyola Chicago|Ramblers|a10|Chicago|IL|42.00|-87.66|private|Catholic|16|4|#8A2432|#FDB913|Joseph J. Gentile Arena|4486|600|48|3|5|8|2|1
+rhode-island|University of Rhode Island|Rhode Island|Rams|a10|Kingston|RI|41.48|-71.53|public||18|3|#75B2DD|#002147|Ryan Center|7657|150|38|3|4|10|0|0
+richmond|University of Richmond|Richmond|Spiders|a10|Richmond|VA|37.57|-77.54|private||4|5|#990000|#000066|Robins Center|7201|200|38|2|4|10|0|0
+st-bonaventure|St. Bonaventure University|St. Bonaventure|Bonnies|a10|St. Bonaventure|NY|42.08|-78.47|private|Catholic|2|3|#54261A|#FFFFFF|Reilly Center|5480|1420|35|3|5|8|1|0
+saint-josephs|Saint Joseph's University|Saint Joseph's|Hawks|a10|Philadelphia|PA|40.00|-75.24|private|Catholic|7|4|#9E1B32|#A2AAAD|Hagan Arena|4200|300|42|3|5|21|1|0
+saint-louis|Saint Louis University|Saint Louis|Billikens|a10|St. Louis|MO|38.64|-90.23|private|Catholic|15|4|#003DA5|#FFFFFF|Chaifetz Arena|10600|470|50|4|5|11|0|0
+vcu|Virginia Commonwealth University|VCU|Rams|a10|Richmond|VA|37.55|-77.45|public||29|3|#000000|#FFB300|Siegel Center|7637|200|62|5|5|22|1|0
+air-force|United States Air Force Academy|Air Force|Falcons|mwc|USAF Academy|CO|38.99|-104.86|public||4|5|#003087|#8A8D8F|Clune Arena|5858|7250|15|1|1|4|0|0
+grand-canyon|Grand Canyon University|Grand Canyon|Antelopes|mwc|Phoenix|AZ|33.51|-112.13|private|Christian|25|2|#522398|#FFFFFF|Global Credit Union Arena|7000|1100|55|5|5|5|0|0
+hawaii|University of Hawaii at Manoa|Hawaii|Rainbow Warriors|mwc|Honolulu|HI|21.30|-157.82|public||19|3|#024731|#FFFFFF|Stan Sheriff Center|10300|50|28|3|2|6|0|0
+nevada|University of Nevada, Reno|Nevada|Wolf Pack|mwc|Reno|NV|39.54|-119.82|public||21|3|#003366|#807F84|Lawlor Events Center|11536|4500|48|3|3|11|0|0
+new-mexico|University of New Mexico|New Mexico|Lobos|mwc|Albuquerque|NM|35.08|-106.62|public||22|3|#BA0C2F|#63666A|The Pit|15411|5100|58|5|5|17|0|0
+san-jose-state|San Jose State University|San Jose State|Spartans|mwc|San Jose|CA|37.34|-121.88|public||36|3|#0055A2|#E5A823|Provident Credit Union Event Center|5000|90|12|1|1|3|0|0
+uc-davis|University of California, Davis|UC Davis|Aggies|mwc|Davis|CA|38.54|-121.75|public||40|5|#002855|#DAAA00|University Credit Union Center|7600|50|22|1|2|2|0|0
+unlv|University of Nevada, Las Vegas|UNLV|Rebels|mwc|Las Vegas|NV|36.11|-115.14|public||31|3|#CF0A2C|#CAC8C8|Thomas & Mack Center|17923|2000|62|4|4|20|4|1
+utep|University of Texas at El Paso|UTEP|Miners|mwc|El Paso|TX|31.77|-106.50|public||24|3|#FF8200|#041E42|Don Haskins Center|11892|3800|42|3|4|17|0|1
+wyoming|University of Wyoming|Wyoming|Cowboys|mwc|Laramie|WY|41.31|-105.57|public||11|3|#492F24|#FFC425|Arena-Auditorium|11612|7220|35|4|3|16|1|1
+boise-state|Boise State University|Boise State|Broncos|p12|Boise|ID|43.60|-116.20|public||27|3|#0033A0|#D64309|ExtraMile Arena|12480|2730|50|3|2|10|0|0
+colorado-state|Colorado State University|Colorado State|Rams|p12|Fort Collins|CO|40.57|-105.08|public||33|3|#1E4D2B|#C8C372|Moby Arena|8745|5000|50|3|3|14|0|0
+fresno-state|California State University, Fresno|Fresno State|Bulldogs|p12|Fresno|CA|36.81|-119.75|public||25|3|#DB0032|#002E6D|Save Mart Center|15544|330|35|3|2|6|0|0
+gonzaga|Gonzaga University|Gonzaga|Bulldogs|p12|Spokane|WA|47.67|-117.40|private|Catholic|7|4|#002967|#C8102E|McCarthey Athletic Center|6000|1840|92|5|5|27|2|0
+oregon-state|Oregon State University|Oregon State|Beavers|p12|Corvallis|OR|44.56|-123.28|public||35|4|#DC4405|#000000|Gill Coliseum|9604|230|40|2|2|19|2|0
+san-diego-state|San Diego State University|San Diego State|Aztecs|p12|San Diego|CA|32.78|-117.07|public||37|3|#A6192E|#000000|Viejas Arena|12414|400|68|4|4|17|1|0
+texas-state|Texas State University|Texas State|Bobcats|p12|San Marcos|TX|29.89|-97.94|public||40|3|#501214|#8D734A|Strahan Arena|7200|600|20|1|1|2|0|0
+utah-state|Utah State University|Utah State|Aggies|p12|Logan|UT|41.75|-111.81|public||28|3|#0F2439|#A2AAAD|Dee Glen Smith Spectrum|10270|4530|55|5|4|25|0|0
+washington-state|Washington State University|Washington State|Cougars|p12|Pullman|WA|46.73|-117.16|public||28|3|#981E32|#5E6A71|Beasley Coliseum|11671|2350|35|2|2|8|1|0
+denver|University of Denver|Denver|Pioneers|wcc|Denver|CO|39.68|-104.96|private||13|4|#8B2332|#8B6F4E|Hamilton Gymnasium|2500|5350|12|1|2|0|0|0
+loyola-marymount|Loyola Marymount University|LMU|Lions|wcc|Los Angeles|CA|33.97|-118.42|private|Catholic|10|4|#AB0C2F|#00345B|Gersten Pavilion|4156|150|28|2|3|5|0|0
+pacific|University of the Pacific|Pacific|Tigers|wcc|Stockton|CA|37.98|-121.31|private||6|4|#F47920|#000000|Alex G. Spanos Center|6150|20|20|1|3|9|0|0
+pepperdine|Pepperdine University|Pepperdine|Waves|wcc|Malibu|CA|34.04|-118.71|private|Church of Christ|10|4|#00205C|#F57F28|Firestone Fieldhouse|3104|500|25|1|3|13|0|0
+portland|University of Portland|Portland|Pilots|wcc|Portland|OR|45.57|-122.73|private|Catholic|4|4|#1E1656|#7A2531|Chiles Center|4852|100|15|1|4|2|0|0
+saint-marys|Saint Mary's College of California|Saint Mary's|Gaels|wcc|Moraga|CA|37.84|-122.11|private|Catholic|3|4|#D80024|#06315B|University Credit Union Pavilion|3500|600|65|4|5|13|0|0
+san-diego|University of San Diego|San Diego|Toreros|wcc|San Diego|CA|32.77|-117.19|private|Catholic|9|4|#002F5F|#75B2DD|Jenny Craig Pavilion|5100|200|20|1|3|4|0|0
+san-francisco|University of San Francisco|San Francisco|Dons|wcc|San Francisco|CA|37.78|-122.45|private|Catholic|9|4|#00543C|#FDBB30|War Memorial Gymnasium|3005|200|42|2|4|18|3|3
+santa-clara|Santa Clara University|Santa Clara|Broncos|wcc|Santa Clara|CA|37.35|-121.94|private|Catholic|9|5|#862633|#FFFFFF|Leavey Center|4700|70|40|2|4|11|1|0
+seattle|Seattle University|Seattle U|Redhawks|wcc|Seattle|WA|47.61|-122.32|private|Catholic|7|4|#AA0000|#000000|Redhawk Center|999|100|18|1|3|11|1|0
+belmont|Belmont University|Belmont|Bruins|mvc|Nashville|TN|36.13|-86.79|private|Christian|9|4|#002469|#C8102E|Curb Event Center|5085|550|42|3|5|8|0|0
+bradley|Bradley University|Bradley|Braves|mvc|Peoria|IL|40.70|-89.62|private||5|3|#C8102E|#000000|Carver Arena|11000|500|45|4|5|9|2|0
+drake|Drake University|Drake|Bulldogs|mvc|Des Moines|IA|41.60|-93.65|private||5|4|#004477|#FFFFFF|Knapp Center|6424|800|48|4|5|8|1|0
+evansville|University of Evansville|Evansville|Purple Aces|mvc|Evansville|IN|37.97|-87.53|private|Methodist|2|3|#4F2683|#FF8200|Ford Center|11000|400|22|3|5|5|0|0
+illinois-state|Illinois State University|Illinois State|Redbirds|mvc|Normal|IL|40.51|-88.99|public||21|3|#CE1126|#F9DD16|CEFCU Arena|10200|800|38|3|4|6|0|0
+indiana-state|Indiana State University|Indiana State|Sycamores|mvc|Terre Haute|IN|39.47|-87.41|public||8|2|#0E4F8F|#FFFFFF|Hulman Center|9324|500|38|3|4|4|0|0
+murray-state|Murray State University|Murray State|Racers|mvc|Murray|KY|36.61|-88.32|public||9|3|#002144|#ECAC00|CFSB Center|8602|500|48|4|5|18|0|0
+northern-iowa|University of Northern Iowa|Northern Iowa|Panthers|mvc|Cedar Falls|IA|42.51|-92.46|public||9|3|#4B116F|#FFCC00|McLeod Center|6650|900|45|3|4|8|0|0
+southern-illinois|Southern Illinois University|Southern Illinois|Salukis|mvc|Carbondale|IL|37.71|-89.22|public||11|3|#720000|#000000|Banterra Center|8339|400|38|3|4|10|0|0
+uic|University of Illinois Chicago|UIC|Flames|mvc|Chicago|IL|41.87|-87.65|public||34|3|#001E62|#D50032|Credit Union 1 Arena|6500|600|18|1|3|3|0|0
+valparaiso|Valparaiso University|Valpo|Beacons|mvc|Valparaiso|IN|41.46|-87.04|private|Lutheran|3|4|#613318|#FFCC00|Athletics-Recreation Center|5000|800|28|2|5|8|0|0
+delaware|University of Delaware|Delaware|Fightin' Blue Hens|cusa|Newark|DE|39.68|-75.75|public||24|4|#00539F|#FFD200|Bob Carpenter Center|5000|100|22|2|2|7|0|0
+fiu|Florida International University|FIU|Panthers|cusa|Miami|FL|25.76|-80.37|public||56|3|#081E3F|#B6862C|Ocean Bank Convocation Center|5000|10|10|1|1|1|0|0
+jacksonville-state|Jacksonville State University|Jacksonville State|Gamecocks|cusa|Jacksonville|AL|33.82|-85.77|public||10|2|#CC0000|#FFFFFF|Pete Mathews Coliseum|5500|700|22|2|2|2|0|0
+kennesaw-state|Kennesaw State University|Kennesaw State|Owls|cusa|Kennesaw|GA|34.04|-84.58|public||45|3|#FDBB30|#000000|KSU Convocation Center|4600|1000|20|1|2|2|0|0
+liberty|Liberty University|Liberty|Flames|cusa|Lynchburg|VA|37.35|-79.18|private|Baptist|15|2|#0A254E|#C41230|Liberty Arena|4000|900|38|2|3|6|0|0
+mtsu|Middle Tennessee State University|Middle Tennessee|Blue Raiders|cusa|Murfreesboro|TN|35.85|-86.36|public||21|3|#0066CC|#FFFFFF|Murphy Center|11520|600|35|2|3|9|0|0
+missouri-state|Missouri State University|Missouri State|Bears|cusa|Springfield|MO|37.20|-93.28|public||24|3|#5E0009|#FFFFFF|Great Southern Bank Arena|11000|1300|35|3|3|5|0|0
+new-mexico-state|New Mexico State University|New Mexico State|Aggies|cusa|Las Cruces|NM|32.28|-106.75|public||14|3|#8C0B42|#FFFFFF|Pan American Center|12482|3900|38|4|4|26|1|0
+sam-houston|Sam Houston State University|Sam Houston|Bearkats|cusa|Huntsville|TX|30.71|-95.55|public||22|3|#F76902|#FFFFFF|Bernard Johnson Coliseum|6100|400|25|2|2|3|0|0
+wku|Western Kentucky University|Western Kentucky|Hilltoppers|cusa|Bowling Green|KY|36.99|-86.45|public||16|3|#C60C30|#FFFFFF|E. A. Diddle Arena|7326|500|45|4|4|24|1|0
+appalachian-state|Appalachian State University|App State|Mountaineers|sbc|Boone|NC|36.21|-81.68|public||21|3|#222222|#FFCC00|Holmes Convocation Center|8325|3330|20|2|1|3|0|0
+arkansas-state|Arkansas State University|Arkansas State|Red Wolves|sbc|Jonesboro|AR|35.84|-90.67|public||14|3|#CC092F|#000000|First National Bank Arena|10038|270|22|2|2|1|0|0
+coastal-carolina|Coastal Carolina University|Coastal Carolina|Chanticleers|sbc|Conway|SC|33.79|-79.01|public||11|3|#006F71|#A27752|HTC Center|3212|30|18|1|1|4|0|0
+georgia-southern|Georgia Southern University|Georgia Southern|Eagles|sbc|Statesboro|GA|32.42|-81.78|public||27|3|#011E41|#87714D|Hill Convocation Center|5500|200|18|1|1|3|0|0
+georgia-state|Georgia State University|Georgia State|Panthers|sbc|Atlanta|GA|33.75|-84.39|public||51|3|#0039A6|#C60C30|GSU Convocation Center|8000|1000|25|1|2|5|0|0
+jmu|James Madison University|James Madison|Dukes|sbc|Harrisonburg|VA|38.44|-78.87|public||23|3|#450084|#CBB677|Atlantic Union Bank Center|8500|1300|35|3|2|7|0|0
+louisiana|University of Louisiana at Lafayette|Louisiana|Ragin' Cajuns|sbc|Lafayette|LA|30.21|-92.02|public||16|3|#CE181E|#0A0A0A|Cajundome|11550|40|30|3|3|11|0|0
+ulm|University of Louisiana at Monroe|ULM|Warhawks|sbc|Monroe|LA|32.53|-92.07|public||9|2|#840029|#BA9B37|Fant-Ewing Coliseum|7085|70|10|1|1|7|0|0
+louisiana-tech|Louisiana Tech University|Louisiana Tech|Bulldogs|sbc|Ruston|LA|32.53|-92.65|public||11|3|#002F8B|#E31B23|Thomas Assembly Center|8000|300|30|2|3|7|0|0
+marshall|Marshall University|Marshall|Thundering Herd|sbc|Huntington|WV|38.42|-82.43|public||11|3|#00B140|#FFFFFF|Cam Henderson Center|9048|560|25|2|2|6|0|0
+old-dominion|Old Dominion University|Old Dominion|Monarchs|sbc|Norfolk|VA|36.89|-76.31|public||24|3|#003057|#7C878E|Chartway Arena|8639|10|35|3|3|12|0|0
+south-alabama|University of South Alabama|South Alabama|Jaguars|sbc|Mobile|AL|30.70|-88.18|public||14|3|#00205B|#BF0D3E|Mitchell Center|10000|200|20|1|2|8|0|0
+southern-miss|University of Southern Mississippi|Southern Miss|Golden Eagles|sbc|Hattiesburg|MS|31.33|-89.33|public||13|3|#000000|#FFAB00|Reed Green Coliseum|8095|200|18|1|2|3|0|0
+troy|Troy University|Troy|Trojans|sbc|Troy|AL|31.80|-85.96|public||14|2|#8A2432|#B3B5B8|Trojan Arena|5200|550|22|1|2|3|0|0
+akron|University of Akron|Akron|Zips|mac|Akron|OH|41.08|-81.51|public||15|3|#041E42|#A89968|James A. Rhodes Arena|5500|1000|42|3|4|7|0|0
+ball-state|Ball State University|Ball State|Cardinals|mac|Muncie|IN|40.21|-85.41|public||20|3|#BA0C2F|#FFFFFF|Worthen Arena|11500|950|25|2|3|7|0|0
+bowling-green|Bowling Green State University|Bowling Green|Falcons|mac|Bowling Green|OH|41.38|-83.64|public||18|3|#4F2C1D|#FF7300|Stroh Center|4700|700|20|2|3|5|0|0
+buffalo|University at Buffalo|Buffalo|Bulls|mac|Buffalo|NY|43.00|-78.79|public||32|4|#005BBB|#FFFFFF|Alumni Arena|6100|600|30|2|3|4|0|0
+central-michigan|Central Michigan University|Central Michigan|Chippewas|mac|Mount Pleasant|MI|43.59|-84.77|public||14|3|#6A0032|#FFC82E|McGuirk Arena|5300|770|18|1|2|4|0|0
+eastern-michigan|Eastern Michigan University|Eastern Michigan|Eagles|mac|Ypsilanti|MI|42.25|-83.62|public||14|3|#006633|#FFFFFF|George Gervin GameAbove Center|8824|750|15|1|2|4|0|0
+kent-state|Kent State University|Kent State|Golden Flashes|mac|Kent|OH|41.15|-81.34|public||26|3|#002664|#EAAB00|Memorial Athletic and Convocation Center|6327|1100|42|3|4|7|0|0
+umass|University of Massachusetts Amherst|UMass|Minutemen|mac|Amherst|MA|42.39|-72.53|public||32|4|#881C1C|#000000|Mullins Center|9493|250|38|3|4|9|1|0
+miami-oh|Miami University|Miami (OH)|RedHawks|mac|Oxford|OH|39.51|-84.73|public||19|4|#C3142D|#FFFFFF|Millett Hall|9200|950|32|2|2|17|0|0
+ohio|Ohio University|Ohio|Bobcats|mac|Athens|OH|39.32|-82.10|public||24|3|#00694E|#FFFFFF|Convocation Center|13080|700|38|3|3|14|0|0
+toledo|University of Toledo|Toledo|Rockets|mac|Toledo|OH|41.66|-83.61|public||16|3|#003E7E|#FFD200|Savage Arena|7300|600|35|3|3|4|0|0
+western-michigan|Western Michigan University|Western Michigan|Broncos|mac|Kalamazoo|MI|42.28|-85.61|public||18|3|#6C4023|#B5A167|University Arena|5421|800|15|1|2|3|0|0
+campbell|Campbell University|Campbell|Fighting Camels|caa|Buies Creek|NC|35.41|-78.74|private|Baptist|5|3|#000000|#E87722|Gilbert Craig Gore Arena|3095|200|12|1|2|1|0|0
+charleston|College of Charleston|Charleston|Cougars|caa|Charleston|SC|32.78|-79.94|public||10|3|#800000|#C9B385|TD Arena|5100|10|42|4|4|7|0|0
+drexel|Drexel University|Drexel|Dragons|caa|Philadelphia|PA|39.95|-75.19|private||22|4|#07294D|#FFC600|Daskalakis Athletic Center|2509|50|25|2|4|5|0|0
+elon|Elon University|Elon|Phoenix|caa|Elon|NC|36.10|-79.51|private||7|4|#73000A|#B59A57|Schar Center|5100|700|15|1|2|0|0|0
+hampton|Hampton University|Hampton|Pirates|caa|Hampton|VA|37.02|-76.34|private||4|3|#0067AC|#FFFFFF|Hampton Convocation Center|7200|10|15|1|3|6|0|0
+hofstra|Hofstra University|Hofstra|Pride|caa|Hempstead|NY|40.71|-73.60|private||10|3|#003591|#FFD100|Mack Sports Complex|5022|70|32|2|4|5|0|0
+monmouth|Monmouth University|Monmouth|Hawks|caa|West Long Branch|NJ|40.28|-74.00|private||5|3|#041E42|#FFFFFF|OceanFirst Bank Center|4100|50|22|2|4|4|0|0
+nc-at|North Carolina A&T State University|North Carolina A&T|Aggies|caa|Greensboro|NC|36.08|-79.77|public||14|3|#004684|#FDB927|Corbett Sports Center|5000|800|18|2|3|10|0|0
+northeastern|Northeastern University|Northeastern|Huskies|caa|Boston|MA|42.34|-71.09|private||30|5|#C8102E|#000000|Matthews Arena|6000|20|25|1|3|9|0|0
+stony-brook|Stony Brook University|Stony Brook|Seawolves|caa|Stony Brook|NY|40.91|-73.12|public||26|4|#990000|#16243E|Island Federal Arena|4160|100|15|1|2|1|0|0
+towson|Towson University|Towson|Tigers|caa|Towson|MD|39.39|-76.61|public||20|3|#FFBB00|#000000|SECU Arena|5200|450|25|2|3|2|0|0
+uncw|University of North Carolina Wilmington|UNC Wilmington|Seahawks|caa|Wilmington|NC|34.23|-77.87|public||18|3|#006666|#FFD600|Trask Coliseum|5200|30|35|3|3|7|0|0
+william-mary|College of William & Mary|William & Mary|Tribe|caa|Williamsburg|VA|37.27|-76.71|public||10|5|#115740|#B9975B|Kaplan Arena|8600|80|15|1|2|1|0|0
+cleveland-state|Cleveland State University|Cleveland State|Vikings|horz|Cleveland|OH|41.50|-81.68|public||15|3|#006747|#FFFFFF|Wolstein Center|8500|650|22|1|3|3|0|0
+detroit-mercy|University of Detroit Mercy|Detroit Mercy|Titans|horz|Detroit|MI|42.41|-83.14|private|Catholic|5|3|#A5093E|#002D72|Calihan Hall|7917|600|20|1|4|6|0|0
+green-bay|University of Wisconsin-Green Bay|Green Bay|Phoenix|horz|Green Bay|WI|44.53|-87.92|public||10|3|#006F44|#FFFFFF|Kress Events Center|4018|600|20|2|4|5|0|0
+iu-indy|Indiana University Indianapolis|IU Indy|Jaguars|horz|Indianapolis|IN|39.77|-86.17|public||22|3|#990000|#FFD100|Corteva Coliseum|3500|720|8|1|2|1|0|0
+milwaukee|University of Wisconsin-Milwaukee|Milwaukee|Panthers|horz|Milwaukee|WI|43.08|-87.88|public||22|3|#000000|#FFBD00|UW-Milwaukee Panther Arena|10783|620|28|2|4|5|0|0
+niu|Northern Illinois University|Northern Illinois|Huskies|horz|DeKalb|IL|41.93|-88.77|public||16|3|#C8102E|#000000|NIU Convocation Center|10000|880|12|1|2|3|0|0
+nku|Northern Kentucky University|Northern Kentucky|Norse|horz|Highland Heights|KY|39.03|-84.46|public||16|3|#000000|#FFC82E|Truist Arena|9400|850|28|2|4|4|0|0
+oakland|Oakland University|Oakland|Golden Grizzlies|horz|Rochester|MI|42.67|-83.22|public||16|3|#000000|#B59A57|OU Credit Union O'rena|4005|900|32|2|4|5|0|0
+purdue-fort-wayne|Purdue University Fort Wayne|Purdue Fort Wayne|Mastodons|horz|Fort Wayne|IN|41.12|-85.11|public||8|3|#CFB991|#000000|Hilliard Gates Sports Center|2500|790|15|1|3|0|0|0
+robert-morris|Robert Morris University|Robert Morris|Colonials|horz|Moon Township|PA|40.52|-80.22|private||4|3|#14234B|#A6192E|UPMC Events Center|4000|1100|22|2|3|10|0|0
+wright-state|Wright State University|Wright State|Raiders|horz|Fairborn|OH|39.78|-84.06|public||11|3|#007A33|#CBA052|Nutter Center|10400|900|25|2|4|4|0|0
+youngstown-state|Youngstown State University|Youngstown State|Penguins|horz|Youngstown|OH|41.11|-80.65|public||12|3|#E31937|#FFFFFF|Beeghly Center|6300|900|15|1|2|0|0|0
+brown|Brown University|Brown|Bears|ivy|Providence|RI|41.83|-71.40|private||10|5|#4E3629|#C00404|Pizzitola Sports Center|2800|100|12|1|2|2|0|0
+columbia|Columbia University|Columbia|Lions|ivy|New York|NY|40.81|-73.96|private||36|5|#B9D9EB|#1D4F91|Levien Gymnasium|2700|100|10|1|2|3|0|0
+cornell|Cornell University|Cornell|Big Red|ivy|Ithaca|NY|42.45|-76.48|private||26|5|#B31B1B|#FFFFFF|Newman Arena|4473|800|25|1|2|5|0|0
+dartmouth|Dartmouth College|Dartmouth|Big Green|ivy|Hanover|NH|43.70|-72.29|private||7|5|#00693E|#FFFFFF|Leede Arena|2100|530|8|1|1|7|0|0
+harvard|Harvard University|Harvard|Crimson|ivy|Cambridge|MA|42.37|-71.12|private||25|5|#A41034|#000000|Lavietes Pavilion|1636|20|30|1|2|4|0|0
+penn|University of Pennsylvania|Penn|Quakers|ivy|Philadelphia|PA|39.95|-75.19|private||28|5|#011F5B|#990000|The Palestra|8722|50|32|2|3|24|1|0
+princeton|Princeton University|Princeton|Tigers|ivy|Princeton|NJ|40.35|-74.66|private||9|5|#E77500|#000000|Jadwin Gymnasium|6854|200|38|2|3|26|1|0
+yale|Yale University|Yale|Bulldogs|ivy|New Haven|CT|41.31|-72.93|private||15|5|#00356B|#FFFFFF|John J. Lee Amphitheater|2532|50|38|2|3|8|0|0
+cal-baptist|California Baptist University|Cal Baptist|Lancers|bwc|Riverside|CA|33.93|-117.43|private|Baptist|11|3|#002855|#A07D3A|Fowler Events Center|5050|900|20|2|3|0|0|0
+cal-poly|California Polytechnic State University|Cal Poly|Mustangs|bwc|San Luis Obispo|CA|35.30|-120.66|public||22|4|#154734|#BD8B13|Mott Athletics Center|3032|300|8|1|1|1|0|0
+csu-bakersfield|California State University, Bakersfield|CSU Bakersfield|Roadrunners|bwc|Bakersfield|CA|35.35|-119.10|public||11|2|#003594|#FFC72C|Icardo Center|3497|400|10|1|2|1|0|0
+cal-state-fullerton|California State University, Fullerton|Cal State Fullerton|Titans|bwc|Fullerton|CA|33.88|-117.89|public||41|3|#00274C|#FF7900|Titan Gym|4000|160|15|1|2|3|0|0
+csun|California State University, Northridge|CSUN|Matadors|bwc|Northridge|CA|34.24|-118.53|public||37|3|#D22030|#000000|Premier America Credit Union Arena|2500|850|10|1|2|2|0|0
+long-beach-state|California State University, Long Beach|Long Beach State|The Beach|bwc|Long Beach|CA|33.78|-118.11|public||39|3|#000000|#F0B323|Walter Pyramid|4000|50|25|2|3|10|0|0
+sacramento-state|California State University, Sacramento|Sacramento State|Hornets|bwc|Sacramento|CA|38.56|-121.42|public||31|3|#043927|#C4B581|Hornets Nest|1200|30|10|1|1|0|0|0
+uc-irvine|University of California, Irvine|UC Irvine|Anteaters|bwc|Irvine|CA|33.65|-117.84|public||37|5|#0064A4|#FFD200|Bren Events Center|5000|50|38|2|3|2|0|0
+uc-riverside|University of California, Riverside|UC Riverside|Highlanders|bwc|Riverside|CA|33.97|-117.33|public||27|4|#2D6CC0|#F1AB00|SRC Arena|3168|1000|10|1|2|0|0|0
+uc-san-diego|University of California San Diego|UC San Diego|Tritons|bwc|La Jolla|CA|32.88|-117.23|public||43|5|#182B49|#C69214|LionTree Arena|5000|400|25|1|2|1|0|0
+uc-santa-barbara|University of California, Santa Barbara|UC Santa Barbara|Gauchos|bwc|Santa Barbara|CA|34.41|-119.85|public||26|5|#003660|#FEBC11|The Thunderdome|5600|30|30|2|3|7|0|0
+utah-valley|Utah Valley University|Utah Valley|Wolverines|bwc|Orem|UT|40.28|-111.71|public||44|2|#275D38|#FFFFFF|UCCU Center|8500|4600|22|2|2|0|0|0
+chattanooga|University of Tennessee at Chattanooga|Chattanooga|Mocs|socon|Chattanooga|TN|35.05|-85.30|public||11|3|#00386B|#E0AA0F|McKenzie Arena|10995|680|30|2|3|12|0|0
+citadel|The Citadel|The Citadel|Bulldogs|socon|Charleston|SC|32.80|-79.96|public||4|3|#3975B7|#002B5C|McAlister Field House|6000|20|5|1|2|0|0|0
+etsu|East Tennessee State University|ETSU|Buccaneers|socon|Johnson City|TN|36.30|-82.37|public||14|3|#041E42|#FFC72C|Freedom Hall Civic Center|6149|1700|32|3|4|10|0|0
+furman|Furman University|Furman|Paladins|socon|Greenville|SC|34.93|-82.44|private||3|4|#582C83|#FFFFFF|Timmons Arena|2500|1000|30|2|3|8|0|0
+mercer|Mercer University|Mercer|Bears|socon|Macon|GA|32.83|-83.65|private|Baptist|9|4|#F76800|#000000|Hawkins Arena|3200|400|18|1|2|3|0|0
+samford|Samford University|Samford|Bulldogs|socon|Birmingham|AL|33.46|-86.79|private|Baptist|6|4|#002D72|#C8102E|Pete Hanna Center|5000|700|22|1|2|3|0|0
+tennessee-tech|Tennessee Technological University|Tennessee Tech|Golden Eagles|socon|Cookeville|TN|36.18|-85.51|public||10|3|#4F2984|#FFDD00|Hooper Eblen Center|9280|1120|10|1|2|2|0|0
+uncg|University of North Carolina at Greensboro|UNC Greensboro|Spartans|socon|Greensboro|NC|36.07|-79.81|public||18|3|#0F2044|#FFB71B|First Horizon Coliseum|7617|900|25|2|3|4|0|0
+vmi|Virginia Military Institute|VMI|Keydets|socon|Lexington|VA|37.79|-79.44|public||2|3|#AE122A|#FFD100|Cameron Hall|5029|1060|8|1|2|3|0|0
+western-carolina|Western Carolina University|Western Carolina|Catamounts|socon|Cullowhee|NC|35.31|-83.18|public||11|3|#592C88|#C1A875|Ramsey Center|7826|2100|8|1|2|1|0|0
+wofford|Wofford College|Wofford|Terriers|socon|Spartanburg|SC|34.96|-81.93|private|Methodist|2|4|#886E4C|#000000|Jerry Richardson Indoor Stadium|3400|800|28|2|3|6|0|0
+abilene-christian|Abilene Christian University|Abilene Christian|Wildcats|wac|Abilene|TX|32.47|-99.71|private|Church of Christ|6|3|#4F2D7F|#FFFFFF|Moody Coliseum|3600|1700|18|1|2|2|0|0
+austin-peay|Austin Peay State University|Austin Peay|Governors|wac|Clarksville|TN|36.53|-87.35|public||10|2|#C41E3A|#FFFFFF|F&M Bank Arena|5500|450|18|2|3|7|0|0
+central-arkansas|University of Central Arkansas|Central Arkansas|Bears|wac|Conway|AR|35.08|-92.46|public||10|2|#4F2D7F|#A7A8AA|Farris Center|5200|300|8|1|2|0|0|0
+eastern-kentucky|Eastern Kentucky University|Eastern Kentucky|Colonels|wac|Richmond|KY|37.73|-84.30|public||16|2|#861F41|#FFFFFF|Baptist Health Arena|6500|950|22|2|3|8|0|0
+little-rock|University of Arkansas at Little Rock|Little Rock|Trojans|wac|Little Rock|AR|34.72|-92.34|public||8|2|#6F263D|#A2AAAD|Jack Stephens Center|5600|350|20|2|3|6|0|0
+north-alabama|University of North Alabama|North Alabama|Lions|wac|Florence|AL|34.81|-87.68|public||10|2|#46166B|#DB9F11|CB&S Bank Arena|3500|550|12|1|2|0|0|0
+tarleton|Tarleton State University|Tarleton State|Texans|wac|Stephenville|TX|32.22|-98.21|public||14|2|#4F2D7F|#FFFFFF|EECU Center|4100|1280|10|1|2|0|0|0
+ut-arlington|University of Texas at Arlington|UT Arlington|Mavericks|wac|Arlington|TX|32.73|-97.11|public||41|3|#0064B1|#F58025|College Park Center|7000|600|15|1|2|1|0|0
+west-georgia|University of West Georgia|West Georgia|Wolves|wac|Carrollton|GA|33.57|-85.10|public||13|2|#0656A5|#CE1126|The Coliseum|6000|1100|5|1|2|0|0|0
+bellarmine|Bellarmine University|Bellarmine|Knights|asun|Louisville|KY|38.22|-85.70|private|Catholic|3|3|#9D2235|#000000|Knights Hall|2200|500|15|1|3|0|0|0
+fgcu|Florida Gulf Coast University|Florida Gulf Coast|Eagles|asun|Fort Myers|FL|26.46|-81.77|public||16|3|#00885A|#002D72|Alico Arena|4633|20|25|2|3|3|0|0
+jacksonville|Jacksonville University|Jacksonville|Dolphins|asun|Jacksonville|FL|30.35|-81.60|private||4|3|#004D40|#FFFFFF|Swisher Gymnasium|1500|20|12|1|3|1|1|0
+lipscomb|Lipscomb University|Lipscomb|Bisons|asun|Nashville|TN|36.10|-86.80|private|Church of Christ|5|3|#331E54|#F4AA00|Allen Arena|5028|550|25|2|3|2|0|0
+north-florida|University of North Florida|North Florida|Ospreys|asun|Jacksonville|FL|30.27|-81.51|public||17|3|#004B8D|#B1B3B6|UNF Arena|5800|20|12|1|2|1|0|0
+queens|Queens University of Charlotte|Queens|Royals|asun|Charlotte|NC|35.19|-80.83|private|Presbyterian|2|3|#002855|#BBA14F|Curry Arena|3000|750|10|1|3|0|0|0
+stetson|Stetson University|Stetson|Hatters|asun|DeLand|FL|29.04|-81.30|private||4|4|#006747|#FFFFFF|Insight Credit Union Arena|5000|30|8|1|2|1|0|0
+west-florida|University of West Florida|West Florida|Argonauts|asun|Pensacola|FL|30.55|-87.22|public||13|2|#004C97|#8DC63F|UWF Field House|1700|100|5|1|2|0|0|0
+kansas-city|University of Missouri-Kansas City|Kansas City|Roos|summ|Kansas City|MO|39.03|-94.58|public||15|3|#0062A8|#FFD52F|Swinney Center|1500|900|8|1|2|0|0|0
+north-dakota|University of North Dakota|North Dakota|Fighting Hawks|summ|Grand Forks|ND|47.92|-97.07|public||14|3|#009A44|#000000|Betty Engelstad Sioux Center|3300|840|10|1|1|0|0|0
+north-dakota-state|North Dakota State University|North Dakota State|Bison|summ|Fargo|ND|46.89|-96.80|public||12|3|#0A5640|#FFC82E|Scheels Center|5460|900|25|2|2|4|0|0
+omaha|University of Nebraska Omaha|Omaha|Mavericks|summ|Omaha|NE|41.26|-96.01|public||15|3|#000000|#D71920|Baxter Arena|7898|1100|15|1|2|1|0|0
+oral-roberts|Oral Roberts University|Oral Roberts|Golden Eagles|summ|Tulsa|OK|36.05|-95.95|private|Christian|5|2|#002F6C|#C5B783|Mabee Center|10154|700|28|2|4|7|0|0
+st-thomas|University of St. Thomas|St. Thomas|Tommies|summ|St. Paul|MN|44.94|-93.19|private|Catholic|9|4|#500878|#97999B|Schoenecker Arena|1800|900|12|1|3|0|0|0
+south-dakota|University of South Dakota|South Dakota|Coyotes|summ|Vermillion|SD|42.79|-96.93|public||10|3|#CD1241|#000000|Sanford Coyote Sports Center|6000|1220|12|1|2|0|0|0
+south-dakota-state|South Dakota State University|South Dakota State|Jackrabbits|summ|Brookings|SD|44.31|-96.78|public||12|3|#0033A0|#FFD100|Frost Arena|6500|1640|30|3|3|7|0|0
+eastern-washington|Eastern Washington University|Eastern Washington|Eagles|bsky|Cheney|WA|47.49|-117.58|public||11|3|#A10022|#000000|Reese Court|6000|2350|18|1|2|3|0|0
+idaho|University of Idaho|Idaho|Vandals|bsky|Moscow|ID|46.73|-117.01|public||12|3|#B3A369|#000000|ICCU Arena|4200|2580|10|1|2|2|0|0
+idaho-state|Idaho State University|Idaho State|Bengals|bsky|Pocatello|ID|42.86|-112.43|public||12|2|#F47920|#000000|Reed Gym|3040|4460|10|1|2|11|0|0
+montana|University of Montana|Montana|Grizzlies|bsky|Missoula|MT|46.86|-113.98|public||10|3|#70003C|#A7A9AC|Dahlberg Arena|7321|3200|28|3|3|12|0|0
+montana-state|Montana State University|Montana State|Bobcats|bsky|Bozeman|MT|45.67|-111.05|public||17|3|#003875|#B9975B|Worthington Arena|7250|4820|20|2|2|4|0|0
+northern-arizona|Northern Arizona University|Northern Arizona|Lumberjacks|bsky|Flagstaff|AZ|35.19|-111.65|public||28|3|#003466|#FFD200|Walkup Skydome|7000|6900|10|1|2|2|0|0
+northern-colorado|University of Northern Colorado|Northern Colorado|Bears|bsky|Greeley|CO|40.40|-104.70|public||9|3|#013C65|#F6B000|Bank of Colorado Arena|2700|4660|15|1|2|0|0|0
+portland-state|Portland State University|Portland State|Vikings|bsky|Portland|OR|45.51|-122.68|public||21|3|#154734|#FFFFFF|Viking Pavilion|3000|100|12|1|2|2|0|0
+southern-utah|Southern Utah University|Southern Utah|Thunderbirds|bsky|Cedar City|UT|37.68|-113.07|public||15|2|#C8102E|#FFFFFF|America First Event Center|5300|5850|10|1|2|1|0|0
+utah-tech|Utah Tech University|Utah Tech|Trailblazers|bsky|St. George|UT|37.10|-113.57|public||13|2|#BA1C21|#003058|Burns Arena|4779|2860|5|1|2|0|0|0
+weber-state|Weber State University|Weber State|Wildcats|bsky|Ogden|UT|41.19|-111.94|public||29|2|#492365|#FFFFFF|Dee Events Center|11500|4600|28|3|3|16|0|0
+charleston-southern|Charleston Southern University|Charleston Southern|Buccaneers|bsth|North Charleston|SC|32.98|-80.07|private|Baptist|3|2|#002855|#A28D5B|Buccaneer Field House|881|20|5|1|2|0|0|0
+gardner-webb|Gardner-Webb University|Gardner-Webb|Runnin' Bulldogs|bsth|Boiling Springs|NC|35.24|-81.67|private|Baptist|4|2|#BB0000|#000000|Paul Porter Arena|3500|900|8|1|2|1|0|0
+high-point|High Point University|High Point|Panthers|bsth|High Point|NC|35.97|-79.99|private|Methodist|6|3|#330072|#FFFFFF|Qubein Center|4500|900|30|2|4|2|0|0
+longwood|Longwood University|Longwood|Lancers|bsth|Farmville|VA|37.30|-78.39|public||4|3|#002B5C|#9EA2A2|Joan Perry Brock Center|3000|400|12|1|3|2|0|0
+presbyterian|Presbyterian College|Presbyterian|Blue Hose|bsth|Clinton|SC|34.47|-81.88|private|Presbyterian|1|3|#004C97|#A6192E|Templeton Center|2500|700|5|1|2|0|0|0
+radford|Radford University|Radford|Highlanders|bsth|Radford|VA|37.14|-80.55|public||8|2|#C2011B|#FFFFFF|Dedmon Center|3352|1770|12|1|3|3|0|0
+unc-asheville|University of North Carolina Asheville|UNC Asheville|Bulldogs|bsth|Asheville|NC|35.62|-82.57|public||3|3|#003DA5|#FFFFFF|Kimmel Arena|3200|2130|15|1|3|5|0|0
+usc-upstate|University of South Carolina Upstate|USC Upstate|Spartans|bsth|Spartanburg|SC|34.99|-81.97|public||6|2|#00703C|#000000|G.B. Hodge Center|878|800|5|1|2|0|0|0
+winthrop|Winthrop University|Winthrop|Eagles|bsth|Rock Hill|SC|34.94|-81.03|public||5|3|#872434|#FFD700|Winthrop Coliseum|6100|670|25|2|4|11|0|0
+canisius|Canisius University|Canisius|Golden Griffins|maac|Buffalo|NY|42.93|-78.85|private|Catholic|2|3|#0E2756|#FFC425|Koessler Athletic Center|2196|600|10|1|3|4|0|0
+fairfield|Fairfield University|Fairfield|Stags|maac|Fairfield|CT|41.16|-73.25|private|Catholic|6|4|#C8102E|#000000|Leo D. Mahoney Arena|3500|50|12|1|3|3|0|0
+iona|Iona University|Iona|Gaels|maac|New Rochelle|NY|40.93|-73.79|private|Catholic|3|3|#6F2C91|#FFC72C|Hynes Athletics Center|2578|100|32|2|4|15|0|0
+manhattan|Manhattan University|Manhattan|Jaspers|maac|Bronx|NY|40.89|-73.90|private|Catholic|3|3|#00703C|#FFFFFF|Draddy Gymnasium|2345|100|15|1|3|8|0|0
+marist|Marist University|Marist|Red Foxes|maac|Poughkeepsie|NY|41.72|-73.93|private||7|3|#C8102E|#FFFFFF|McCann Arena|3200|100|12|1|3|2|0|0
+merrimack|Merrimack College|Merrimack|Warriors|maac|North Andover|MA|42.67|-71.12|private|Catholic|6|3|#003768|#FFC72C|Hammel Court|1200|100|10|1|3|0|0|0
+mount-st-marys|Mount St. Mary's University|Mount St. Mary's|Mountaineers|maac|Emmitsburg|MD|39.68|-77.35|private|Catholic|3|3|#00205B|#84754E|Knott Arena|3121|500|10|1|3|6|0|0
+niagara|Niagara University|Niagara|Purple Eagles|maac|Lewiston|NY|43.14|-79.04|private|Catholic|3|3|#582C83|#FFFFFF|Gallagher Center|2100|300|8|1|3|3|0|0
+quinnipiac|Quinnipiac University|Quinnipiac|Bobcats|maac|Hamden|CT|41.42|-72.89|private||9|3|#0C2340|#FFB81C|M&T Bank Arena|3570|100|12|1|3|0|0|0
+rider|Rider University|Rider|Broncs|maac|Lawrenceville|NJ|40.28|-74.74|private||4|3|#990000|#FFFFFF|Alumni Gymnasium|1650|100|10|1|3|3|0|0
+sacred-heart|Sacred Heart University|Sacred Heart|Pioneers|maac|Fairfield|CT|41.22|-73.24|private|Catholic|10|3|#CE1141|#9EA2A2|William H. Pitt Center|2062|100|5|1|2|0|0|0
+saint-peters|Saint Peter's University|Saint Peter's|Peacocks|maac|Jersey City|NJ|40.73|-74.07|private|Catholic|3|3|#0072CE|#FFFFFF|Run Baby Run Arena|3200|50|18|1|3|5|0|0
+siena|Siena College|Siena|Saints|maac|Loudonville|NY|42.72|-73.75|private|Catholic|3|3|#006A4E|#FFC72C|MVP Arena|15229|100|22|3|4|7|0|0
+american|American University|American|Eagles|pat|Washington|DC|38.94|-77.09|private|Methodist|14|4|#C4122F|#00205B|Bender Arena|4500|300|12|1|2|4|0|0
+army|United States Military Academy|Army|Black Knights|pat|West Point|NY|41.39|-73.96|public||4|5|#000000|#D3BC8D|Christl Arena|5043|200|5|1|1|0|0|0
+boston-university|Boston University|Boston University|Terriers|pat|Boston|MA|42.35|-71.10|private||37|5|#CC0000|#FFFFFF|Case Gym|1800|20|12|1|2|7|0|0
+bucknell|Bucknell University|Bucknell|Bison|pat|Lewisburg|PA|40.95|-76.88|private||4|5|#E87722|#003865|Sojka Pavilion|4000|500|18|1|3|8|0|0
+colgate|Colgate University|Colgate|Raiders|pat|Hamilton|NY|42.82|-75.54|private||3|5|#821019|#FFFFFF|Cotterell Court|1750|1150|22|1|3|8|0|0
+holy-cross|College of the Holy Cross|Holy Cross|Crusaders|pat|Worcester|MA|42.24|-71.81|private|Catholic|3|5|#602D89|#FFFFFF|Hart Center|3600|500|10|1|3|13|2|1
+lafayette|Lafayette College|Lafayette|Leopards|pat|Easton|PA|40.70|-75.21|private||3|5|#98002E|#FFFFFF|Kirby Sports Center|3500|300|8|1|2|3|0|0
+lehigh|Lehigh University|Lehigh|Mountain Hawks|pat|Bethlehem|PA|40.61|-75.38|private||7|5|#653600|#FFFFFF|Stabler Arena|5600|400|15|1|2|5|0|0
+loyola-maryland|Loyola University Maryland|Loyola Maryland|Greyhounds|pat|Baltimore|MD|39.35|-76.62|private|Catholic|5|4|#00694E|#A2AAAD|Reitz Arena|3000|400|8|1|3|2|0|0
+navy|United States Naval Academy|Navy|Midshipmen|pat|Annapolis|MD|38.98|-76.49|public||4|5|#00205B|#C5B783|Alumni Hall|5710|50|10|1|1|11|0|0
+albany|University at Albany|Albany|Great Danes|ae|Albany|NY|42.69|-73.82|public||17|3|#461660|#EEB211|Broadview Center|4538|300|15|1|2|3|0|0
+binghamton|Binghamton University|Binghamton|Bearcats|ae|Vestal|NY|42.09|-75.97|public||18|4|#005A43|#FFFFFF|Binghamton University Events Center|5142|900|5|1|2|1|0|0
+bryant|Bryant University|Bryant|Bulldogs|ae|Smithfield|RI|41.92|-71.54|private||4|3|#000000|#C1A87D|Chace Athletic Center|2700|300|15|1|3|2|0|0
+maine|University of Maine|Maine|Black Bears|ae|Orono|ME|44.90|-68.67|public||12|3|#003263|#B0D7FF|The Pit|1700|100|5|1|1|0|0|0
+umbc|University of Maryland, Baltimore County|UMBC|Retrievers|ae|Catonsville|MD|39.26|-76.71|public||14|4|#000000|#FDB515|Chesapeake Employers Insurance Arena|5000|200|15|1|2|2|0|0
+umass-lowell|University of Massachusetts Lowell|UMass Lowell|River Hawks|ae|Lowell|MA|42.65|-71.32|public||18|3|#0067B1|#C8102E|Costello Athletic Center|2000|100|10|1|2|0|0|0
+new-hampshire|University of New Hampshire|New Hampshire|Wildcats|ae|Durham|NH|43.14|-70.93|public||15|4|#003591|#FFFFFF|Lundholm Gym|2500|100|3|1|1|0|0|0
+njit|New Jersey Institute of Technology|NJIT|Highlanders|ae|Newark|NJ|40.74|-74.18|public||12|4|#D22630|#071D49|Wellness and Events Center|3500|50|3|1|2|0|0|0
+vermont|University of Vermont|Vermont|Catamounts|ae|Burlington|VT|44.48|-73.20|public||14|4|#154734|#FFD100|Patrick Gym|3266|200|32|3|4|10|0|0
+eastern-illinois|Eastern Illinois University|Eastern Illinois|Panthers|ovc|Charleston|IL|39.48|-88.18|public||9|2|#004B83|#A5A7A8|Lantz Arena|5300|700|8|1|2|2|0|0
+lindenwood|Lindenwood University|Lindenwood|Lions|ovc|St. Charles|MO|38.79|-90.50|private|Presbyterian|7|2|#000000|#B5A36A|Robert F. Hyland Arena|3270|500|3|1|2|0|0|0
+morehead-state|Morehead State University|Morehead State|Eagles|ovc|Morehead|KY|38.19|-83.43|public||9|2|#005EB8|#FFCF00|Ellis T. Johnson Arena|6500|750|22|2|3|10|0|0
+southeast-missouri|Southeast Missouri State University|Southeast Missouri|Redhawks|ovc|Cape Girardeau|MO|37.31|-89.53|public||10|2|#C8102E|#000000|Show Me Center|7000|400|12|1|2|3|0|0
+siue|Southern Illinois University Edwardsville|SIUE|Cougars|ovc|Edwardsville|IL|38.79|-89.99|public||12|3|#CC0000|#000000|First Community Arena|4000|500|10|1|2|1|0|0
+southern-indiana|University of Southern Indiana|Southern Indiana|Screaming Eagles|ovc|Evansville|IN|37.96|-87.67|public||9|2|#002D62|#CF102D|Screaming Eagles Arena|4800|400|8|2|3|0|0|0
+tennessee-state|Tennessee State University|Tennessee State|Tigers|ovc|Nashville|TN|36.17|-86.83|public||8|2|#00539F|#FFFFFF|Gentry Center|10500|450|12|1|3|2|0|0
+ut-martin|University of Tennessee at Martin|UT Martin|Skyhawks|ovc|Martin|TN|36.34|-88.86|public||7|2|#0E1D4F|#FF8200|Skyhawk Arena|4500|400|8|1|2|0|0|0
+western-illinois|Western Illinois University|Western Illinois|Leathernecks|ovc|Macomb|IL|40.47|-90.68|public||7|2|#663399|#FFCC00|Western Hall|5139|700|5|1|2|0|0|0
+houston-christian|Houston Christian University|Houston Christian|Huskies|sland|Houston|TX|29.69|-95.52|private|Baptist|3|2|#00599C|#F58025|Sharp Gymnasium|1000|80|3|1|2|1|0|0
+incarnate-word|University of the Incarnate Word|Incarnate Word|Cardinals|sland|San Antonio|TX|29.47|-98.47|private|Catholic|6|2|#CB333B|#000000|McDermott Center|2000|750|5|1|2|0|0|0
+lamar|Lamar University|Lamar|Cardinals|sland|Beaumont|TX|30.04|-94.07|public||17|2|#C8102E|#000000|Montagne Center|10080|20|15|1|3|6|0|0
+uno|LSU New Orleans|LSU New Orleans|Privateers|sland|New Orleans|LA|30.03|-90.07|public||7|2|#003399|#A2AAAD|Lakefront Arena|8933|10|10|1|2|5|0|0
+mcneese|McNeese State University|McNeese|Cowboys|sland|Lake Charles|LA|30.18|-93.21|public||7|2|#00529B|#FFD204|The Legacy Center|4200|20|30|3|4|5|0|0
+nicholls|Nicholls State University|Nicholls|Colonels|sland|Thibodaux|LA|29.79|-90.80|public||6|2|#C41230|#A2AAAD|Stopher Gymnasium|3800|20|10|1|2|2|0|0
+northwestern-state|Northwestern State University|Northwestern State|Demons|sland|Natchitoches|LA|31.75|-93.10|public||9|2|#492F92|#F58025|Prather Coliseum|3900|120|10|1|2|3|0|0
+southeastern-louisiana|Southeastern Louisiana University|Southeastern Louisiana|Lions|sland|Hammond|LA|30.52|-90.47|public||14|2|#006341|#EAAA00|University Center|7500|40|8|1|2|1|0|0
+sfa|Stephen F. Austin State University|Stephen F. Austin|Lumberjacks|sland|Nacogdoches|TX|31.62|-94.65|public||11|2|#3C1053|#FFFFFF|William R. Johnson Coliseum|7203|300|25|2|3|6|0|0
+tamucc|Texas A&M University-Corpus Christi|Texas A&M-CC|Islanders|sland|Corpus Christi|TX|27.71|-97.33|public||11|2|#0067C5|#007F3E|American Bank Center|8000|10|12|1|2|4|0|0
+utrgv|University of Texas Rio Grande Valley|UTRGV|Vaqueros|sland|Edinburg|TX|26.31|-98.17|public||32|2|#F05023|#646469|UTRGV Fieldhouse|2500|90|8|1|2|2|0|0
+east-texas-am|East Texas A&M University|East Texas A&M|Lions|sland|Commerce|TX|33.24|-95.91|public||12|2|#00386C|#FFC333|University Field House|5000|540|3|1|2|0|0|0
+central-connecticut|Central Connecticut State University|Central Connecticut|Blue Devils|nec|New Britain|CT|41.69|-72.77|public||11|3|#1B49A2|#FFFFFF|William H. Detrick Gymnasium|2654|200|12|1|2|3|0|0
+chicago-state|Chicago State University|Chicago State|Cougars|nec|Chicago|IL|41.72|-87.61|public||3|1|#006700|#FFFFFF|Jones Convocation Center|7000|600|3|1|2|0|0|0
+fdu|Fairleigh Dickinson University|Fairleigh Dickinson|Knights|nec|Teaneck|NJ|40.89|-74.03|private||11|3|#002855|#A6192E|Bogota Savings Bank Center|1852|50|15|1|3|7|0|0
+le-moyne|Le Moyne College|Le Moyne|Dolphins|nec|Syracuse|NY|43.05|-76.09|private|Catholic|3|3|#00573F|#FFD200|Ted Grant Court|2000|400|3|1|3|0|0|0
+liu|Long Island University|LIU|Sharks|nec|Brooklyn|NY|40.69|-73.98|private||15|2|#69B3E7|#FFC72C|Steinberg Wellness Center|2500|30|12|1|3|7|0|0
+mercyhurst|Mercyhurst University|Mercyhurst|Lakers|nec|Erie|PA|42.11|-80.05|private|Catholic|3|3|#00553D|#1D428A|Mercyhurst Athletic Center|1800|700|3|1|2|0|0|0
+new-haven|University of New Haven|New Haven|Chargers|nec|West Haven|CT|41.29|-72.96|private||9|3|#002D72|#FFC72C|Charger Gymnasium|2000|50|3|1|2|0|0|0
+stonehill|Stonehill College|Stonehill|Skyhawks|nec|Easton|MA|42.06|-71.08|private|Catholic|3|3|#2F2A85|#FFFFFF|Merkert Gymnasium|1560|100|3|1|2|0|0|0
+wagner|Wagner College|Wagner|Seahawks|nec|Staten Island|NY|40.62|-74.09|private||2|3|#00483A|#FFFFFF|Spiro Sports Center|1968|200|12|1|3|3|0|0
+coppin-state|Coppin State University|Coppin State|Eagles|meac|Baltimore|MD|39.31|-76.66|public||2|1|#2D2D7C|#FFD700|Physical Education Complex|4100|300|5|1|2|4|0|0
+delaware-state|Delaware State University|Delaware State|Hornets|meac|Dover|DE|39.19|-75.54|public||6|2|#C8102E|#00A2E8|Memorial Hall|1800|30|3|1|2|0|0|0
+howard|Howard University|Howard|Bison|meac|Washington|DC|38.92|-77.02|private||13|4|#003A63|#E51937|Burr Gymnasium|2700|100|18|2|3|4|0|0
+umes|University of Maryland Eastern Shore|Maryland Eastern Shore|Hawks|meac|Princess Anne|MD|38.20|-75.69|public||2|1|#771E2C|#A2AAAD|Hytche Athletic Center|5500|20|3|1|2|0|0|0
+morgan-state|Morgan State University|Morgan State|Bears|meac|Baltimore|MD|39.34|-76.58|public||9|2|#0033A0|#F47321|Talmadge L. Hill Field House|4250|300|8|1|2|2|0|0
+norfolk-state|Norfolk State University|Norfolk State|Spartans|meac|Norfolk|VA|36.85|-76.26|public||6|2|#007A53|#F2A900|Joseph G. Echols Hall|5200|10|20|1|3|4|0|0
+nccu|North Carolina Central University|North Carolina Central|Eagles|meac|Durham|NC|35.98|-78.90|public||8|2|#880023|#A2AAAD|McDougald-McLendon Arena|3056|400|15|2|3|5|0|0
+sc-state|South Carolina State University|South Carolina State|Bulldogs|meac|Orangeburg|SC|33.50|-80.85|public||3|1|#841F27|#0F3B82|SHM Memorial Center|3200|250|8|1|2|5|0|0
+alabama-am|Alabama A&M University|Alabama A&M|Bulldogs|swac|Normal|AL|34.78|-86.57|public||6|2|#7A0019|#FFFFFF|Alabama A&M Events Center|6000|700|5|1|2|1|0|0
+alabama-state|Alabama State University|Alabama State|Hornets|swac|Montgomery|AL|32.36|-86.30|public||4|1|#000000|#C99700|Dunn-Oliver Acadome|7400|240|10|1|2|5|0|0
+alcorn-state|Alcorn State University|Alcorn State|Braves|swac|Lorman|MS|31.87|-91.13|public||3|1|#46166B|#E9A900|Davey Whitney Complex|7000|200|8|1|2|6|0|0
+uapb|University of Arkansas at Pine Bluff|Arkansas-Pine Bluff|Golden Lions|swac|Pine Bluff|AR|34.22|-92.02|public||3|1|#000000|#FFC72C|H.O. Clemmons Arena|4500|220|3|1|2|1|0|0
+bethune-cookman|Bethune-Cookman University|Bethune-Cookman|Wildcats|swac|Daytona Beach|FL|29.21|-81.03|private|Methodist|3|1|#6F263D|#F2A900|Moore Gymnasium|3000|10|5|1|2|0|0|0
+famu|Florida A&M University|Florida A&M|Rattlers|swac|Tallahassee|FL|30.42|-84.29|public||10|2|#F26722|#00843D|Al Lawson Center|8470|200|8|1|2|3|0|0
+grambling|Grambling State University|Grambling State|Tigers|swac|Grambling|LA|32.53|-92.71|public||5|1|#000000|#EAAA00|Fredrick C. Hobdy Assembly Center|7500|300|10|1|2|1|0|0
+jackson-state|Jackson State University|Jackson State|Tigers|swac|Jackson|MS|32.30|-90.21|public||7|2|#002147|#FFFFFF|Williams Assembly Center|8000|300|10|1|2|3|0|0
+mvsu|Mississippi Valley State University|Mississippi Valley State|Delta Devils|swac|Itta Bena|MS|33.50|-90.33|public||2|1|#006F3C|#E31837|Harrison HPER Complex|6000|130|3|1|2|5|0|0
+prairie-view|Prairie View A&M University|Prairie View A&M|Panthers|swac|Prairie View|TX|30.09|-95.99|public||9|2|#5D2A84|#FDB913|William Nicks Building|6500|250|8|1|2|2|0|0
+southern|Southern University|Southern|Jaguars|swac|Baton Rouge|LA|30.52|-91.19|public||9|2|#5C9BD5|#FFD700|F. G. Clark Center|7500|60|12|2|2|10|0|0
+texas-southern|Texas Southern University|Texas Southern|Tigers|swac|Houston|TX|29.72|-95.36|public||9|2|#6E2C6B|#A7A9AC|Health and PE Arena|8100|50|15|1|3|11|0|0

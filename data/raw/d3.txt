@@ -1,0 +1,448 @@
+## amcc|Allegheny Mountain Collegiate Conference|AMCC
+Carlow | Celtics | Pittsburgh | PA
+Hilbert | Hawks | Hamburg | NY
+La Roche | Redhawks | Pittsburgh | PA
+Mount Aloysius | Mounties | Cresson | PA
+Penn State Altoona | Lions | Altoona | PA
+Penn State Behrend | Lions | Erie | PA
+Pitt-Bradford | Panthers | Bradford | PA
+Pitt-Greensburg | Bobcats | Greensburg | PA
+## arc|American Rivers Conference|A-R-C
+Buena Vista | Beavers | Storm Lake | IA
+Central (IA) | Dutch | Pella | IA
+Coe | Kohawks | Cedar Rapids | IA
+Dubuque | Spartans | Dubuque | IA
+Loras | Duhawks | Dubuque | IA
+Nebraska Wesleyan | Prairie Wolves | Lincoln | NE
+Simpson | Storm | Indianola | IA
+Wartburg | Knights | Waverly | IA
+## asc|American Southwest Conference|ASC
+East Texas Baptist | Tigers | Marshall | TX
+Hardin-Simmons | Cowboys | Abilene | TX
+Howard Payne | Yellow Jackets | Brownwood | TX
+McMurry | War Hawks | Abilene | TX
+Mary Hardin-Baylor | Crusaders | Belton | TX
+Schreiner | Mountaineers | Kerrville | TX
+## aec|Atlantic East Conference|Atlantic East
+Centenary (NJ) | Cyclones | Hackettstown | NJ
+Gwynedd Mercy | Griffins | Lower Gwynedd | PA
+Immaculata | Mighty Macs | Immaculata | PA
+Marymount | Saints | Arlington | VA
+Pratt | Cannoneers | Brooklyn | NY
+Saint Elizabeth | Screaming Eagles | Convent Station | NJ
+## cent|Centennial Conference|Centennial
+Dickinson | Red Devils | Carlisle | PA
+Franklin & Marshall | Diplomats | Lancaster | PA
+Gettysburg | Bullets | Gettysburg | PA
+Haverford | Fords | Haverford | PA
+Johns Hopkins | Blue Jays | Baltimore | MD
+McDaniel | Green Terror | Westminster | MD
+Muhlenberg | Mules | Allentown | PA
+Swarthmore | Garnet | Swarthmore | PA
+Ursinus | Bears | Collegeville | PA
+Washington College | Shoremen | Chestertown | MD
+## cciw|College Conference of Illinois and Wisconsin|CCIW
+Augustana (IL) | Vikings | Rock Island | IL
+Carroll (WI) | Pioneers | Waukesha | WI
+Carthage | Firebirds | Kenosha | WI
+Elmhurst | Bluejays | Elmhurst | IL
+Illinois Wesleyan | Titans | Bloomington | IL
+Millikin | Big Blue | Decatur | IL
+North Central (IL) | Cardinals | Naperville | IL
+North Park | Vikings | Chicago | IL
+Wheaton (IL) | Thunder | Wheaton | IL
+## ccs|Collegiate Conference of the South|CCS
+Asbury | Eagles | Wilmore | KY
+Belhaven | Blazers | Jackson | MS
+Covenant | Scots | Lookout Mountain | GA
+Huntingdon | Hawks | Montgomery | AL
+LaGrange | Panthers | LaGrange | GA
+Piedmont | Lions | Demorest | GA
+## cne|Conference of New England|CNE
+Curry | Colonels | Milton | MA
+Endicott | Gulls | Beverly | MA
+Gordon | Fighting Scots | Wenham | MA
+Hartford | Hawks | West Hartford | CT
+Johnson & Wales (RI) | Wildcats | Providence | RI
+Nichols | Bison | Dudley | MA
+New England | Nor'easters | Biddeford | ME
+Roger Williams | Hawks | Bristol | RI
+Suffolk | Rams | Boston | MA
+Wentworth | Leopards | Boston | MA
+Western New England | Golden Bears | Springfield | MA
+## c2c|Coast to Coast Athletic Conference|C2C
+Christopher Newport | Captains | Newport News | VA
+UC Santa Cruz | Banana Slugs | Santa Cruz | CA
+Johnson & Wales (NC) | Wildcats | Charlotte | NC
+Mary Washington | Eagles | Fredericksburg | VA
+Regent | Royals | Virginia Beach | VA
+Salisbury | Sea Gulls | Salisbury | MD
+Warren Wilson | Owls | Swannanoa | NC
+## e8|Empire 8|Empire 8
+Alfred | Saxons | Alfred | NY
+Elmira | Soaring Eagles | Elmira | NY
+Hartwick | Hawks | Oneonta | NY
+Houghton | Highlanders | Houghton | NY
+Nazareth | Golden Flyers | Pittsford | NY
+Russell Sage | Gators | Troy | NY
+St. John Fisher | Cardinals | Pittsford | NY
+SUNY Brockport | Golden Eagles | Brockport | NY
+SUNY Geneseo | Knights | Geneseo | NY
+SUNY Poly | Wildcats | Marcy | NY
+Utica | Pioneers | Utica | NY
+## gnac3|Great Northeast Athletic Conference|GNAC
+Albertus Magnus | Falcons | New Haven | CT
+Colby-Sawyer | Chargers | New London | NH
+Dean | Bulldogs | Franklin | MA
+Elms | Blazers | Chicopee | MA
+Emmanuel (MA) | Saints | Boston | MA
+Lasell | Lasers | Newton | MA
+Mitchell | Mariners | New London | CT
+New England College | Pilgrims | Henniker | NH
+Norwich | Cadets | Northfield | VT
+Regis (MA) | Pride | Weston | MA
+Rivier | Raiders | Nashua | NH
+Saint Joseph's (ME) | Monks | Standish | ME
+Saint Joseph (CT) | Blue Jays | West Hartford | CT
+## hcac|Heartland Collegiate Athletic Conference|HCAC
+Anderson (IN) | Ravens | Anderson | IN
+Berea | Mountaineers | Berea | KY
+Bluffton | Beavers | Bluffton | OH
+Earlham | Quakers | Richmond | IN
+Franklin (IN) | Grizzlies | Franklin | IN
+Hanover | Panthers | Hanover | IN
+Manchester | Spartans | North Manchester | IN
+Mount St. Joseph | Lions | Cincinnati | OH
+Rose-Hulman | Fightin' Engineers | Terre Haute | IN
+Transylvania | Pioneers | Lexington | KY
+## d3ind|Division III Independents|D-III Ind.
+Maranatha Baptist | Sabercats | Watertown | WI
+## land|Landmark Conference|Landmark
+Drew | Rangers | Madison | NJ
+Elizabethtown | Blue Jays | Elizabethtown | PA
+Goucher | Gophers | Towson | MD
+Juniata | Eagles | Huntingdon | PA
+Lycoming | Warriors | Williamsport | PA
+Moravian | Greyhounds | Bethlehem | PA
+Scranton | Royals | Scranton | PA
+Susquehanna | River Hawks | Selinsgrove | PA
+Wilkes | Colonels | Wilkes-Barre | PA
+## ll|Liberty League|Liberty League
+Bard | Raptors | Annandale-on-Hudson | NY
+Clarkson | Golden Knights | Potsdam | NY
+Hobart | Statesmen | Geneva | NY
+Ithaca | Bombers | Ithaca | NY
+RPI | Engineers | Troy | NY
+RIT | Tigers | Rochester | NY
+Skidmore | Thoroughbreds | Saratoga Springs | NY
+St. Lawrence | Saints | Canton | NY
+Union (NY) | Garnet Chargers | Schenectady | NY
+Vassar | Brewers | Poughkeepsie | NY
+## lec|Little East Conference|Little East
+Eastern Connecticut State | Warriors | Willimantic | CT
+Keene State | Owls | Keene | NH
+Plymouth State | Panthers | Plymouth | NH
+Rhode Island College | Anchormen | Providence | RI
+Southern Maine | Huskies | Portland | ME
+UMass Boston | Beacons | Boston | MA
+UMass Dartmouth | Corsairs | Dartmouth | MA
+Western Connecticut State | Wolves | Danbury | CT
+Vermont State Castleton | Spartans | Castleton | VT
+## macc|MAC Commonwealth|MAC Commonwealth
+Albright | Lions | Reading | PA
+Alvernia | Golden Wolves | Reading | PA
+Eastern | Eagles | St. Davids | PA
+Hood | Blazers | Frederick | MD
+Messiah | Falcons | Grantham | PA
+Neumann | Knights | Aston | PA
+Stevenson | Mustangs | Owings Mills | MD
+Widener | Pride | Chester | PA
+York (PA) | Spartans | York | PA
+## macf|MAC Freedom|MAC Freedom
+Arcadia | Knights | Glenside | PA
+Delaware Valley | Aggies | Doylestown | PA
+DeSales | Bulldogs | Center Valley | PA
+FDU-Florham | Devils | Madison | NJ
+King's (PA) | Monarchs | Wilkes-Barre | PA
+Lebanon Valley | Flying Dutchmen | Annville | PA
+Marywood | Pacers | Scranton | PA
+Misericordia | Cougars | Dallas | PA
+Stevens | Ducks | Hoboken | NJ
+## mascac|Massachusetts State Collegiate Athletic Conference|MASCAC
+Bridgewater State | Bears | Bridgewater | MA
+Fitchburg State | Falcons | Fitchburg | MA
+Framingham State | Rams | Framingham | MA
+MCLA | Trailblazers | North Adams | MA
+Mass Maritime | Buccaneers | Buzzards Bay | MA
+Salem State | Vikings | Salem | MA
+Westfield State | Owls | Westfield | MA
+Worcester State | Lancers | Worcester | MA
+## miaa3|Michigan Intercollegiate Athletic Association|MIAA
+Adrian | Bulldogs | Adrian | MI
+Albion | Britons | Albion | MI
+Alma | Scots | Alma | MI
+Calvin | Knights | Grand Rapids | MI
+Hope | Flying Dutchmen | Holland | MI
+Kalamazoo | Hornets | Kalamazoo | MI
+Trine | Thunder | Angola | IN
+Olivet | Comets | Olivet | MI
+## mwc3|Midwest Conference|Midwest
+Beloit | Buccaneers | Beloit | WI
+Cornell (IA) | Rams | Mount Vernon | IA
+Grinnell | Pioneers | Grinnell | IA
+Illinois College | Blueboys | Jacksonville | IL
+Knox | Prairie Fire | Galesburg | IL
+Lake Forest | Foresters | Lake Forest | IL
+Lawrence | Vikings | Appleton | WI
+Luther | Norse | Decorah | IA
+Monmouth (IL) | Fighting Scots | Monmouth | IL
+Ripon | Red Hawks | Ripon | WI
+## miac|Minnesota Intercollegiate Athletic Conference|MIAC
+Augsburg | Auggies | Minneapolis | MN
+Bethel (MN) | Royals | Arden Hills | MN
+Carleton | Knights | Northfield | MN
+Concordia-Moorhead | Cobbers | Moorhead | MN
+Gustavus Adolphus | Gusties | St. Peter | MN
+Hamline | Pipers | St. Paul | MN
+Macalester | Scots | St. Paul | MN
+Saint John's (MN) | Johnnies | Collegeville | MN
+Saint Mary's (MN) | Cardinals | Winona | MN
+St. Olaf | Oles | Northfield | MN
+St. Scholastica | Saints | Duluth | MN
+## nescac|New England Small College Athletic Conference|NESCAC
+Amherst | Mammoths | Amherst | MA
+Bates | Bobcats | Lewiston | ME
+Bowdoin | Polar Bears | Brunswick | ME
+Colby | Mules | Waterville | ME
+Connecticut College | Camels | New London | CT
+Hamilton | Continentals | Clinton | NY
+Middlebury | Panthers | Middlebury | VT
+Trinity (CT) | Bantams | Hartford | CT
+Tufts | Jumbos | Medford | MA
+Wesleyan (CT) | Cardinals | Middletown | CT
+Williams | Ephs | Williamstown | MA
+## newmac|New England Women's and Men's Athletic Conference|NEWMAC
+Babson | Beavers | Wellesley | MA
+Clark (MA) | Cougars | Worcester | MA
+Emerson | Lions | Boston | MA
+MIT | Engineers | Cambridge | MA
+Salve Regina | Seahawks | Newport | RI
+Springfield | Pride | Springfield | MA
+Wheaton (MA) | Lyons | Norton | MA
+WPI | Engineers | Worcester | MA
+Coast Guard | Bears | New London | CT
+## njac|New Jersey Athletic Conference|NJAC
+Kean | Cougars | Union | NJ
+Montclair State | Red Hawks | Montclair | NJ
+TCNJ | Lions | Ewing | NJ
+SUNY New Paltz | Hawks | New Paltz | NY
+Ramapo | Roadrunners | Mahwah | NJ
+Rowan | Profs | Glassboro | NJ
+Rutgers-Camden | Scarlet Raptors | Camden | NJ
+Rutgers-Newark | Scarlet Raiders | Newark | NJ
+Stockton | Ospreys | Galloway | NJ
+William Paterson | Pioneers | Wayne | NJ
+## nac|North Atlantic Conference|NAC
+Husson | Eagles | Bangor | ME
+Lesley | Lynx | Cambridge | MA
+Maine-Farmington | Beavers | Farmington | ME
+Maine Maritime | Mariners | Castine | ME
+Maine-Presque Isle | Owls | Presque Isle | ME
+Thomas (ME) | Terriers | Waterville | ME
+Vermont State Johnson | Badgers | Johnson | VT
+Vermont State Lyndon | Hornets | Lyndonville | VT
+## ncac|North Coast Athletic Conference|NCAC
+Denison | Big Red | Granville | OH
+DePauw | Tigers | Greencastle | IN
+John Carroll | Blue Streaks | University Heights | OH
+Kenyon | Owls | Gambier | OH
+Oberlin | Yeomen | Oberlin | OH
+Ohio Wesleyan | Battling Bishops | Delaware | OH
+Wabash | Little Giants | Crawfordsville | IN
+Wooster | Fighting Scots | Wooster | OH
+Wittenberg | Tigers | Springfield | OH
+## nacc|Northern Athletics Collegiate Conference|NACC
+Aurora | Spartans | Aurora | IL
+Benedictine (IL) | Eagles | Lisle | IL
+Concordia Chicago | Cougars | River Forest | IL
+Concordia Wisconsin | Falcons | Mequon | WI
+Dominican (IL) | Stars | River Forest | IL
+Edgewood | Eagles | Madison | WI
+Illinois Tech | Scarlet Hawks | Chicago | IL
+Lakeland | Muskies | Sheboygan | WI
+Marian (WI) | Sabres | Fond du Lac | WI
+MSOE | Raiders | Milwaukee | WI
+Rockford | Regents | Rockford | IL
+St. Norbert | Green Knights | De Pere | WI
+Wisconsin Lutheran | Warriors | Milwaukee | WI
+## nwc|Northwest Conference|NWC
+George Fox | Bruins | Newberg | OR
+Lewis & Clark | Pioneers | Portland | OR
+Linfield | Wildcats | McMinnville | OR
+Pacific Lutheran | Lutes | Tacoma | WA
+Pacific (OR) | Boxers | Forest Grove | OR
+Puget Sound | Loggers | Tacoma | WA
+Whitman | Blues | Walla Walla | WA
+Whitworth | Pirates | Spokane | WA
+Willamette | Bearcats | Salem | OR
+## oac|Ohio Athletic Conference|OAC
+Baldwin Wallace | Yellow Jackets | Berea | OH
+Capital | Comets | Bexley | OH
+Heidelberg | Student Princes | Tiffin | OH
+Marietta | Pioneers | Marietta | OH
+Mount Union | Purple Raiders | Alliance | OH
+Muskingum | Fighting Muskies | New Concord | OH
+Ohio Northern | Polar Bears | Ada | OH
+Otterbein | Cardinals | Westerville | OH
+Wilmington (OH) | Quakers | Wilmington | OH
+## odac|Old Dominion Athletic Conference|ODAC
+Averett | Cougars | Danville | VA
+Batten | Marlins | Virginia Beach | VA
+Bridgewater (VA) | Eagles | Bridgewater | VA
+Eastern Mennonite | Royals | Harrisonburg | VA
+Guilford | Quakers | Greensboro | NC
+Hampden-Sydney | Tigers | Hampden Sydney | VA
+Lynchburg | Hornets | Lynchburg | VA
+Randolph | WildCats | Lynchburg | VA
+Randolph-Macon | Yellow Jackets | Ashland | VA
+Roanoke | Maroons | Salem | VA
+Shenandoah | Hornets | Winchester | VA
+Washington and Lee | Generals | Lexington | VA
+## pac|Presidents' Athletic Conference|PAC
+Allegheny | Gators | Meadville | PA
+Bethany (WV) | Bison | Bethany | WV
+Chatham | Cougars | Pittsburgh | PA
+Franciscan | Barons | Steubenville | OH
+Geneva | Golden Tornadoes | Beaver Falls | PA
+Grove City | Wolverines | Grove City | PA
+Hiram | Terriers | Hiram | OH
+Saint Francis (PA) | Red Wolves | Loretto | PA
+Saint Vincent | Bearcats | Latrobe | PA
+Thiel | Tomcats | Greenville | PA
+Washington & Jefferson | Presidents | Washington | PA
+Waynesburg | Yellow Jackets | Waynesburg | PA
+Westminster (PA) | Titans | New Wilmington | PA
+## sky|Skyline Conference|Skyline
+Farmingdale State | Rams | Farmingdale | NY
+Manhattanville | Valiants | Purchase | NY
+Mount Saint Mary (NY) | Knights | Newburgh | NY
+Mount Saint Vincent | Dolphins | Bronx | NY
+SUNY Maritime | Privateers | Bronx | NY
+SUNY Old Westbury | Panthers | Old Westbury | NY
+SUNY Purchase | Panthers | Purchase | NY
+Sarah Lawrence | Gryphons | Yonkers | NY
+St. Joseph's (Brooklyn) | Bears | Brooklyn | NY
+St. Joseph's (Long Island) | Golden Eagles | Patchogue | NY
+Merchant Marine | Mariners | Kings Point | NY
+Yeshiva | Maccabees | New York | NY
+## sciac|Southern California Intercollegiate Athletic Conference|SCIAC
+Azusa Pacific | Cougars | Azusa | CA
+Caltech | Beavers | Pasadena | CA
+Cal Lutheran | Kingsmen | Thousand Oaks | CA
+Chapman | Panthers | Orange | CA
+Claremont-Mudd-Scripps | Stags | Claremont | CA
+Occidental | Tigers | Los Angeles | CA
+Pomona-Pitzer | Sagehens | Claremont | CA
+La Verne | Leopards | La Verne | CA
+Redlands | Bulldogs | Redlands | CA
+Whittier | Poets | Whittier | CA
+## saa|Southern Athletic Association|SAA
+Berry | Vikings | Mount Berry | GA
+Centre | Colonels | Danville | KY
+Maryville (TN) | Scots | Maryville | TN
+Millsaps | Majors | Jackson | MS
+Oglethorpe | Stormy Petrels | Atlanta | GA
+Rhodes | Lynx | Memphis | TN
+Southwestern (TX) | Pirates | Georgetown | TX
+Trinity (TX) | Tigers | San Antonio | TX
+Sewanee | Tigers | Sewanee | TN
+## scac|Southern Collegiate Athletic Conference|SCAC
+Austin College | Kangaroos | Sherman | TX
+Centenary (LA) | Gentlemen | Shreveport | LA
+Colorado College | Tigers | Colorado Springs | CO
+Concordia Texas | Tornados | Austin | TX
+Hendrix | Warriors | Conway | AR
+LeTourneau | Yellow Jackets | Longview | TX
+Texas Lutheran | Bulldogs | Seguin | TX
+Dallas | Crusaders | Irving | TX
+St. Thomas (TX) | Celts | Houston | TX
+Ozarks | Eagles | Clarksville | AR
+## sunyac|State University of New York Athletic Conference|SUNYAC
+Alfred State | Pioneers | Alfred | NY
+Buffalo State | Bengals | Buffalo | NY
+SUNY Canton | Kangaroos | Canton | NY
+SUNY Cobleskill | Fighting Tigers | Cobleskill | NY
+SUNY Cortland | Red Dragons | Cortland | NY
+SUNY Delhi | Broncos | Delhi | NY
+SUNY Fredonia | Blue Devils | Fredonia | NY
+SUNY Morrisville | Mustangs | Morrisville | NY
+SUNY Oneonta | Red Dragons | Oneonta | NY
+SUNY Oswego | Lakers | Oswego | NY
+SUNY Plattsburgh | Cardinals | Plattsburgh | NY
+SUNY Potsdam | Bears | Potsdam | NY
+## sliac|St. Louis Intercollegiate Athletic Conference|SLIAC
+Blackburn | Beavers | Carlinville | IL
+Eureka | Red Devils | Eureka | IL
+Greenville | Panthers | Greenville | IL
+Lyon | Scots | Batesville | AR
+Mississippi University for Women | Owls | Columbus | MS
+Principia | Panthers | Elsah | IL
+Spalding | Golden Eagles | Louisville | KY
+Webster | Gorloks | St. Louis | MO
+Westminster (MO) | Blue Jays | Fulton | MO
+## ue|United East Conference|United East
+Cairn | Highlanders | Langhorne | PA
+Gallaudet | Bison | Washington | DC
+Keystone | Giants | La Plume | PA
+Lancaster Bible | Chargers | Lancaster | PA
+Penn College | Wildcats | Williamsport | PA
+Penn State Abington | Nittany Lions | Abington | PA
+Penn State Berks | Nittany Lions | Reading | PA
+Penn State Brandywine | Lions | Media | PA
+Penn State Harrisburg | Lions | Middletown | PA
+St. Mary's (MD) | Seahawks | St. Mary's City | MD
+Wilson | Phoenix | Chambersburg | PA
+## uaa|University Athletic Association|UAA
+Brandeis | Judges | Waltham | MA
+Carnegie Mellon | Tartans | Pittsburgh | PA
+Case Western Reserve | Spartans | Cleveland | OH
+Emory | Eagles | Atlanta | GA
+NYU | Violets | New York | NY
+Chicago | Maroons | Chicago | IL
+Rochester | Yellowjackets | Rochester | NY
+WashU | Bears | St. Louis | MO
+## umac|Upper Midwest Athletic Conference|UMAC
+Bethany Lutheran | Vikings | Mankato | MN
+Crown | Polars | St. Bonifacius | MN
+Martin Luther | Knights | New Ulm | MN
+North Central (MN) | Rams | Minneapolis | MN
+Minnesota Morris | Cougars | Morris | MN
+Northwestern (MN) | Eagles | Roseville | MN
+Wisconsin-Superior | Yellow Jackets | Superior | WI
+## usas|USA South Athletic Conference|USA South
+Brevard | Tornados | Brevard | NC
+Greensboro | Pride | Greensboro | NC
+Mary Baldwin | Fighting Squirrels | Staunton | VA
+Methodist | Monarchs | Fayetteville | NC
+NC Wesleyan | Bishops | Rocky Mount | NC
+Pfeiffer | Falcons | Misenheimer | NC
+Southern Virginia | Knights | Buena Vista | VA
+William Peace | Pacers | Raleigh | NC
+## cunyac|City University of New York Athletic Conference|CUNYAC
+Baruch | Bearcats | New York | NY
+Brooklyn | Bulldogs | Brooklyn | NY
+CCNY | Beavers | New York | NY
+Hunter | Hawks | New York | NY
+John Jay | Bloodhounds | New York | NY
+Lehman | Lightning | Bronx | NY
+Medgar Evers | Cougars | Brooklyn | NY
+York (NY) | Cardinals | Queens | NY
+## wiac|Wisconsin Intercollegiate Athletic Conference|WIAC
+Wisconsin-Eau Claire | Blugolds | Eau Claire | WI
+Wisconsin-La Crosse | Eagles | La Crosse | WI
+Wisconsin-Oshkosh | Titans | Oshkosh | WI
+Wisconsin-Platteville | Pioneers | Platteville | WI
+Wisconsin-River Falls | Falcons | River Falls | WI
+Wisconsin-Stevens Point | Pointers | Stevens Point | WI
+Wisconsin-Stout | Blue Devils | Menomonie | WI
+Wisconsin-Whitewater | Warhawks | Whitewater | WI

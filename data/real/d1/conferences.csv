@@ -1,0 +1,33 @@
+id|name|short|level|tier|tourneyFormat|autoBid|mediaDeal
+acc|Atlantic Coast Conference|ACC|D1|power|all-teams-15|yes|ESPN
+b10|Big Ten Conference|Big Ten|D1|power|top-15|yes|FOX/CBS/NBC
+b12|Big 12 Conference|Big 12|D1|power|all-teams|yes|ESPN/FOX
+sec|Southeastern Conference|SEC|D1|power|all-teams|yes|ESPN
+bige|Big East Conference|Big East|D1|power|all-teams|yes|FOX/TNT/NBC
+aac|American Conference|American|D1|high|all-teams|yes|ESPN
+a10|Atlantic 10 Conference|A-10|D1|high|all-teams|yes|CBS/USA
+mwc|Mountain West Conference|MW|D1|high|all-teams|yes|CBS/FOX
+p12|Pac-12 Conference|Pac-12|D1|high|all-teams|yes|CBS/USA
+wcc|West Coast Conference|WCC|D1|mid|stepladder|yes|ESPN
+mvc|Missouri Valley Conference|MVC|D1|mid|all-teams|yes|ESPN+/CBS
+cusa|Conference USA|C-USA|D1|mid|all-teams|yes|ESPN/CBS
+sbc|Sun Belt Conference|Sun Belt|D1|mid|all-teams|yes|ESPN+
+mac|Mid-American Conference|MAC|D1|mid|top-8|yes|ESPN
+caa|Coastal Athletic Association|CAA|D1|mid|all-teams|yes|FloSports
+horz|Horizon League|Horizon|D1|mid|all-teams|yes|ESPN+
+ivy|Ivy League|Ivy|D1|mid|top-4|yes|ESPN+
+bwc|Big West Conference|Big West|D1|mid|top-8|yes|ESPN+
+socon|Southern Conference|SoCon|D1|mid|all-teams|yes|ESPN+
+wac|United Athletic Conference|UAC|D1|low|top-8|yes|ESPN+
+asun|ASUN Conference|ASUN|D1|low|all-teams|yes|ESPN+
+summ|Summit League|Summit|D1|low|top-8|yes|Midco/CBS
+bsky|Big Sky Conference|Big Sky|D1|low|all-teams|yes|ESPN+
+bsth|Big South Conference|Big South|D1|low|all-teams|yes|ESPN+
+maac|Metro Atlantic Athletic Conference|MAAC|D1|low|all-teams|yes|ESPN+
+pat|Patriot League|Patriot|D1|low|all-teams-campus|yes|ESPN+/CBS
+ae|America East Conference|America East|D1|low|top-8-campus|yes|ESPN+
+ovc|Ohio Valley Conference|OVC|D1|low|top-8|yes|ESPN+
+sland|Southland Conference|Southland|D1|low|top-8|yes|ESPN+
+nec|Northeast Conference|NEC|D1|low|top-8-campus|yes|ESPN+
+meac|Mid-Eastern Athletic Conference|MEAC|D1|low|all-teams|yes|ESPN+
+swac|Southwestern Athletic Conference|SWAC|D1|low|top-10|yes|ESPN+
