@@ -298,37 +298,98 @@ export function buildSchedule(world: World, rng: Rng, prevRivalries: SeasonState
   }
 
   // ---------- game times and TV (2.10) ----------
-  assignSlots(world, games, rng.fork('tv'));
+  assignSlots(world, games, rng.fork('tv'), games);
   return { games, tourneys, rivalries, nextGameId: nextId };
 }
 
-/** Times and TV partners (2.10): big games in prime time on national TV, the rest on streaming. */
-export function assignSlots(world: World, games: SchedGame[], rng: Rng): void {
+/** A game holds its TV window for about two hours, so one network can't start games closer than this. */
+export const GAME_HOURS = 2;
+
+/** Streaming services can carry any number of games at once; linear channels can't. */
+const isLinear = (tv?: string) => !!tv && tv !== 'ESPN+' && tv !== 'Streaming';
+
+/** Which hours each linear channel is booked on each day, per season (keyed by the season's games list). */
+const books = new WeakMap<SchedGame[], Map<string, number[]>>();
+function bookFor(all: SchedGame[]): Map<string, number[]> {
+  let b = books.get(all);
+  if (!b) {
+    b = new Map();
+    for (const g of all) if (isLinear(g.tv)) (b.get(`${g.day}|${g.tv}`) ?? b.set(`${g.day}|${g.tv}`, []).get(`${g.day}|${g.tv}`)!).push(g.hour);
+    books.set(all, b);
+  }
+  return b;
+}
+function unbook(book: Map<string, number[]>, g: SchedGame) {
+  if (!isLinear(g.tv)) return;
+  const hs = book.get(`${g.day}|${g.tv}`);
+  const i = hs ? hs.indexOf(g.hour) : -1;
+  if (i >= 0) hs!.splice(i, 1);
+}
+const free = (book: Map<string, number[]>, day: string, tv: string, hour: number) =>
+  !(book.get(`${day}|${tv}`) ?? []).some((h) => Math.abs(h - hour) < GAME_HOURS);
+
+/**
+ * Times and TV partners (2.10): big games in prime time on national TV, the rest on streaming.
+ * `all` is every game of the season, so a channel never carries two games at once.
+ * `minHour` keeps a re-slotted game from landing before its feeder games have finished.
+ */
+export function assignSlots(world: World, games: SchedGame[], rng: Rng, all: SchedGame[], minHour = 0): void {
+  const book = bookFor(all);
   for (const g of games) {
-    if (!g.homeId || !g.awayId) { g.hour = g.hour || 19; continue; }
+    unbook(book, g);
+    if (!g.homeId || !g.awayId) { g.hour = Math.max(g.hour || 19, minHour); g.tv = g.kind === 'ncaa' ? g.tv : undefined; continue; }
     const h = world.teams[g.homeId];
     const a = world.teams[g.awayId];
     const wd = weekday(g.day);
     const weekend = wd === 0 || wd === 6;
     const top = Math.min(h.prestige, a.prestige);
     const big = Math.max(h.prestige, a.prestige);
-    if (h.level !== 'D1') {
-      g.hour = weekend ? rng.pick([13, 14, 15, 16, 18]) : rng.pick([18, 19, 19, 20]);
-      g.tv = h.level === 'JUCO' ? undefined : 'Streaming';
-      continue;
-    }
-    const conf = world.conferences[h.conferenceId];
-    const partners = conf.mediaDeal ? conf.mediaDeal.split('/').map((s) => s.trim()).filter(Boolean) : [];
-    if (big >= 70 && top >= 45) {
-      g.tv = partners.length ? rng.pick(partners) : rng.pick(['ESPN', 'ESPN2', 'CBS', 'FOX']);
-      g.hour = weekend ? rng.pick([12, 14, 16, 18, 20]) : rng.pick([19, 21]);
-    } else if (big >= 50) {
-      g.tv = g.kind === 'conf' && conf.tier === 'power' ? `${conf.short} Network` : partners.length && big >= 60 ? rng.pick(partners) : 'ESPN+';
-      g.hour = weekend ? rng.pick([12, 13, 14, 15, 16, 17, 18]) : rng.pick([18, 19, 20, 21]);
+    let channels: string[];
+    let hours: number[];
+    let fallback: string | undefined;
+    if (g.kind === 'ncaa') {
+      // The tournament sets its own tip times; only the network moves, then the hour if all four are busy.
+      channels = (g.round ?? 0) >= 5 ? ['TBS'] : (g.round ?? 0) >= 3 ? ['CBS', 'TBS'] : rng.shuffle(['CBS', 'TBS', 'TNT', 'truTV']);
+      hours = [g.hour, g.hour + 1, g.hour + 2, g.hour + 3, g.hour - 1].filter((x) => x >= 11 && x <= 22);
+      fallback = 'truTV';
+    } else if (h.level !== 'D1') {
+      channels = [h.level === 'JUCO' ? '' : 'Streaming'];
+      hours = weekend ? [13, 14, 15, 16, 18] : [18, 19, 19, 20];
     } else {
-      g.tv = 'ESPN+';
-      g.hour = weekend ? rng.pick([12, 13, 14, 15, 16, 17]) : rng.pick([18, 19, 19, 20]);
+      const conf = world.conferences[h.conferenceId];
+      const partners = conf.mediaDeal ? conf.mediaDeal.split('/').map((x) => x.trim()).filter(Boolean) : [];
+      const confNet = conf.tier === 'power' && g.kind === 'conf' ? `${conf.short} Network` : undefined;
+      if (big >= 70 && top >= 45) {
+        channels = rng.shuffle(partners.length ? [...partners] : ['ESPN', 'ESPN2', 'CBS', 'FOX']);
+        if (!partners.length || partners.includes('ESPN')) channels.push('ESPN2', 'ESPNU');
+        if (confNet) channels.push(confNet);
+        hours = weekend ? [12, 14, 16, 18, 20] : [19, 21, 20, 18];
+        fallback = 'ESPN+';
+      } else if (big >= 50) {
+        channels = confNet ? [confNet] : partners.length && big >= 60 ? rng.shuffle([...partners]) : ['ESPN+'];
+        hours = weekend ? [12, 13, 14, 15, 16, 17, 18] : [18, 19, 20, 21];
+        fallback = 'ESPN+';
+      } else {
+        channels = ['ESPN+'];
+        hours = weekend ? [12, 13, 14, 15, 16, 17] : [18, 19, 19, 20];
+      }
     }
+    if (g.kind !== 'ncaa') hours = rng.shuffle([...hours]);
+    hours = hours.filter((x) => x >= minHour);
+    if (!hours.length) hours = [Math.min(23, minHour)];
+    let done = false;
+    for (const hr of hours) {
+      for (const tv of channels) {
+        if (isLinear(tv) && !free(book, g.day, tv, hr)) continue;
+        g.hour = hr;
+        g.tv = tv || undefined;
+        done = true;
+        break;
+      }
+      if (done) break;
+    }
+    if (!done) { g.hour = hours[0]; g.tv = fallback; }
+    if (isLinear(g.tv)) (book.get(`${g.day}|${g.tv}`) ?? book.set(`${g.day}|${g.tv}`, []).get(`${g.day}|${g.tv}`)!).push(g.hour);
   }
 }
 

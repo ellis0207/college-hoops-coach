@@ -1,7 +1,7 @@
 import type { Level, SchedGame, SeasonState, Tourney, World } from '../core/types';
 import { Rng } from '../core/rng';
 import { addDays, seasonCalendar, type DayKey } from './calendar';
-import { assignSlots, bracketOrder, confEndDay, makeBracket } from './schedule';
+import { GAME_HOURS, assignSlots, bracketOrder, confEndDay, makeBracket } from './schedule';
 import { confStandings } from './standings';
 import { levelRank, selectionScore } from './ratings';
 
@@ -88,8 +88,8 @@ function roundNames(n: number): string[] {
 function slotTourney(world: World, state: SeasonState, tr: Tourney) {
   const ids = new Set(tr.rounds.flat());
   const gs = state.games.filter((g) => ids.has(g.id));
-  assignSlots(world, gs.filter((g) => g.homeId && g.awayId), new Rng(`slots:${tr.id}`));
   for (const g of gs) if (!g.homeId || !g.awayId) g.hour = 19;
+  assignSlots(world, gs, new Rng(`slots:${tr.id}`), state.games);
 }
 
 /** After a tournament game: send the winner (and loser, in MTEs) on. */
@@ -109,8 +109,8 @@ export function advanceTourney(world: World, state: SeasonState, g: SchedGame): 
     if (target.homeId && target.awayId) {
       // Better seed is the home team (it matters on campus sites).
       if (seedOf(target.awayId) < seedOf(target.homeId)) [target.homeId, target.awayId] = [target.awayId, target.homeId];
-      assignSlots(world, [target], new Rng(`slot:${target.id}`));
-      if (tr.kind === 'ncaa') target.tv = target.round! >= 5 ? 'TBS' : target.round! >= 3 ? 'CBS' : ['CBS', 'TBS', 'TNT', 'truTV'][target.id % 4];
+      // A same-day next round can't tip before this game is over.
+      assignSlots(world, [target], new Rng(`slot:${target.id}`), state.games, target.day === g.day ? g.hour + GAME_HOURS + 1 : 0);
     }
   }
   const last = tr.rounds[tr.rounds.length - 1];
@@ -263,7 +263,8 @@ export function createNcaaTournament(world: World, state: SeasonState): Tourney 
   rounds[6].push(fin);
   tr.rounds = rounds.map((r) => r.map((x) => x.id));
   tr.roundDays = [cal.firstFour, cal.firstRound, addDays(cal.firstRound, 2), cal.sweet16, addDays(cal.sweet16, 2), cal.finalFour, cal.title];
-  for (const x of rounds.flat()) x.tv = x.round! >= 5 ? 'TBS' : x.round! >= 3 ? 'CBS' : x.round === 0 ? 'truTV' : ['CBS', 'TBS', 'TNT', 'truTV'][x.id % 4];
+  for (const x of rounds.flat()) x.tv = x.round === 0 ? 'truTV' : undefined;
+  assignSlots(world, rounds.flat(), rng.fork('tv'), state.games);
   void ss;
   state.tourneys.ncaa = tr;
   return tr;

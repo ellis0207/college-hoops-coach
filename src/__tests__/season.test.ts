@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { generateWorld } from '../gen/world';
 import { advance, ensureSeason, skipTarget } from '../season/season';
 import { recordOf } from '../season/standings';
-import { RULES } from '../season/schedule';
-import { addDays, seasonCalendar, weekday } from '../season/calendar';
+import { GAME_HOURS, RULES } from '../season/schedule';
+import { addDays, hourIndex, parseKey, seasonCalendar, weekday } from '../season/calendar';
 
 describe('season', () => {
   const world = generateWorld({ seed: 'season-test' });
@@ -40,9 +40,27 @@ describe('season', () => {
     expect(cal.title).toBe(addDays(cal.selectionSunday, 22));
   });
 
+  it('keeps results hidden until a game has had time to finish', () => {
+    const first = [...st.games].sort((a, b) => a.day.localeCompare(b.day) || a.hour - b.hour)[0];
+    const tip = hourIndex({ ...parseKey(first.day), hour: first.hour });
+    advance(world, tip);
+    expect(first.result).toBeUndefined();
+    advance(world, tip + GAME_HOURS - 1);
+    expect(first.result).toBeUndefined();
+    advance(world, tip + GAME_HOURS);
+    expect(first.result).toBeDefined();
+  });
+
   it('plays a whole season, crowns every champion and rolls over', () => {
     advance(world, skipTarget(world, 'season-end').until);
     const s = world.seasonState!;
+    // No TV channel carries two games at once.
+    const byChannel = new Map<string, number[]>();
+    for (const g of s.games) if (g.tv && g.tv !== 'ESPN+' && g.tv !== 'Streaming') (byChannel.get(`${g.day}|${g.tv}`) ?? byChannel.set(`${g.day}|${g.tv}`, []).get(`${g.day}|${g.tv}`)!).push(g.hour);
+    for (const [k, hours] of byChannel) {
+      hours.sort((a, b) => a - b);
+      for (let i = 1; i < hours.length; i++) expect(hours[i] - hours[i - 1], k).toBeGreaterThanOrEqual(GAME_HOURS);
+    }
     const left = s.games.filter((g) => !g.result && g.homeId && g.awayId);
     expect(left.length).toBe(0);
     for (const id of ['ncaa', 'nit', 'cbi', 'champ-D2', 'champ-D3', 'champ-NAIA', 'champ-JUCO']) {

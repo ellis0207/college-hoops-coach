@@ -246,3 +246,4 @@ button.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
 .bg-foot { padding: 0.2rem 0.5rem; background: #F5F7FA; border-top: 1px solid var(--line); }
 .leader-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.5rem 1.5rem; }
 .leader-grid h3 { margin-top: 1.2rem; }
+.live { color: var(--danger); font-weight: 700; }
