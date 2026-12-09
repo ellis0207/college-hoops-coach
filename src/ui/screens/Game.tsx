@@ -10,7 +10,7 @@ import { useGame } from '../store';
  * score and play-by-play. Live coaching comes in Phase 4; this is the engine on its own.
  */
 export function GamePage({ homeId }: { homeId?: string }) {
-  const { world, lastGame, setLastGame, go } = useGame();
+  const { world, lastGame, setLastGame, go, startLive } = useGame();
   const w = world!;
   const [home, setHome] = useState<string | null>(homeId ?? lastGame?.homeId ?? null);
   const [away, setAway] = useState<string | null>(lastGame && !homeId ? lastGame.awayId : null);
@@ -28,7 +28,7 @@ export function GamePage({ homeId }: { homeId?: string }) {
   return (
     <div className="page">
       <h1 className="page-title">Play a game</h1>
-      <p className="lede">Pick any two programs, at any level, and play it out possession by possession. Every game is different.</p>
+      <p className="lede">Pick any two programs, at any level. Sim it in a blink, coach one side live, or just watch. Exhibitions don't count in the standings.</p>
       <div className="matchup-form">
         <label>
           <span>Home</span>
@@ -44,8 +44,10 @@ export function GamePage({ homeId }: { homeId?: string }) {
           <span>Neutral court</span>
         </label>
         <button className="primary" disabled={!home || !away || home === away} onClick={play}>
-          {game ? 'Play it again' : 'Play the game'}
+          {game ? 'Sim it again' : 'Sim the game'}
         </button>
+        <button className="ghost" disabled={!home || !away || home === away} onClick={() => startLive({ homeId: home!, awayId: away!, neutral, coach: 'home' })}>Coach the home team live</button>
+        <button className="ghost" disabled={!home || !away || home === away} onClick={() => startLive({ homeId: home!, awayId: away!, neutral, coach: null })}>Watch it live</button>
       </div>
       {home && away && home === away && <p className="muted">Pick two different teams.</p>}
       {game && <GameView g={game} key={count} onTeam={(id) => go({ page: 'team', id })} />}

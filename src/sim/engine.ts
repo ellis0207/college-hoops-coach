@@ -2,7 +2,8 @@ import type { World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { adultName } from '../gen/names';
 import { prepareTeam, travelMiles, type SimPlayer, type SimTeam } from './prep';
-import type { GameResult, InjuryReport, PlayEvent, PlayKind, PlayerLine, SimOptions, TeamBox } from './types';
+import { defenseById, isZone, offenseById, systemStrength, type DefenseSystem, type OffenseSystem } from './systems';
+import type { GameControl, GameResult, InjuryReport, LiveSide, LiveView, PlayEvent, PlayKind, PlayerLine, SimOptions, TeamBox } from './types';
 
 /**
  * Possession-by-possession game engine (mechanics 4.01-4.21).
@@ -18,7 +19,6 @@ const HALF = 1200;
 const OT = 300;
 const MEDIA_MARKS = [960, 720, 480, 240];
 type ShotType = 'rim' | 'post' | 'mid' | 'three';
-const ZONES = new Set(['2-3 zone', 'matchup zone', '1-3-1 zone']);
 const POS_INDEX: Record<string, number> = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
 
 interface Side {
@@ -37,6 +37,21 @@ interface Side {
   shotAdj: number;
   foulMult: number;
   drainMult: number;
+  /** Usage multipliers: scoring options and the focus player. */
+  usageMult: number[];
+  baseUsage: number[];
+  /** Opposing players this defense takes away (indices into the other side's players). */
+  denied: Set<number>;
+  /** Opposing player this defense dares to shoot. */
+  sagOff: number;
+  /** Opposing player index to my defender index. */
+  matchups: Map<number, number>;
+  lastShot: number;
+  /** Depth-chart position by player index (lower is higher on the chart), and rotation size. */
+  depthRank: number[];
+  rotation: number;
+  /** Bump from halftime talk or a fired-up bench, fades over time. */
+  spark: number;
   // halftime adjustment inputs
   oppThreeA: number;
   oppThreeM: number;
@@ -49,9 +64,31 @@ export function simulateGame(world: World, homeId: string, awayId: string, opts:
 }
 
 export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions): GameResult {
+  const it = runGame(homeTeam, awayTeam, opts);
+  for (;;) {
+    const n = it.next();
+    if (n.done) return n.value;
+  }
+}
+
+/** A blank set of coaching inputs for the side you control. */
+export function newControl(side: 'home' | 'away'): GameControl {
+  return {
+    side, autoSubs: true, autoTimeouts: false, autoLate: true, pendingSubs: [], timeout: false, play: 'auto',
+    foulNow: false, holdForLast: false, argue: false, challenge: false, messages: [],
+  };
+}
+
+/**
+ * The game as a sequence of dead balls (5.01, 5.02). It yields a view after every possession, and
+ * at halftime, so a screen can draw the court and the coach can change things in between. With no
+ * control it runs straight through, exactly as the bulk sim.
+ */
+export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions, ctl?: GameControl): Generator<LiveView | null, GameResult, void> {
   const rng = new Rng(`game:${opts.seed}`);
   const neutral = !!opts.neutral;
-  const pbp = !!opts.playByPlay;
+  const liveMode = !!ctl || !!opts.live;
+  const pbp = !!opts.playByPlay || liveMode;
   const plays: PlayEvent[] = [];
   const injuries: InjuryReport[] = [];
 
@@ -61,6 +98,22 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
 
   const home = makeSide(homeTeam, rng);
   const away = makeSide(awayTeam, rng);
+  linkSides(home, away);
+  linkSides(away, home);
+  const mine = ctl ? (ctl.side === 'home' ? home : away) : null;
+  const sys = (s: Side) => ({ o: offenseById(s.t.offense), d: defenseById(s.defense) });
+  const strength = (s: Side, id: string, fit: number) => systemStrength(s.t.familiarity[id] ?? 0.9, fit);
+  const fits = new Map<string, number>();
+  const fitOf = (s: Side, k: 'o' | 'd', x: OffenseSystem | DefenseSystem) => {
+    const key = `${s.t.id}|${k}|${x.id}`;
+    let v = fits.get(key);
+    if (v === undefined) { v = x.fit(s.t.players); fits.set(key, v); }
+    return v;
+  };
+  const offStr = (s: Side) => { const o = sys(s).o; return strength(s, o.id, fitOf(s, 'o', o)); };
+  const defStr = (s: Side) => { const d = sys(s).d; return strength(s, d.id, fitOf(s, 'd', d)); };
+  let lastTurnover: { side: Side; oob: boolean; period: number; clock: number } | null = null;
+  let challengesLeft = 1;
 
   // Home court (4.11), travel and altitude (4.12).
   if (!neutral) {
@@ -113,13 +166,16 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     return s.on[s.on.length - 1];
   };
 
-  const defenderFor = (shooter: SimPlayer): number => {
-    // Man: matching position. Zones: whoever is in that area, so a bit random.
+  const defenderFor = (shooter: SimPlayer, shooterIdx: number): number => {
+    // Man: matching position, or the matchup the coach assigned (6.10). Zones: whoever is in that area.
+    const zone = isZone(def.defense);
+    const assigned = def.matchups.get(shooterIdx);
+    if (!zone && assigned !== undefined && def.on.includes(assigned)) return assigned;
     const target = POS_INDEX[shooter.position];
     let best = def.on[0];
     let bestD = 99;
     for (const i of def.on) {
-      const d = Math.abs(POS_INDEX[def.t.players[i].position] - target) + (ZONES.has(def.defense) ? rng.next() * 2 : rng.next() * 0.5);
+      const d = Math.abs(POS_INDEX[def.t.players[i].position] - target) + (zone ? rng.next() * 2 : rng.next() * 0.5);
       if (d < bestD) { bestD = d; best = i; }
     }
     return best;
@@ -151,7 +207,8 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     const before = clock;
     clock -= secs;
     for (const s of [home, away]) {
-      const pace = 1 + (s.defense === 'full-court press' ? 0.12 : 0) + ((s === off ? s.t.tempo : def.t.tempo) - 10) * 0.01;
+      const d = defenseById(s.defense);
+      const pace = (1 + (d.press ? 0.12 : 0) + ((s === off ? s.t.tempo : def.t.tempo) - 10) * 0.01) * (s === def ? d.drain : 1);
       for (let i = 0; i < s.t.players.length; i++) {
         if (s.on.includes(i)) {
           s.lines[i].seconds += secs;
@@ -188,6 +245,9 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     const p = s.t.players[i];
     let v = p.value * eff(s, i);
     if (s.starters.has(i)) v += 1;
+    // Depth chart (6.06): the coach's order and rotation size.
+    const rank = s.depthRank[i];
+    if (rank >= 0) v += (s.rotation - rank) * 0.35 - (rank >= s.rotation ? 8 : 0);
     const f = s.fouls[i];
     if (period === 1 && f >= 2 && clock > 240) v -= 6 + (f - 2) * 8;
     if (period >= 2 && f === 4 && clock > 300) v -= 8;
@@ -198,6 +258,8 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
   };
 
   const subs = (s: Side, forced = false) => {
+    // The coach in charge of this side makes his own subs unless he left them to the staff.
+    if (s === mine && ctl && !ctl.autoSubs && !forced) return;
     const changes: string[] = [];
     for (let k = 0; k < 5; k++) {
       const cur = s.on[k];
@@ -222,6 +284,7 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
   };
 
   const timeoutCheck = (s: Side) => {
+    if (s === mine && ctl && !ctl.autoTimeouts) return;
     const o = s === home ? away : home;
     const threshold = 10 - (s.t.coach.inGame - 10) * 0.3;
     const reserve = period >= 2 ? 1 : 2;
@@ -235,9 +298,10 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
   };
 
   const halftimeAdjust = (s: Side) => {
+    if (s === mine) return;
     const sharp = (s.t.coach.inGame + s.t.coach.adaptability) / 2;
     if (!rng.chance(clamp((sharp - 6) / 12, 0.05, 0.9))) return;
-    const zone = ZONES.has(s.defense);
+    const zone = isZone(s.defense);
     if (zone && s.oppThreeA >= 8 && s.oppThreeM / s.oppThreeA > 0.42) {
       s.defense = 'man pressure';
       log(s.t.id, 'timeout', `${s.t.short} comes out of the locker room in man-to-man after getting torched from three.`);
@@ -298,7 +362,7 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     const offR = teamAvg(off, (p) => p.orb);
     const defR = teamAvg(def, (p) => p.drb);
     let pOrb = shotType === 'ft' ? 0.13 : 0.285 + (offR - defR) * 0.002 + (shotType === 'three' ? 0.02 : 0) + (blocked ? 0.04 : 0);
-    if (ZONES.has(def.defense)) pOrb += 0.02;
+    if (shotType !== 'ft') pOrb += sys(def).d.orb * defStr(def).scale;
     if (rng.chance(clamp(pOrb, 0.08, 0.55))) {
       const r = pickWeighted(off, (p, i) => (p.orb * eff(off, i)) ** 2);
       off.lines[r].oreb++;
@@ -320,8 +384,10 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     const offCoach = off.t.coach;
     const defCoach = def.t.coach;
 
-    // End of game (4.17): trailing defense fouls on purpose.
-    if (period >= 2 && margin > 0 && margin <= 6 && timeLeft <= 30 + (defCoach.inGame - 10) * 2 + (margin > 3 ? 25 : 0)) {
+    // End of game (4.17, 5.08): trailing defense fouls on purpose. The coach can order it, or leave it to the staff.
+    const aiFoul = period >= 2 && margin > 0 && margin <= 6 && timeLeft <= 30 + (defCoach.inGame - 10) * 2 + (margin > 3 ? 25 : 0);
+    const userFoul = def === mine && ctl && ctl.foulNow && margin > 0;
+    if (userFoul || (aiFoul && !(def === mine && ctl && !ctl.autoLate))) {
       elapse(rng.range(1, 4));
       const target = defCoach.inGame >= 13
         ? off.on.reduce((b, i) => (off.t.players[i].ft < off.t.players[b].ft ? i : b), off.on[0])
@@ -335,14 +401,16 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     }
 
     // How long this trip takes.
+    const { o: oSys } = sys(off);
+    const { d: dSys } = sys(def);
+    const oStr = offStr(off);
+    const dStr = defStr(def);
     let base = secondChance ? 9 : 16.8 - (off.t.tempo - 10) * 0.28 - (def.t.tempo - 10) * 0.08;
-    if (!secondChance) {
-      if (def.defense === 'full-court press') base -= 1.6;
-      if (ZONES.has(def.defense)) base += 0.8;
-      if (off.t.offense === 'princeton') base += 2;
-      if (off.t.offense === 'pace-and-space') base -= 1;
-    }
-    let secs = fastBreak ? rng.range(4, 8) : clamp(rng.normal(base, 5), 3, Math.min(maxSecs, 30));
+    if (!secondChance) base += dSys.secs * dStr.scale + oSys.secs * oStr.scale;
+    const call = off === mine && ctl ? ctl.play : 'auto';
+    if (!secondChance && call === 'clock') base = Math.max(base, 25);
+    if (!secondChance && call === 'quick') base = Math.min(base, 8);
+    let secs = fastBreak ? rng.range(4, 8) : clamp(rng.normal(base, call === 'clock' ? 2.5 : 5), 3, Math.min(maxSecs, 30));
     let forceThree = false;
     let lateClock = secs > 26;
     if (late) {
@@ -351,11 +419,13 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
       else if (margin === -3 && timeLeft <= 25) { forceThree = true; secs = Math.min(secs, Math.max(timeLeft - 4, 1)); }
       else if (margin < -3) { secs = rng.range(4, 8); if (margin <= -4) forceThree = rng.chance(0.6); }
     }
+    // Hold for the last shot (5.08).
+    if (off === mine && ctl && ctl.holdForLast && timeLeft <= 35 && timeLeft > 3) { secs = Math.max(1, timeLeft - rng.range(2, 4)); lateClock = true; }
     if (secs >= timeLeft) secs = Math.max(0.5, timeLeft - 0.3);
     fastBreak = false;
 
     // Foul away from the ball (reach-ins, holds, illegal screens get folded into turnovers).
-    if (!late && rng.chance(0.1 * def.foulMult * tight)) {
+    if (!late && rng.chance(0.1 * def.foulMult * dSys.foul * tight)) {
       elapse(secs * 0.45);
       const fouled = pickWeighted(off, (p) => p.handle);
       const fouler = pickWeighted(def, (p) => 60 - p.discipline * 0.5);
@@ -375,17 +445,15 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     const handler = off.t.players[handlerIdx];
     const pressure = teamAvg(def, (p) => (p.steal + p.perD) / 2);
     let pTo = 0.152 + (pressure - (handler.handle * eff(off, handlerIdx) * 0.6 + teamAvg(off, (p) => p.handle) * 0.4)) * 0.0014;
-    if (def.defense === 'full-court press') pTo += 0.025;
-    if (def.defense === 'man pressure' || def.defense === '1-3-1 zone') pTo += 0.012;
-    if (def.defense === 'pack-line') pTo -= 0.01;
-    if (off.t.offense === 'princeton') pTo -= 0.008;
-    if (off.t.offense === 'dribble-drive') pTo += 0.006;
+    pTo += dSys.to * dStr.scale + oSys.to * oStr.scale + oStr.sloppy - dStr.sloppy * 0.4;
+    if (call === 'quick') pTo += 0.01;
     pTo -= off.t.chemistry * 0.01;
     if (lateClock) pTo += 0.02;
     if (rng.chance(clamp(pTo, 0.08, 0.32))) {
       const lost = rng.chance(0.55) ? handlerIdx : pickWeighted(off, (p) => p.usage);
       off.lines[lost].tov++;
-      const stealOdds = 0.52 + (pressure - 45) * 0.004 + (def.defense === 'full-court press' ? 0.06 : 0);
+      const stealOdds = 0.52 + (pressure - 45) * 0.004 + dSys.steal * dStr.scale;
+      lastTurnover = { side: off, oob: false, period, clock };
       if (rng.chance(clamp(stealOdds, 0.3, 0.75))) {
         const st = pickWeighted(def, (p) => p.steal ** 2);
         def.lines[st].stl++;
@@ -399,7 +467,9 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
         subs(off);
         subs(def);
       } else {
-        log(off.t.id, 'turnover', `Turnover by ${name(off, lost)}${rng.chance(0.5) ? ', stepped out of bounds' : ', traveling'}.`);
+        const oob = rng.chance(0.5);
+        lastTurnover.oob = oob;
+        log(off.t.id, 'turnover', `Turnover by ${name(off, lost)}${oob ? ', stepped out of bounds' : ', traveling'}.`);
         subs(off);
         subs(def);
       }
@@ -407,11 +477,12 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
       return;
     }
 
-    // Who shoots and what shot.
-    const sIdx = pickWeighted(off, (p, i) => (p.usage * (0.7 + 0.3 * eff(off, i))) ** 3.2);
+    // Who shoots and what shot (5.05, 6.07): scoring options, the focus player, and players the defense takes away.
+    let sIdx = pickWeighted(off, (p, i) => (p.usage * off.usageMult[i] * (def.denied.has(i) ? 0.55 : 1) * (def.sagOff === i ? 1.35 : 1) * (0.7 + 0.3 * eff(off, i))) ** 3.2);
+    if (late && margin <= 0 && margin >= -3 && timeLeft <= 30 && off.lastShot >= 0 && off.on.includes(off.lastShot) && rng.chance(0.7)) sIdx = off.lastShot;
     const sh = off.t.players[sIdx];
-    const type = forceThree ? 'three' : pickShot(sh, off, def, rng, secondChance);
-    const dIdx = defenderFor(sh);
+    const type = forceThree ? 'three' : pickShot(sh, off, def, rng, secondChance, call, def.sagOff === sIdx);
+    const dIdx = defenderFor(sh, sIdx);
     const dp = def.t.players[dIdx];
     const dEff = eff(def, dIdx);
     const clutchy = period >= 2 && clock < 120 && Math.abs(margin) <= 5;
@@ -423,10 +494,11 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     else p = 0.33 + 0.0015 * (sh.threeO * eff(off, sIdx) - (dp.perD * dEff * 0.7 + teamAvg(def, (x) => x.perD) * 0.3));
     p += sh.form + off.shotAdj + momentum(off) + fatigueAdj(off, sIdx);
     p += (offCoach.offense - 10) * 0.0015 - (defCoach.defense - 10) * 0.0015;
-    p += off.t.chemistry * 0.006;
-    if (def.defense === 'pack-line') p += type === 'rim' || type === 'post' ? -0.025 : type === 'three' ? 0.008 : 0;
-    if (ZONES.has(def.defense)) p += type === 'rim' || type === 'post' ? -0.015 : type === 'three' ? 0.006 : 0;
-    if (off.t.offense === 'motion' || off.t.offense === 'read-and-react') p += 0.004;
+    p += off.t.chemistry * 0.006 + off.spark;
+    p += (type === 'rim' ? dSys.rimPct : type === 'post' ? dSys.postPct : type === 'mid' ? dSys.midPct : dSys.threePct) * dStr.scale - dStr.bonus;
+    p += oSys.pct * oStr.scale + oStr.bonus;
+    if (def.denied.has(sIdx)) p -= 0.03; else if (def.denied.size) p += 0.005;
+    if (def.sagOff === sIdx && (type === 'three' || type === 'mid')) p += 0.03; else if (def.sagOff >= 0) p -= 0.004;
     if (fastBreakShot(secs)) p += type === 'rim' ? 0.08 : 0.02;
     if (secondChance && type === 'rim' && secs < 4) p += 0.05;
     if (lateClock) p -= 0.04;
@@ -435,7 +507,7 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
     p = clamp(p, 0.12, 0.88);
 
     const foulBase = type === 'rim' ? 0.215 : type === 'post' ? 0.235 : type === 'mid' ? 0.06 : 0.02;
-    const fouled = rng.chance(foulBase * def.foulMult * tight * (1 + (55 - dp.discipline) * 0.004));
+    const fouled = rng.chance(foulBase * def.foulMult * dSys.foul * tight * (1 + (55 - dp.discipline) * 0.004));
     // Blocks happen on the attempt, before the make roll.
     let blocked = false;
     if (!fouled && type !== 'three') {
@@ -456,7 +528,7 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
       line.pts += pts;
       addPoints(off, pts);
       let assist = '';
-      const astOdds = ({ rim: 0.47, post: 0.3, mid: 0.42, three: 0.82 } as const)[type] * (1 + off.t.chemistry * 0.1) * (off.t.offense === 'motion' ? 1.07 : 1);
+      const astOdds = ({ rim: 0.47, post: 0.3, mid: 0.42, three: 0.82 } as const)[type] * (1 + off.t.chemistry * 0.1) * oSys.ast;
       if (!secondChance && rng.chance(astOdds)) {
         const a = pickWeighted(off, (x) => x.pass ** 3, sIdx);
         if (a !== sIdx) { off.lines[a].ast++; assist = ` (${off.t.players[a].short} assists)`; }
@@ -515,12 +587,102 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
   const startPeriod = () => {
     if (pbp && period > 1) log(null, 'tip', period === 2 ? 'Second half underway.' : `Overtime ${period - 2} underway.`);
   };
+  // ---------- the coach's inputs between possessions (5.03-5.10) ----------
+  const say = (m: string) => { if (ctl) { ctl.messages.push(m); if (ctl.messages.length > 30) ctl.messages.shift(); } };
+  const applyControl = () => {
+    if (!ctl || !mine) return;
+    const opp = mine === home ? away : home;
+    if (ctl.defense && ctl.defense !== mine.defense) { mine.defense = ctl.defense; log(mine.t.id, 'timeout', `${mine.t.short} switches to ${defenseById(mine.defense).name.toLowerCase()}.`); }
+    if (ctl.offense && ctl.offense !== mine.t.offense) mine.t.offense = ctl.offense;
+    if (ctl.tempo !== undefined) mine.t.tempo = ctl.tempo;
+    // Focus and deny calls.
+    for (let i = 0; i < mine.usageMult.length; i++) mine.usageMult[i] = mine.baseUsage[i] * (ctl.focus === mine.t.players[i].id ? 1.6 : 1);
+    if (ctl.deny !== undefined) {
+      mine.denied = new Set(ctl.deny ? [opp.t.players.findIndex((p) => p.id === ctl.deny)].filter((i) => i >= 0) : []);
+      if (defenseById(mine.defense).chaser) chaseScorers(mine, opp);
+    }
+    if (ctl.timeout) {
+      ctl.timeout = false;
+      if (mine.timeouts > 0) {
+        mine.timeouts--;
+        opp.run = 0;
+        for (const i of mine.on) mine.energy[i] = Math.min(100, mine.energy[i] + 4);
+        log(mine.t.id, 'timeout', `${mine.t.short} calls timeout.`);
+        say('Timeout called. The players get a breather.');
+      } else say('No timeouts left.');
+    }
+    if (ctl.pendingSubs.length) {
+      const changes: string[] = [];
+      for (const { out, in: inn } of ctl.pendingSubs) {
+        const oi = mine.t.players.findIndex((p) => p.id === out);
+        const ii = mine.t.players.findIndex((p) => p.id === inn);
+        const slot = mine.on.indexOf(oi);
+        if (slot < 0 || ii < 0 || mine.on.includes(ii) || mine.out[ii] || mine.fouls[ii] >= 5) continue;
+        mine.on[slot] = ii;
+        changes.push(`${mine.t.players[ii].short} in for ${mine.t.players[oi].short}`);
+      }
+      ctl.pendingSubs = [];
+      if (changes.length) log(mine.t.id, 'sub', `${mine.t.short} substitution: ${changes.join(', ')}.`);
+    }
+    if (ctl.argue) {
+      ctl.argue = false;
+      // Working the officials (5.10): sometimes it fires the team up, sometimes it costs a technical.
+      const temper = mine.t.coach.motivation;
+      const r = rng.next();
+      if (r < 0.18) {
+        log(mine.t.id, 'foul', `Technical foul on the ${mine.t.short} bench.`);
+        say('The official gave you a technical.');
+        const shooter = opp.on.reduce((b, i) => (opp.t.players[i].ft > opp.t.players[b].ft ? i : b), opp.on[0]);
+        const savedOff = off;
+        off = opp; def = mine;
+        freeThrows(shooter, 2, false);
+        off = savedOff; def = off === home ? away : home;
+        mine.foulMult *= 1.01;
+      } else if (r < 0.55 + temper * 0.01) {
+        mine.spark = Math.min(0.02, mine.spark + 0.012);
+        mine.foulMult *= 0.985;
+        say('The bench is fired up, and the crew heard you.');
+        log(mine.t.id, 'timeout', `The ${mine.t.short} coach is up and barking at the officials.`);
+      } else say('The officials ignore you.');
+    }
+    if (ctl.challenge) {
+      ctl.challenge = false;
+      // Coach's challenge (5.09): out-of-bounds calls in the last two minutes of the second half or overtime.
+      const ok = lastTurnover && lastTurnover.side === mine && lastTurnover.oob && lastTurnover.period >= 2 && lastTurnover.clock <= 120 && challengesLeft > 0 && mine.timeouts > 0;
+      if (!ok) say('Nothing to challenge right now. Only out-of-bounds calls against you in the last two minutes can be reviewed.');
+      else {
+        challengesLeft--;
+        if (rng.chance(0.38)) {
+          log(mine.t.id, 'timeout', `After review, the call is overturned. ${mine.t.short} ball.`);
+          say('Overturned. Your ball.');
+          if (off !== mine) { off = mine; def = mine === home ? away : home; }
+        } else {
+          mine.timeouts--;
+          log(mine.t.id, 'timeout', `After review, the call stands. ${mine.t.short} loses a timeout.`);
+          say('The call stands, and it cost you a timeout.');
+        }
+        lastTurnover = null;
+      }
+    }
+    if (ctl.foulNow && scoreOf(mine) > scoreOf(opp)) { ctl.foulNow = false; say('You have the lead, so the staff called off the fouling.'); }
+  };
+  const sideView = (s: Side): LiveSide => ({
+    id: s.t.id, short: s.t.short, score: s.box.score, timeouts: s.timeouts, teamFouls: s.teamFouls, defense: s.defense, offense: s.t.offense, tempo: s.t.tempo,
+    on: [...s.on], run: s.run, coach: s.t.coach.name,
+    players: s.t.players.map((p, i) => ({ id: p.id, name: p.name, short: p.short, jersey: p.jersey, position: p.position, energy: s.energy[i], fouls: s.fouls[i], out: s.out[i] || s.fouls[i] >= 5, line: s.lines[i], form: p.form })),
+    oppThreeA: s.oppThreeA, oppThreeM: s.oppThreeM, oppRimA: s.oppRimA, oppRimM: s.oppRimM,
+  });
+  const view = (stage: LiveView['stage']): LiveView => ({
+    stage, period, clock: Math.max(0, clock), possession: off === home ? 'home' : 'away', home: sideView(home), away: sideView(away), plays, neutral, crewChief: `${chief.first} ${chief.last}`,
+  });
+
   for (;;) {
     startPeriod();
     while (clock > 0.3) {
       fastBreakFlag = fastBreak;
       off.box.possessions++;
       const before = off;
+      for (const s of [home, away]) s.spark *= 0.97;
       playSegment(30, false);
       if (mediaPending) {
         mediaPending = false;
@@ -531,10 +693,26 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
       } else if (before !== off) {
         timeoutCheck(off);
       }
+      if (liveMode) {
+        yield view('live');
+        applyControl();
+      }
     }
     log(null, 'period-end', period === 1 ? `Halftime: ${home.t.short} ${home.box.score}, ${away.t.short} ${away.box.score}.` : `End of ${period === 2 ? 'regulation' : `overtime ${period - 2}`}.`);
     if (period >= 2 && home.box.score !== away.box.score) break;
     if (period === 1) {
+      if (liveMode) yield view('halftime');
+      if (ctl && mine) {
+        // Halftime talk (5.13): a motivator gets more out of it; the wrong tone can backfire.
+        const talk = ctl.halftimeTalk ?? 'calm';
+        const trailing = scoreOf(mine) < scoreOf(mine === home ? away : home);
+        const skill = (mine.t.coach.motivation - 10) * 0.0015;
+        const fitTone = talk === 'fire' ? (trailing ? 0.01 : 0.002) : talk === 'challenge' ? (trailing ? 0.008 : -0.002) : talk === 'praise' ? (trailing ? -0.004 : 0.006) : 0.003;
+        mine.spark = clamp(fitTone + skill + rng.normal(0, 0.004), -0.01, 0.025);
+        say(mine.spark > 0.008 ? 'The locker room comes out with a jolt.' : mine.spark < 0 ? 'That talk fell flat.' : 'The team settles in for the second half.');
+        ctl.halftimeTalk = undefined;
+        applyControl();
+      }
       halftimeAdjust(home);
       halftimeAdjust(away);
       for (const s of [home, away]) {
@@ -565,6 +743,7 @@ export function simulatePrepared(homeTeam: SimTeam, awayTeam: SimTeam, opts: Sim
   log(null, 'game-end', `Final${overtimes ? `/${overtimes > 1 ? overtimes : ''}OT` : ''}: ${winner.t.short} wins ${winner.box.score}-${(winner === home ? away : home).box.score}.`);
   home.box.timeoutsLeft = home.timeouts;
   away.box.timeoutsLeft = away.timeouts;
+  if (liveMode) yield view('final');
   return {
     homeId: home.t.id,
     awayId: away.t.id,
@@ -591,7 +770,14 @@ function makeSide(t: SimTeam, rng: Rng): Side {
     const sd = 0.012 + (100 - clamp(p.iq, 1, 99)) * 0.0002 + (p.traits.has('streaky') ? 0.02 : 0);
     p.form = rng.normal(0, sd);
   }
-  const starters = chooseStarters(t.players);
+  const depthIdx = (t.depth ?? []).map((id) => t.players.findIndex((p) => p.id === id)).filter((i) => i >= 0);
+  const starters = depthIdx.length >= 5 ? depthIdx.slice(0, 5) : chooseStarters(t.players);
+  const depthRank = t.players.map((_, i) => depthIdx.indexOf(i));
+  const optionMult = [1.25, 1.12, 1.05];
+  const baseUsage = t.players.map((p) => {
+    const k = (t.options ?? []).indexOf(p.id);
+    return (k >= 0 ? optionMult[k] : 1) * (t.focus === p.id ? 1.6 : 1);
+  });
   const lines: PlayerLine[] = t.players.map((p, i) => ({
     playerId: p.id, name: p.name, jersey: p.jersey, position: p.position, starter: starters.includes(i),
     seconds: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pf: 0, plusMinus: 0,
@@ -610,6 +796,15 @@ function makeSide(t: SimTeam, rng: Rng): Side {
     timeouts: 4,
     run: 0,
     defense: t.defense,
+    usageMult: [...baseUsage],
+    baseUsage,
+    denied: new Set(),
+    sagOff: -1,
+    matchups: new Map(),
+    lastShot: t.lastShot ? t.players.findIndex((p) => p.id === t.lastShot) : -1,
+    depthRank,
+    rotation: depthIdx.length >= 5 ? (t.rotation ?? 9) : 99,
+    spark: 0,
     shotAdj: 0,
     foulMult: 1,
     drainMult: 1,
@@ -639,7 +834,7 @@ export function chooseStarters(players: SimPlayer[]): number[] {
 }
 
 /** Shot selection (4.05, 4.06): the player's strengths, scheme, and what the defense allows. */
-function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: boolean): ShotType {
+function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: boolean, call: string, open: boolean): ShotType {
   if (secondChance && rng.chance(0.45)) return p.big ? 'rim' : rng.chance(0.6) ? 'rim' : 'three';
   const avg = (p.rimO + p.threeO + p.midO) / 3;
   let wRim = 0.36 * (p.rimO / avg) ** 3;
@@ -649,16 +844,16 @@ function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: bo
   if (p.traits.has('slasher')) wRim *= 1.3;
   if (p.traits.has('post-scorer')) wPost *= 1.6;
   if (p.traits.has('stretch-big')) wThree *= 1.5;
-  const o = off.t.offense;
-  if (o === 'pace-and-space') { wThree *= 1.25; wMid *= 0.7; }
-  if (o === 'post-centric') { wPost *= 1.8; wThree *= 0.85; }
-  if (o === 'flex' || o === 'swing') wMid *= 1.2;
-  if (o === 'dribble-drive') wRim *= 1.25;
-  if (o === 'princeton') { wRim *= 1.1; wThree *= 1.1; wMid *= 0.8; }
-  const d = def.defense;
-  if (ZONES.has(d)) { wThree *= 1.2; wRim *= 0.85; wPost *= 0.85; }
-  if (d === 'pack-line') { wThree *= 1.1; wRim *= 0.9; }
-  if (d === 'no-middle') wMid *= 0.85;
+  const o = offenseById(off.t.offense);
+  wRim *= o.wRim; wPost *= o.wPost; wMid *= o.wMid; wThree *= o.wThree;
+  const d = defenseById(def.defense);
+  wRim *= d.wRim; wPost *= d.wPost; wMid *= d.wMid; wThree *= d.wThree;
+  // Play calls (5.05).
+  if (call === 'rim') wRim *= 2;
+  if (call === 'post') wPost *= p.big ? 3 : 1.5;
+  if (call === 'three') wThree *= 2.2;
+  if (call === 'pnr') { wRim *= 1.35; wMid *= 1.4; }
+  if (open) { wThree *= 1.6; wMid *= 1.3; }
   const total = wRim + wPost + wMid + wThree;
   let r = rng.next() * total;
   if ((r -= wRim) < 0) return 'rim';
@@ -679,4 +874,25 @@ function shotText(type: ShotType, made: boolean, rng: Rng): string {
   if (type === 'post') return pick(['misses a hook shot', 'misses in the post']);
   if (type === 'mid') return pick(['misses a jumper', 'misses a pull-up']);
   return pick(['misses a three', 'misses from deep', 'misses a corner three']);
+}
+
+/** Gameplan pieces that point at the other team: deny, sag off, matchups (6.09, 6.10). */
+function linkSides(s: Side, opp: Side) {
+  const idx = (id?: string) => (id ? opp.t.players.findIndex((p) => p.id === id) : -1);
+  const d = idx(s.t.deny);
+  if (d >= 0) s.denied.add(d);
+  s.sagOff = idx(s.t.leaveOpen);
+  for (const [oppId, mineId] of Object.entries(s.t.matchups ?? {})) {
+    const o = idx(oppId);
+    const m = s.t.players.findIndex((p) => p.id === mineId);
+    if (o >= 0 && m >= 0) s.matchups.set(o, m);
+  }
+  if (defenseById(s.defense).chaser) chaseScorers(s, opp);
+}
+
+/** Box-and-one and triangle-and-two chase the opponent's top one or two scorers. */
+function chaseScorers(s: Side, opp: Side) {
+  const n = s.defense === 'triangle-and-two' ? 2 : 1;
+  const order = opp.t.players.map((_, i) => i).sort((a, b) => opp.t.players[b].usage - opp.t.players[a].usage);
+  for (const i of order.slice(0, n)) s.denied.add(i);
 }

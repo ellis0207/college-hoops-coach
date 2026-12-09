@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Level, Poll, SchedGame, SeasonState, Tourney, World } from '../../core/types';
 import { addDays, dayKey, hourIndex, hourText, longDate, parseKey, seasonCalendar, shortDate } from '../../season/calendar';
 import { GAME_HOURS } from '../../season/schedule';
@@ -9,6 +9,7 @@ import { TeamBadge, TeamLink } from '../bits';
 import { SchoolPicker } from '../SchoolPicker';
 import { useGame } from '../store';
 import { GameView } from './Game';
+import { LiveButton } from './Live';
 
 /* Season screens (Phase 3): office hub, inbox, scoreboard, rankings, brackets, stats, box scores. */
 
@@ -53,10 +54,25 @@ const KIND_LABEL: Partial<Record<SchedGame['kind'], string>> = {
 /* ---------------- Clock bar ---------------- */
 
 export function ClockBar() {
-  const { world, skip, busy, lastStop } = useGame();
+  const { world, skip: rawSkip, busy: rawBusy, lastStop, live } = useGame();
   useGame((s) => s.tick);
   const w = world!;
   const st = w.seasonState;
+  const inGame = !!live && !live.result;
+  const busy = rawBusy ?? (inGame ? { label: 'A live game is on. Finish it or sim to the end to move the clock.', pct: 0 } : null);
+  const skip = rawSkip;
+  const blocked = !!busy;
+  // Keyboard (15.11): H next hour, D next day, W next week, G through your next game.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.altKey || e.ctrlKey || e.metaKey || blocked) return;
+      const k = e.key.toLowerCase();
+      if (k === 'h') rawSkip('hour'); else if (k === 'd') rawSkip('day'); else if (k === 'w') rawSkip('week'); else if (k === 'g' && st?.followTeamId) rawSkip('next-game');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [blocked, rawSkip, st]);
   if (!st) return null;
   const day = dayKey(w.date);
   const f = st.followTeamId;
@@ -205,6 +221,12 @@ function FollowCard() {
           <strong>{isLive(w, next) ? 'In progress:' : 'Next:'}</strong> {gameHeadline(w, st, next, f)}, {longDate(next.day)} at {hourText(next.hour)}{next.tv ? ` on ${next.tv}` : ''}.
         </p>
       )}
+      {next && (
+        <div className="row">
+          <LiveButton gameId={next.id} coach={next.homeId === f ? 'home' : 'away'} label="Coach this game live" />
+          <button className="ghost" onClick={() => go({ page: 'strategy', tab: 'gameplan' })}>Gameplan and scouting</button>
+        </div>
+      )}
       {recent.length > 0 && (
         <table className="table compact">
           <tbody>
@@ -267,20 +289,30 @@ function GameList({ games, st, w, showDay = true }: { games: SchedGame[]; st: Se
           const awayWon = r && r.as > r.hs;
           return (
             <tr key={g.id}>
-              <td className="muted small">{showDay ? `${shortDate(g.day)}, ` : ''}{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : isLive(w, g) ? <span className="live">In progress</span> : hourText(g.hour)}</td>
+              <td className="muted small">{showDay ? `${shortDate(g.day)}, ` : ''}{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : isLive(w, g) ? <span className="is-live">In progress</span> : hourText(g.hour)}</td>
               <td className={awayWon ? 'won' : ''}>{as ? <span className="seed">{as}</span> : null}<RankedLink id={g.awayId} st={st} /></td>
               <td className="num">{r ? r.as : ''}</td>
               <td className="muted">{g.neutral ? 'vs.' : 'at'}</td>
               <td className={r && !awayWon ? 'won' : ''}>{hs ? <span className="seed">{hs}</span> : null}<RankedLink id={g.homeId} st={st} /></td>
               <td className="num">{r ? r.hs : ''}</td>
-              <td className="muted small">{g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind] ?? ''}{g.tv ? `, ${g.tv}` : ''}</td>
-              <td>{r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : null}</td>
+              <td className="muted small">{[g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind], g.tv].filter(Boolean).join(', ')}</td>
+              <td>{r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : !r && g.day === dayKey(w.date) ? <WatchCell g={g} st={st} w={w} /> : null}</td>
             </tr>
           );
         })}
       </tbody>
     </table>
   );
+}
+
+/** Watch any game today (5.14), unless the team you follow is playing at the same time. Your own game you coach. */
+function WatchCell({ g, st, w }: { g: SchedGame; st: SeasonState; w: World }) {
+  const f = st.followTeamId;
+  if (f && (g.homeId === f || g.awayId === f)) return <LiveButton gameId={g.id} coach={g.homeId === f ? 'home' : 'away'} label="Coach" />;
+  const clash = f && st.games.some((x) => x.day === g.day && !x.result && (x.homeId === f || x.awayId === f) && Math.abs(x.hour - g.hour) < GAME_HOURS);
+  if (clash) return <span className="muted small">Your game is on</span>;
+  void w;
+  return <LiveButton gameId={g.id} coach={null} label="Watch" />;
 }
 
 /** One row of a team's schedule, from that team's side. */
@@ -296,7 +328,7 @@ export function TeamGameRow({ g, id }: { g: SchedGame; id: string }) {
       <td className="muted small">{shortDate(g.day)}</td>
       <td className="muted">{g.neutral ? 'vs.' : g.homeId === id ? '' : 'at'}</td>
       <td>{opp ? <RankedLink id={opp} st={st} /> : <span className="muted">To be decided</span>}{opp && w.teams[opp] && w.teams[opp].level !== w.teams[id].level ? <span className="muted small"> ({LEVEL_NAME[w.teams[opp].level]})</span> : null}</td>
-      <td>{r ? <span className={mine > theirs ? 'ok' : 'error'}>{mine > theirs ? 'W' : 'L'} {mine}-{theirs}{r.ot ? ` (${r.ot > 1 ? r.ot : ''}OT)` : ''}</span> : isLive(w, g) ? <span className="live">In progress{g.tv ? `, ${g.tv}` : ''}</span> : <span className="muted">{hourText(g.hour)}{g.tv ? `, ${g.tv}` : ''}</span>}</td>
+      <td>{r ? <span className={mine > theirs ? 'ok' : 'error'}>{mine > theirs ? 'W' : 'L'} {mine}-{theirs}{r.ot ? ` (${r.ot > 1 ? r.ot : ''}OT)` : ''}</span> : isLive(w, g) ? <span className="is-live">In progress{g.tv ? `, ${g.tv}` : ''}</span> : <span className="muted">{hourText(g.hour)}{g.tv ? `, ${g.tv}` : ''}</span>}</td>
       <td className="muted small">{g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind] ?? ''}{g.site && g.neutral ? `, ${g.site}` : ''}</td>
       <td>{r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : null}</td>
     </tr>
@@ -590,7 +622,7 @@ function BracketGame({ g, t }: { g: SchedGame; t: Tourney }) {
       {line(g.awayId, r?.as, !!r && r.as > r.hs)}
       {line(g.homeId, r?.hs, !!r && r.hs > r.as)}
       <div className="bg-foot muted small">
-        {r ? (st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : 'Final') : isLive(w, g) ? <span className="live">In progress</span> : `${shortDate(g.day)}, ${hourText(g.hour)}`}
+        {r ? (st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : 'Final') : isLive(w, g) ? <span className="is-live">In progress</span> : `${shortDate(g.day)}, ${hourText(g.hour)}`}
         {g.site && g.neutral ? `, ${g.site}` : ''}
       </div>
     </div>

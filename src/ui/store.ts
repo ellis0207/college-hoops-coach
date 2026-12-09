@@ -2,7 +2,26 @@ import { create } from 'zustand';
 import type { World } from '../core/types';
 import type { GameResult } from '../sim/types';
 import type { SkipKind } from '../season/season';
-import { runSkip } from '../worker/advance';
+import { runSkip, runUntil } from '../worker/advance';
+import type { GameControl, LiveView } from '../sim/types';
+import { newControl, runGame } from '../sim/engine';
+import { gameSeed, prepareGame, recordResult } from '../season/season';
+import { hourIndex, parseKey } from '../season/calendar';
+import { GAME_HOURS } from '../season/schedule';
+import { prepareTeam } from '../sim/prep';
+
+/** A game being shown live (5.01-5.15). */
+export interface LiveSession {
+  gen: Generator<LiveView | null, GameResult, void>;
+  ctl: GameControl | null;
+  view: LiveView | null;
+  result: GameResult | null;
+  gameId: number | null;
+  homeId: string;
+  awayId: string;
+  seed: string;
+  recorded: boolean;
+}
 
 export type Route =
   | { page: 'office' }
@@ -12,6 +31,8 @@ export type Route =
   | { page: 'tourneys'; id?: string }
   | { page: 'stats'; level?: string }
   | { page: 'box'; gameId: number }
+  | { page: 'live' }
+  | { page: 'strategy'; tab?: 'systems' | 'depth' | 'gameplan' | 'practice' }
   | { page: 'home' }
   | { page: 'conference'; id: string }
   | { page: 'team'; id: string }
@@ -42,6 +63,13 @@ interface GameState {
   busy: { label: string; pct: number } | null;
   lastStop: string | null;
   skip: (kind: SkipKind) => Promise<void>;
+  advanceTo: (until: number) => Promise<void>;
+  live: LiveSession | null;
+  /** Start a live game: a scheduled one (moves the clock to tip first) or an exhibition. */
+  startLive: (o: { gameId?: number; homeId?: string; awayId?: string; neutral?: boolean; coach: 'home' | 'away' | null }) => Promise<string | null>;
+  /** Run the live game forward. `until` stops at halftime or the end; otherwise one possession. */
+  stepLive: (until?: 'possession' | 'halftime' | 'final') => void;
+  closeLive: () => void;
 }
 
 export const useGame = create<GameState>((set, get) => ({
@@ -66,6 +94,92 @@ export const useGame = create<GameState>((set, get) => ({
       set((s) => ({ world, busy: null, lastStop: result.stopped, tick: s.tick + 1 }));
     } catch (e) {
       set({ busy: null, lastStop: `The clock stopped: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  },
+  advanceTo: async (until) => {
+    const w = get().world;
+    if (!w || get().busy) return;
+    set({ busy: { label: 'Moving the clock', pct: 0 } });
+    try {
+      const { world, result } = await runUntil(w, until, {}, (label, pct) => set({ busy: { label, pct } }));
+      set((s) => ({ world, busy: null, lastStop: result.stopped, tick: s.tick + 1 }));
+    } catch (e) {
+      set({ busy: null, lastStop: `The clock stopped: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  },
+  live: null,
+  startLive: async ({ gameId, homeId, awayId, neutral, coach }) => {
+    let w = get().world;
+    if (!w) return 'No world is open.';
+    let seed: string;
+    let home, away;
+    let gid: number | null = null;
+    if (gameId !== undefined) {
+      const st = w.seasonState!;
+      const g0 = st.games.find((x) => x.id === gameId);
+      if (!g0) return 'That game is not on the schedule.';
+      if (g0.result) return 'That game is already final.';
+      const tip = hourIndex({ ...parseKey(g0.day), hour: g0.hour });
+      if (hourIndex(w.date) >= tip + GAME_HOURS) return 'That game is already over.';
+      if (hourIndex(w.date) < tip) {
+        await get().advanceTo(tip);
+        w = get().world!;
+      }
+      const g = w.seasonState!.games.find((x) => x.id === gameId)!;
+      if (g.result) return 'That game is already final.';
+      seed = gameSeed(w, w.seasonState!, g);
+      ({ home, away } = prepareGame(w, g));
+      neutral = g.neutral;
+      gid = g.id;
+      homeId = g.homeId;
+      awayId = g.awayId;
+    } else {
+      if (!homeId || !awayId) return 'Pick two teams.';
+      seed = `exhibition:${homeId}:${awayId}:${Date.now()}`;
+      home = prepareTeam(w, homeId);
+      away = prepareTeam(w, awayId);
+    }
+    const ctl = coach ? newControl(coach) : null;
+    const gen = runGame(home, away, { seed, neutral, playByPlay: true, live: true }, ctl ?? undefined);
+    const first = gen.next();
+    set({ live: { gen, ctl, view: first.done ? null : first.value, result: first.done ? first.value : null, gameId: gid, homeId: homeId!, awayId: awayId!, seed, recorded: false }, route: { page: 'live' } });
+    return null;
+  },
+  stepLive: (until = 'possession') => {
+    const live = get().live;
+    if (!live || live.result) return;
+    let view = live.view;
+    let result: GameResult | null = null;
+    for (;;) {
+      const n = live.gen.next();
+      if (n.done) { result = n.value; break; }
+      view = n.value;
+      if (until === 'possession') break;
+      if (until === 'halftime' && view?.stage === 'halftime') break;
+      if (view?.stage === 'final') { const d = live.gen.next(); if (d.done) result = d.value; break; }
+    }
+    if (view?.stage === 'final' && !result) { const d = live.gen.next(); if (d.done) result = d.value; }
+    let recorded = live.recorded;
+    if (result && live.gameId !== null && !recorded) {
+      const w = get().world!;
+      const st = w.seasonState!;
+      const g = st.games.find((x) => x.id === live.gameId);
+      if (g && !g.result) recordResult(w, st, g, result);
+      recorded = true;
+    }
+    set((s) => ({ live: { ...live, view, result, recorded }, tick: s.tick + 1 }));
+  },
+  closeLive: () => {
+    const live = get().live;
+    set({ live: null });
+    // After a scheduled game, move the clock to when it would have ended.
+    if (live?.recorded && live.gameId !== null) {
+      const w = get().world!;
+      const g = w.seasonState!.games.find((x) => x.id === live.gameId);
+      if (g) {
+        const end = hourIndex({ ...parseKey(g.day), hour: g.hour }) + GAME_HOURS;
+        if (hourIndex(w.date) < end) void get().advanceTo(end);
+      }
     }
   },
   setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: { page: 'office' }, history: [] }),

@@ -5,11 +5,14 @@ import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
 import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, RecruitsPage, TeamPage } from './screens/World';
 import { SavesPage } from './screens/Saves';
+import { LivePage } from './screens/Live';
+import { StrategyPage } from './screens/Strategy';
 import { BoxPage, ClockBar, InboxPage, OfficePage, RankingsPage, ScoresPage, StatsPage, TourneysPage, unreadCount } from './screens/Season';
 
 const NAV: { label: string; route: Route }[] = [
   { label: 'Office', route: { page: 'office' } },
   { label: 'Inbox', route: { page: 'inbox' } },
+  { label: 'Strategy', route: { page: 'strategy' } },
   { label: 'Scoreboard', route: { page: 'scores' } },
   { label: 'Rankings', route: { page: 'rankings' } },
   { label: 'Tournaments', route: { page: 'tourneys' } },
@@ -24,7 +27,7 @@ const NAV: { label: string; route: Route }[] = [
 const AUTOSAVE_MS = 5 * 60 * 1000;
 
 export function Shell() {
-  const { world, route, go, back, history, saveName } = useGame();
+  const { world, route, go, back, history, saveName, live } = useGame();
   useGame((s) => s.tick);
   const unread = unreadCount(world!.seasonState);
 
@@ -49,6 +52,7 @@ export function Shell() {
         <div className="rail-brand">College Hoops Coach</div>
         <div className="rail-season">{world!.season}-{String((world!.season + 1) % 100).padStart(2, '0')}</div>
         <ul>
+          {live && !live.result && <li><button className={route.page === 'live' ? 'on live-nav' : 'live-nav'} onClick={() => go({ page: 'live' })}>Live game</button></li>}
           {NAV.map((n) => (
             <li key={n.label}>
               <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>
@@ -78,6 +82,8 @@ function Page({ route }: { route: Route }) {
     case 'tourneys': return <TourneysPage key={route.id ?? 'list'} id={route.id} />;
     case 'stats': return <StatsPage />;
     case 'box': return <BoxPage gameId={route.gameId} />;
+    case 'live': return <LivePage />;
+    case 'strategy': return <StrategyPage tab={route.tab} />;
     case 'home': return <Home />;
     case 'conference': return <ConferencePage id={route.id} />;
     case 'team': return <TeamPage id={route.id} />;
