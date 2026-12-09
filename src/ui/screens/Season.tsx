@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Level, Poll, SchedGame, SeasonState, Tourney, World } from '../../core/types';
-import { addDays, dayKey, hourText, longDate, seasonCalendar, shortDate } from '../../season/calendar';
+import { addDays, dayKey, hourIndex, hourText, longDate, parseKey, seasonCalendar, shortDate } from '../../season/calendar';
+import { GAME_HOURS } from '../../season/schedule';
 import { STAT_KEYS } from '../../season/season';
 import { confStandings, confWl, recordOf, teamGames, wl } from '../../season/standings';
 import { apRank, resume } from '../../season/ratings';
@@ -20,6 +21,14 @@ function useSeason(): { w: World; st: SeasonState } {
   useGame((s) => s.tick);
   return { w: world!, st: world!.seasonState! };
 }
+
+/** Tipped off but not final yet. */
+const isLive = (w: World, g: SchedGame) => {
+  if (g.result) return false;
+  const now = hourIndex(w.date);
+  const tip = hourIndex({ ...parseKey(g.day), hour: g.hour });
+  return now >= tip && now < tip + GAME_HOURS;
+};
 
 const name = (w: World, id: string) => w.schools[id]?.short ?? 'TBD';
 
@@ -193,7 +202,7 @@ function FollowCard() {
       </div>
       {next && (
         <p className="follow-next">
-          <strong>Next:</strong> {gameHeadline(w, st, next, f)}, {longDate(next.day)} at {hourText(next.hour)}{next.tv ? ` on ${next.tv}` : ''}.
+          <strong>{isLive(w, next) ? 'In progress:' : 'Next:'}</strong> {gameHeadline(w, st, next, f)}, {longDate(next.day)} at {hourText(next.hour)}{next.tv ? ` on ${next.tv}` : ''}.
         </p>
       )}
       {recent.length > 0 && (
@@ -246,7 +255,7 @@ function PastChampions() {
 
 /* ---------------- Game lists ---------------- */
 
-function GameList({ games, st, showDay = true }: { games: SchedGame[]; st: SeasonState; w: World; showDay?: boolean }) {
+function GameList({ games, st, w, showDay = true }: { games: SchedGame[]; st: SeasonState; w: World; showDay?: boolean }) {
   const { go } = useGame();
   return (
     <table className="table scores">
@@ -258,7 +267,7 @@ function GameList({ games, st, showDay = true }: { games: SchedGame[]; st: Seaso
           const awayWon = r && r.as > r.hs;
           return (
             <tr key={g.id}>
-              <td className="muted small">{showDay ? `${shortDate(g.day)}, ` : ''}{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : hourText(g.hour)}</td>
+              <td className="muted small">{showDay ? `${shortDate(g.day)}, ` : ''}{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : isLive(w, g) ? <span className="live">In progress</span> : hourText(g.hour)}</td>
               <td className={awayWon ? 'won' : ''}>{as ? <span className="seed">{as}</span> : null}<RankedLink id={g.awayId} st={st} /></td>
               <td className="num">{r ? r.as : ''}</td>
               <td className="muted">{g.neutral ? 'vs.' : 'at'}</td>
@@ -287,7 +296,7 @@ export function TeamGameRow({ g, id }: { g: SchedGame; id: string }) {
       <td className="muted small">{shortDate(g.day)}</td>
       <td className="muted">{g.neutral ? 'vs.' : g.homeId === id ? '' : 'at'}</td>
       <td>{opp ? <RankedLink id={opp} st={st} /> : <span className="muted">To be decided</span>}{opp && w.teams[opp] && w.teams[opp].level !== w.teams[id].level ? <span className="muted small"> ({LEVEL_NAME[w.teams[opp].level]})</span> : null}</td>
-      <td>{r ? <span className={mine > theirs ? 'ok' : 'error'}>{mine > theirs ? 'W' : 'L'} {mine}-{theirs}{r.ot ? ` (${r.ot > 1 ? r.ot : ''}OT)` : ''}</span> : <span className="muted">{hourText(g.hour)}{g.tv ? `, ${g.tv}` : ''}</span>}</td>
+      <td>{r ? <span className={mine > theirs ? 'ok' : 'error'}>{mine > theirs ? 'W' : 'L'} {mine}-{theirs}{r.ot ? ` (${r.ot > 1 ? r.ot : ''}OT)` : ''}</span> : isLive(w, g) ? <span className="live">In progress{g.tv ? `, ${g.tv}` : ''}</span> : <span className="muted">{hourText(g.hour)}{g.tv ? `, ${g.tv}` : ''}</span>}</td>
       <td className="muted small">{g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind] ?? ''}{g.site && g.neutral ? `, ${g.site}` : ''}</td>
       <td>{r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : null}</td>
     </tr>
@@ -565,7 +574,7 @@ function BracketPage({ t }: { t: Tourney }) {
 }
 
 function BracketGame({ g, t }: { g: SchedGame; t: Tourney }) {
-  const { st } = useSeason();
+  const { w, st } = useSeason();
   const { go } = useGame();
   const seed = (id: string) => (t.kind === 'mte' ? null : t.seeds.find((s) => s.teamId === id)?.seed ?? null);
   const r = g.result;
@@ -581,7 +590,7 @@ function BracketGame({ g, t }: { g: SchedGame; t: Tourney }) {
       {line(g.awayId, r?.as, !!r && r.as > r.hs)}
       {line(g.homeId, r?.hs, !!r && r.hs > r.as)}
       <div className="bg-foot muted small">
-        {r ? (st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : 'Final') : `${shortDate(g.day)}, ${hourText(g.hour)}`}
+        {r ? (st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : 'Final') : isLive(w, g) ? <span className="live">In progress</span> : `${shortDate(g.day)}, ${hourText(g.hour)}`}
         {g.site && g.neutral ? `, ${g.site}` : ''}
       </div>
     </div>

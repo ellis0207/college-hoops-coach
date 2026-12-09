@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { simulateGame } from '../sim/engine';
 import type { GameResult } from '../sim/types';
 import { addDays, calendarEvents, dayKey, fromHourIndex, hourIndex, longDate, parseKey, seasonCalendar, weekday, type CalendarEvent, type DayKey } from './calendar';
-import { buildSchedule } from './schedule';
+import { GAME_HOURS, buildSchedule } from './schedule';
 import { apRank, computeRatings, runPoll } from './ratings';
 import { advanceTourney, gameById, confTourneyDrawDay, createConfTourney, createLevelChampionship, createNcaaTournament, createNitCbi, levelChampDrawDay, selectField } from './tourneys';
 import { recordOf, wl } from './standings';
@@ -142,8 +142,9 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
       index = indexGames(state);
     }
 
-    // Games that tip this hour.
-    const slot = index.byDayHour.get(`${day}|${hour}`) ?? [];
+    // Games that tipped GAME_HOURS ago go final now; a 7 p.m. game's result is known around 9.
+    const tip = fromHourIndex(h - GAME_HOURS);
+    const slot = index.byDayHour.get(`${dayKey(tip)}|${tip.hour}`) ?? [];
     let followedPlayed = false;
     for (const g of slot) {
       if (g.result || !g.homeId || !g.awayId) continue;
@@ -156,7 +157,7 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
         else for (const l of state.tourneys[g.tourneyId]?.links[g.id] ?? []) {
           const t = gameById(state, l.to);
           // Never re-slot a game into an hour that has already gone by.
-          if (t && !t.result && t.day === day && t.hour <= hour) t.hour = Math.min(23, hour + 2);
+          if (t && !t.result && t.day === day && t.hour + GAME_HOURS <= hour) t.hour = Math.min(23, hour - GAME_HOURS + 1);
           reindexGame(index, t);
         }
       }
