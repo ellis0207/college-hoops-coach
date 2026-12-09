@@ -84,4 +84,83 @@ export interface SimOptions {
   neutral?: boolean;
   /** Record play-by-play text (costs time; off for bulk sims). */
   playByPlay?: boolean;
+  /** Yield a view after every possession so a screen can show the game live. */
+  live?: boolean;
+}
+
+/** Offensive play call for the next trips (5.05). */
+export type PlayCall = 'auto' | 'rim' | 'post' | 'three' | 'pnr' | 'clock' | 'quick';
+
+/**
+ * What the coach of one side can do during a live game (5.03-5.10). The screen writes here between
+ * possessions; the engine reads it at the next dead ball and writes short replies into `messages`.
+ */
+export interface GameControl {
+  side: 'home' | 'away';
+  autoSubs: boolean;
+  autoTimeouts: boolean;
+  /** Let the staff handle late-game fouling. */
+  autoLate: boolean;
+  pendingSubs: { out: string; in: string }[];
+  timeout: boolean;
+  play: PlayCall;
+  defense?: string;
+  offense?: string;
+  tempo?: number;
+  focus?: string;
+  /** Opposing player id to deny; '' clears it. */
+  deny?: string;
+  foulNow: boolean;
+  holdForLast: boolean;
+  argue: boolean;
+  challenge: boolean;
+  halftimeTalk?: 'calm' | 'fire' | 'challenge' | 'praise';
+  messages: string[];
+}
+
+export interface LivePlayer {
+  id: string;
+  name: string;
+  short: string;
+  jersey: number;
+  position: string;
+  /** Hidden; the screen turns it into words. */
+  energy: number;
+  fouls: number;
+  out: boolean;
+  line: PlayerLine;
+  /** Hidden game-day form; words only. */
+  form: number;
+}
+
+export interface LiveSide {
+  id: string;
+  short: string;
+  coach: string;
+  score: number;
+  timeouts: number;
+  teamFouls: number;
+  defense: string;
+  offense: string;
+  tempo: number;
+  on: number[];
+  run: number;
+  players: LivePlayer[];
+  /** What this side's defense has allowed (for staff reads). */
+  oppThreeA: number;
+  oppThreeM: number;
+  oppRimA: number;
+  oppRimM: number;
+}
+
+export interface LiveView {
+  stage: 'live' | 'halftime' | 'final';
+  period: number;
+  clock: number;
+  possession: 'home' | 'away';
+  home: LiveSide;
+  away: LiveSide;
+  plays: PlayEvent[];
+  neutral: boolean;
+  crewChief: string;
 }

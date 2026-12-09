@@ -1,4 +1,4 @@
-import type { Coach, Level, Player, PlayerTrait, World } from '../core/types';
+import type { Coach, Gameplan, Level, Player, PlayerTrait, World } from '../core/types';
 import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { distanceMiles } from '../gen/geo';
@@ -62,6 +62,18 @@ export interface SimTeam {
   altitudeFt: number;
   lat: number;
   lon: number;
+  /** Hidden 0..1 knowledge of each system (6.04); missing means well learned. */
+  familiarity: Record<string, number>;
+  /** Depth chart, rotation size and scoring options (6.06, 6.07). */
+  depth?: string[];
+  rotation?: number;
+  options?: string[];
+  lastShot?: string;
+  /** Tonight's gameplan pieces (6.09, 6.10). */
+  focus?: string;
+  deny?: string;
+  leaveOpen?: string;
+  matchups?: Record<string, string>;
 }
 
 const has = (p: Player, t: PlayerTrait) => p.traits.includes(t);
@@ -139,7 +151,8 @@ function coachOf(c: Coach | undefined) {
   };
 }
 
-export function prepareTeam(world: World, teamId: string): SimTeam {
+/** Ready a team for a game. With a stored strategy (6.01-6.10) its systems, depth chart and gameplan apply. */
+export function prepareTeam(world: World, teamId: string, plan?: Gameplan): SimTeam {
   const t = world.teams[teamId];
   const s = world.schools[t.schoolId];
   const hc = world.coaches[t.headCoachId];
@@ -150,15 +163,26 @@ export function prepareTeam(world: World, teamId: string): SimTeam {
   // Crowd: fan base, building size relative to the level, and current fan mood.
   const bigGym = t.level === 'D1' ? 12000 : 3000;
   const crowd = clamp(0.25 + s.fanBase * 0.1 + Math.min(1, s.arena.capacity / bigGym) * 0.15 + (t.fanMood - 50) / 400, 0.1, 1);
+  const st = t.strategy;
+  const avail = new Set(players.map((p) => p.id));
   return {
     id: teamId,
     short: s.short,
     level: t.level,
     players,
     coach: coachOf(hc),
-    offense: hc?.style.offense ?? 'motion',
-    defense: hc?.style.defense ?? 'pack-line',
-    tempo: hc?.style.tempo ?? 10,
+    offense: plan?.offense ?? st?.offense ?? hc?.style.offense ?? 'motion',
+    defense: plan?.defense ?? st?.defense ?? hc?.style.defense ?? 'pack-line',
+    tempo: plan?.tempo ?? st?.tempo ?? hc?.style.tempo ?? 10,
+    familiarity: st?.familiarity ?? {},
+    depth: st?.depth.filter((id) => avail.has(id)),
+    rotation: st?.rotation,
+    options: st?.options,
+    lastShot: st?.lastShot,
+    focus: plan?.focus,
+    deny: plan?.deny,
+    leaveOpen: plan?.leaveOpen,
+    matchups: plan?.matchups,
     chemistry: teamChemistry(world, teamId),
     crowd,
     altitudeFt: s.arena.altitudeFt,

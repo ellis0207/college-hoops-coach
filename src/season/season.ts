@@ -1,6 +1,8 @@
 import type { GameDate, InboxItem, Level, SchedGame, SeasonState, StatLine, World } from '../core/types';
 import { Rng } from '../core/rng';
-import { simulateGame } from '../sim/engine';
+import { simulatePrepared } from '../sim/engine';
+import { prepareTeam } from '../sim/prep';
+import { planFor, practiceDay } from '../coach/strategy';
 import type { GameResult } from '../sim/types';
 import { addDays, calendarEvents, dayKey, fromHourIndex, hourIndex, longDate, parseKey, seasonCalendar, weekday, type CalendarEvent, type DayKey } from './calendar';
 import { GAME_HOURS, buildSchedule } from './schedule';
@@ -15,7 +17,8 @@ import { rolloverSeason } from './rollover';
  * events a coach would want to see.
  */
 
-export const STAT_KEYS = ['gp', 'gs', 'sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf'] as const;
+import { STAT_KEYS } from './stats';
+export { STAT_KEYS };
 
 export function createSeasonState(world: World, prevRivalries: SeasonState['rivalries'] = [], followTeamId: string | null = null): SeasonState {
   const rng = new Rng(`season:${world.seed}:${world.season}`);
@@ -199,6 +202,21 @@ function dailyTasks(world: World, state: SeasonState, day: DayKey) {
   for (const lv of ['D2', 'D3', 'NAIA', 'JUCO'] as const) {
     if (levelChampDrawDay(lv, state.year) === day) createLevelChampionship(world, state, lv);
   }
+  // Practice for teams whose strategy you set (6.12-6.15), with a weekly report for the followed team.
+  const coached = Object.values(world.teams).filter((t) => t.strategy);
+  if (coached.length) {
+    const playing = new Set<string>();
+    for (const g of state.games) if (g.day === day) { playing.add(g.homeId); playing.add(g.awayId); }
+    for (const t of coached) {
+      const notes = practiceDay(world, state, t.id, day, playing.has(t.id));
+      const st = t.strategy!;
+      st.practiceNotes = [...(st.practiceNotes ?? []), ...notes].slice(-12);
+      if (t.id === state.followTeamId && weekday(day) === 0 && st.practiceNotes.length) {
+        notify(state, world.date, { kind: 'news', title: 'Practice report from the staff', body: st.practiceNotes.join(' '), teamId: t.id });
+        st.practiceNotes = [];
+      }
+    }
+  }
   const cal = seasonCalendar(state.year);
   state.phase = day < cal.opening ? 'preseason' : day <= cal.regularEnd ? 'regular' : day <= cal.title ? 'postseason' : 'offseason';
   // Keep box scores for the followed team, NCAA games and the last two days.
@@ -210,10 +228,27 @@ function dailyTasks(world: World, state: SeasonState, day: DayKey) {
   }
 }
 
+/** The seed for a scheduled game; a watched game with no coaching input replays the sim exactly. */
+export const gameSeed = (world: World, state: SeasonState, g: SchedGame) => `${world.seed}:${state.year}:${g.id}`;
+
+/** Both teams ready for a scheduled game, with any gameplans they made for it. */
+export function prepareGame(world: World, g: SchedGame) {
+  return { home: prepareTeam(world, g.homeId, planFor(world, g.homeId, g.id)), away: prepareTeam(world, g.awayId, planFor(world, g.awayId, g.id)) };
+}
+
 function playGame(world: World, state: SeasonState, g: SchedGame) {
   const follow = state.followTeamId;
   const isFollow = g.homeId === follow || g.awayId === follow;
-  const res = simulateGame(world, g.homeId, g.awayId, { seed: `${world.seed}:${state.year}:${g.id}`, neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa' });
+  const { home, away } = prepareGame(world, g);
+  const res = simulatePrepared(home, away, { seed: gameSeed(world, state, g), neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa' });
+  recordResult(world, state, g, res);
+}
+
+/** Write a finished game into the season: score, stats, records, injuries, tournaments, news. */
+export function recordResult(world: World, state: SeasonState, g: SchedGame, res: GameResult) {
+  if (g.result) return;
+  const follow = state.followTeamId;
+  const isFollow = g.homeId === follow || g.awayId === follow;
   g.result = { hs: res.home.score, as: res.away.score, ot: res.overtimes, poss: Math.round((res.home.possessions + res.away.possessions) / 2) };
   for (const box of [res.home, res.away]) {
     for (const l of box.players) {

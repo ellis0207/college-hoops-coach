@@ -296,6 +296,59 @@ export interface Team {
   boosterIds: string[];
   scholarshipLimit: number;
   rosterLimit: number;
+  /** Strategy you set (Part 6). AI teams leave this empty and play their coach's style. */
+  strategy?: TeamStrategy;
+}
+
+/** Per-game plan (6.09, 6.10). Anything left out falls back to the team strategy. */
+export interface Gameplan {
+  offense?: string;
+  defense?: string;
+  tempo?: number;
+  /** Opposing player your defense takes away. */
+  deny?: string;
+  /** Opposing player you sag off and dare to shoot. */
+  leaveOpen?: string;
+  /** Your player the offense runs through tonight. */
+  focus?: string;
+  /** Opposing player id to your defender's player id. */
+  matchups?: Record<string, string>;
+}
+
+export type PracticeBlockKind = 'skills' | 'install' | 'conditioning' | 'scrimmage' | 'film' | 'shooting' | 'rest';
+export interface PracticePlan {
+  template: string;
+  /** Minutes per block in a normal practice day. */
+  blocks: { kind: PracticeBlockKind; minutes: number }[];
+  /** 1 light, 2 normal, 3 hard. */
+  intensity: 1 | 2 | 3;
+  /** Let the staff pick plans and run practice. */
+  delegate: boolean;
+}
+
+export interface TeamStrategy {
+  offense: string;
+  defense: string;
+  /** 1 (crawl) to 20 (all-out pace). */
+  tempo: number;
+  /** Player ids in depth-chart order; the first five start. */
+  depth: string[];
+  /** How many players get regular minutes. */
+  rotation: number;
+  /** Up to three scoring options, in order. */
+  options: string[];
+  /** Who takes the last shot. */
+  lastShot?: string;
+  /** Hidden 0..1 knowledge of each system. */
+  familiarity: Record<string, number>;
+  practice: PracticePlan;
+  /** Gameplans by game id. */
+  plans: Record<number, Gameplan>;
+  /** Hours of film study by game id (6.11). */
+  film: Record<number, number>;
+  presets: { name: string; kind: 'gameplan' | 'practice'; gameplan?: Gameplan; practice?: PracticePlan }[];
+  /** Last practice report, in words. */
+  practiceNotes?: string[];
 }
 
 export interface GameDate {
