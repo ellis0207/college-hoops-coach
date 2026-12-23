@@ -68,7 +68,7 @@ export function ShotZones({ zones, title }: { zones: number[]; title: string }) 
           return (
             <g key={z} className={`sc-zone ${c}`} transform={`translate(${X(across)} ${Y(out)})`}>
               <title>{`${z}: ${m} of ${a}, ${pct1(m / a)}%, ${word[c]}. ${pct1(a / total)}% of the shots.`}</title>
-              <circle r={9 + Math.sqrt(a / total) * 40} />
+              <circle r={Math.max(17, 9 + Math.sqrt(a / total) * 40)} />
               <text y="-1">{Math.round((m / a) * 100)}%</text>
               <text y="13" className="sc-count">{m}-{a}</text>
             </g>

@@ -14,6 +14,7 @@ import { proYear } from '../roster/draft';
 import { judgePromises } from '../roster/locker';
 import { freshMoney } from '../roster/market';
 import { capAudit, ensurePlayerIdCounter, freeJersey, makeWalkOn } from '../roster/office';
+import { clearances } from '../roster/clearance';
 import { clearanceRisk, isLeaving, listText, nm, openClass, rerate } from '../roster/recruiting';
 import { eligibilityDone } from '../roster/rules';
 import { careerNewYear, careerRollover } from '../career/tick';
@@ -115,7 +116,7 @@ export function rolloverSeason(world: World): void {
       if (p.classYear === 'GR') p.redshirted = false;
       const signedHere = p.nextContract && (leaving ? p.nextContract.teamId === file!.to : p.nextContract.teamId === t.id);
       if (signedHere) p.contract = p.nextContract;
-      else if (!leaving && p.contract && p.contract.years > 1) p.contract = { ...p.contract, years: p.contract.years - 1 };
+      else if (!leaving && p.contract && p.contract.years > 1) { p.contract = { ...p.contract, years: p.contract.years - 1 }; delete p.contract.paid; }
       else delete p.contract;
       resetYear(p);
       if (leaving) {
@@ -191,13 +192,14 @@ export function rolloverSeason(world: World): void {
   openClass(world, dayKey(world.date));
   proYear(world, rng.fork('pros'), old.year);
   if (mine?.program) turnProgram(world, mine, fine, news, growthNotes);
+  clearances(world, [...movers, ...loose].map((x) => x.p).filter((p) => p.transferredFrom.length), incoming);
   careerNewYear(world, results);
   for (const n of news) notify(world.seasonState, world.date, n);
 }
 
 /** Clear everything that belongs to one season. */
 function resetYear(p: Player): void {
-  for (const k of ['nextContract', 'suspension', 'draft', 'draftAdvice', 'returning', 'redshirting'] as const) delete p[k];
+  for (const k of ['nextContract', 'suspension', 'draft', 'draftAdvice', 'returning', 'redshirting', 'visa', 'waiver'] as const) delete p[k];
 }
 
 function retire(p: Player): void {

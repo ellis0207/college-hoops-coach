@@ -147,9 +147,9 @@ export function teamChemistry(world: World, teamId: string): number {
   return clamp((returning - 0.45) * 1.2 + Math.min(leaders, 3) * 0.12 - egos * 0.1, -1, 1);
 }
 
-/** Healthy but not allowed to play: suspended, ineligible or redshirting (9.10, 9.11, 9.16). */
+/** Healthy but not allowed to play: suspended, ineligible, waiting on a visa or redshirting (7.19, 9.10, 9.11, 9.16). */
 export function sittingOut(p: Player, day: string): boolean {
-  return !!p.suspension || !!p.redshirting || (!!p.ineligibleUntil && p.ineligibleUntil > day);
+  return !!p.suspension || !!p.redshirting || !!p.visa || (!!p.ineligibleUntil && p.ineligibleUntil > day);
 }
 
 function coachOf(c: Coach | undefined) {
@@ -173,7 +173,7 @@ export function prepareTeam(world: World, teamId: string, plan?: Gameplan): SimT
   const healthy = t.playerIds.map((id) => world.players[id]).filter((p) => p && !(p.injury && p.injury.days > 0));
   let dressed = healthy.filter((p) => !sittingOut(p, day));
   // Never leave a team without enough bodies: redshirts burn first, then anyone who can stand.
-  if (dressed.length < 7) dressed = healthy.filter((p) => !p.suspension && !(p.ineligibleUntil && p.ineligibleUntil > day));
+  if (dressed.length < 7) dressed = healthy.filter((p) => !p.suspension && !p.visa && !(p.ineligibleUntil && p.ineligibleUntil > day));
   if (dressed.length < 6) dressed = healthy.length >= 6 ? healthy : t.playerIds.map((id) => world.players[id]).filter(Boolean);
   const players = dressed.map((p) => simPlayer(p, t.level));
   // Crowd: fan base, building size relative to the level, and current fan mood.

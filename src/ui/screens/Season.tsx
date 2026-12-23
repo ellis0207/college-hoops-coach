@@ -904,6 +904,7 @@ export function PlayerNumbers({ id }: { id: string }) {
   const zones = seasonZones(st, teamId, id);
   return (
     <>
+      <h3>Advanced</h3>
       <div className="scroll"><table className="table compact numeric"><thead><tr>{PLAYER_COLS.map(([k, l, tip]) => <th key={k} title={tip}>{l}</th>)}</tr></thead><tbody><tr>{PLAYER_COLS.map(([k]) => <td key={k}>{playerCell(k, r[k])}</td>)}</tr></tbody></table></div>
       {zones.some((x) => x > 0) && <ShotZones zones={zones} title="Shot chart this season" />}
     </>

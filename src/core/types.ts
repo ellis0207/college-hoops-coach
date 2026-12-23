@@ -187,6 +187,10 @@ export interface Player {
   /** Academically ineligible until this day. */
   ineligibleUntil?: string;
   gpa?: number;
+  /** Stuck overseas until this day, which nobody in the program knows (7.19). */
+  visa?: { until: string; pushed?: string };
+  /** A transfer whose credits came up short, and where his waiver stands (8.14). */
+  waiver?: { why: string; status: 'open' | 'filed' | 'denied'; ruling?: string };
   /** Sitting out this season to save a year (levels that still have redshirts). */
   redshirting?: 'planned' | 'medical';
   /** Set when he enrolled under a rule that shortens a career. */
@@ -209,7 +213,7 @@ export interface Suitor {
   /** Yearly pay on the table, in dollars. */
   pay?: number;
   /** Contract details you attached to the offer. AI schools leave this empty. */
-  terms?: { years: number; buyout: number; clawback: boolean; source: 'share' | 'collective' };
+  terms?: { years: number; buyout: number; clawback: boolean; exit?: number; bonuses?: ContractBonus[]; source: 'share' | 'collective' };
   visited?: boolean;
   /** Cut from the player's list. */
   out?: boolean;
@@ -236,6 +240,9 @@ export interface RecruitFile {
   flipped?: string[];
 }
 
+export type BonusKind = 'starts' | 'points' | 'league' | 'tourney' | 'grades';
+export interface ContractBonus { kind: BonusKind; amount: number }
+
 export interface Contract {
   teamId: string;
   /** Dollars per year. */
@@ -245,6 +252,12 @@ export interface Contract {
   /** Owed if he leaves early. */
   buyout: number;
   clawback?: boolean;
+  /** Held out of his last check if he enters the portal, even in the final year. The buyout is separate. */
+  exit?: number;
+  /** Paid after the season for what he or the team did. */
+  bonuses?: ContractBonus[];
+  /** Bonus money earned this season, once it is settled. */
+  paid?: number;
   source: 'share' | 'collective';
   /** Outside deals wait on the clearinghouse. */
   review?: { until: string };

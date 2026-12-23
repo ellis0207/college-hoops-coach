@@ -5,7 +5,7 @@ import { INTERNATIONAL, STATES, distanceMiles } from '../gen/geo';
 import { addDays, dayKey, seasonCalendar, type DayKey } from '../season/calendar';
 import { recordNow } from '../season/standings';
 import { notify } from '../season/inbox';
-import { agentMarkup, agentOf, aiPay, askingPrice, committedMoney, hash01, hashNormal, makeContract, marketValue, publicQuality, teamQuality, tidy, totalBudget } from './market';
+import { agentMarkup, agentOf, aiPay, askingPrice, committedMoney, hash01, hashNormal, makeContract, marketValue, offerWorth, publicQuality, teamQuality, tidy, totalBudget } from './market';
 import { eligibilityDone, ruleSetFor, signingOpen } from './rules';
 import { opt } from '../core/options';
 import { coachPull } from '../career/effects';
@@ -196,17 +196,19 @@ export function schoolStrengths(m: Market, id: string, p: Player, s?: Suitor): R
   const home = homeOf(p);
   const miles = home ? distanceMiles(sc.lat, sc.lon, home.lat, home.lon) : 3000;
   const ask = askingPrice(world, p, t);
-  const pay = s?.pay ?? 0;
+  const pay = offerWorth(p, t, s?.pay ?? 0, s?.terms);
+  // A bigger fan base means more companies calling (8.05).
+  const market = sc.fanBase - 3;
   return {
     playingTime: clamp(1 - ahead / 2.5, 0, 1),
     winning: clamp(v.pct * 0.75 + (t.level === 'D1' ? 0.2 : 0.1), 0, 1),
-    money: ask < 4000 ? 0.5 : clamp(0.1 + (0.62 * pay) / ask, 0, 1.25),
+    money: ask < 4000 ? 0.5 : clamp(0.1 + (0.62 * pay) / ask + market * 0.012, 0, 1.25),
     closeToHome: clamp(1.05 - miles / 1300, 0, 1),
     development: clamp(v.dev, 0, 1),
     academics: sc.academics / 5,
     prestige: clamp(0.55 + (v.q - (p.recruit?.expects ?? v.q)) / 16, 0, 1),
     coachRelationship: t.program ? clamp((t.program.rel[p.id] ?? 15) / 100, 0, 1) : clamp((s?.i ?? 40) / 100, 0, 1),
-    exposure: t.level === 'D1' ? TIER_EXPOSURE[world.conferences[t.conferenceId].tier] : 0.12,
+    exposure: (t.level === 'D1' ? TIER_EXPOSURE[world.conferences[t.conferenceId].tier] : 0.12) + market * 0.02,
   };
 }
 

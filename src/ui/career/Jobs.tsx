@@ -163,7 +163,7 @@ function Coaches({ w }: { w: World }) {
   const [level, setLevel] = useState<Level>(userTeam(w)?.level ?? 'D1');
   const list = coachRankings(w, level);
   const mine = list.findIndex((c) => c.id === w.userCoachId);
-  const row = (i: number) => { const c = list[i]; return <tr key={c.id} className={c.id === w.userCoachId ? 'current' : ''}><td>{i + 1}</td><td className="face-cell"><Face face={c.face} size={34} /></td><td><button className="link" onClick={() => go({ page: 'coach', id: c.id })}>{name(c)}</button></td><td><TeamLink id={c.teamId!} /></td><td>{ageOf(w, c)}</td><td>{c.careerWins}-{c.careerLosses}</td><td>{c.honors?.titles || ''}</td><td>{c.honors?.finalFours || ''}</td><td>{dollars(c.salary)}</td></tr>; };
+  const row = (i: number) => { const c = list[i]; return <tr key={c.id} className={c.id === w.userCoachId ? 'current' : ''}><td>{i + 1}</td><td className="face-cell"><Face of={c} face={c.face} size={34} /></td><td><button className="link" onClick={() => go({ page: 'coach', id: c.id })}>{name(c)}</button></td><td><TeamLink id={c.teamId!} /></td><td>{ageOf(w, c)}</td><td>{c.careerWins}-{c.careerLosses}</td><td>{c.honors?.titles || ''}</td><td>{c.honors?.finalFours || ''}</td><td>{dollars(c.salary)}</td></tr>; };
   return (
     <>
       <div className="filters"><label className="inline">Level <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>{LEVELS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label></div>

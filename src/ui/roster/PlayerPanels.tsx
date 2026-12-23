@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { DevFocus, Player, Team, World } from '../../core/types';
 import { dayKey, daysBetween, longDate, shortDate } from '../../season/calendar';
+import { fileWaiver, needsVisa, pushVisa, waiverWhy } from '../../roster/clearance';
 import { FOCUSES } from '../../roster/develop';
 import { projection } from '../../roster/draft';
 import { PROMISE_TEXT, academicWords, gpaOf, setRedshirt } from '../../roster/locker';
-import { agentOf, agentWords, askingPrice, endorsements, marketValue } from '../../roster/market';
+import { agentOf, agentWords, askingPrice, endorsements, endorsementsAt, marketValue } from '../../roster/market';
 import { moraleOf, moraleTarget, moraleWords } from '../../roster/morale';
 import { giveScholarship, reworkDeal, toggleCaptain } from '../../roster/office';
 import { offerExtension, tamper, wantsLine, welcomeBack } from '../../roster/portal';
@@ -14,7 +15,7 @@ import { eligibilityDone, ruleSetFor, seasonsLeft } from '../../roster/rules';
 import { dismiss, knownMotives, pitchBlocked, topicsFor } from '../../roster/talks';
 import { Stars, TeamLink } from '../bits';
 import { useGame } from '../store';
-import { DealForm, Note, dollars, useProgram } from './shared';
+import { DealForm, Note, dealExtras, dollars, useProgram } from './shared';
 
 /** Everything you can do with a player, depending on whose he is. */
 export function PlayerPanels({ p }: { p: Player }) {
@@ -55,7 +56,10 @@ function StatusPanel({ w, p, mine }: { w: World; p: Player; mine: boolean }) {
   const lines: string[] = [];
   if (p.injury) lines.push(`Out with a ${p.injury.description}.`);
   if (p.suspension) lines.push(`Sitting out ${p.suspension.games === 1 ? 'the next game' : `the next ${p.suspension.games} games`} for ${p.suspension.reason}.`);
-  if (p.ineligibleUntil && p.ineligibleUntil > day) lines.push(`Academically ineligible until ${longDate(p.ineligibleUntil)}.`);
+  if (p.visa) lines.push(`Still in ${p.hometown.country}, waiting on a student visa. He can't practice or play until it comes.`);
+  if (p.ineligibleUntil && p.ineligibleUntil > day) lines.push(p.waiver
+    ? `Not eligible until ${longDate(p.ineligibleUntil)}, because ${waiverWhy(p)}.${p.waiver.status === 'filed' ? ' The NCAA has his waiver request.' : p.waiver.status === 'denied' ? ' The NCAA turned down his waiver.' : ''}`
+    : `Academically ineligible until ${longDate(p.ineligibleUntil)}.`);
   if (p.redshirting) lines.push(p.redshirting === 'medical' ? 'On a medical redshirt.' : 'Redshirting this season.');
   if (p.recruit?.kind === 'portal' && !p.recruit.withdrew && !p.recruit.to) lines.push(`In the transfer portal since ${shortDate(p.recruit.entered ?? day)}.`);
   if (p.recruit?.to) lines.push(`${p.recruit.kind === 'portal' ? 'Transferring' : 'Headed'} to ${w.schools[p.recruit.to].short} next season.`);
@@ -106,6 +110,7 @@ function RecruitPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
   const agent = agentOf(w, p);
   const risk = clearanceRisk(p);
   const ask = askingPrice(w, p, t);
+  const local = endorsementsAt(w, p, t);
   const staff = t.staffIds.map((id) => w.coaches[id]).filter((c) => c && (c.role === 'ASSOC' || c.role === 'AC'));
   const done = !!f?.to;
   const why = pitchBlocked(w, t, p) ?? (pr && hoursLeft(w, t) < 1 ? 'No hours left this week.' : null);
@@ -120,6 +125,7 @@ function RecruitPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
         {cares.length ? `What matters to him: ${listText(cares)}.` : 'You don\'t know him well enough yet to say what he wants.'} {rel > 25 || f?.kind === 'portal' ? influencerOf(w, p).line : 'You are not sure who he listens to.'}
         {agent && ` His agent is ${agent.name}, who ${agentWords[agent.kind]}.`}
         {isInternational(p) && risk !== 'none' && ` ${risk === 'former-pro' ? 'He has played for a professional club, so the NCAA will want to look at his case.' : 'The NCAA may ask questions about his time with a club team.'}`}
+        {p.status === 'hs' && needsVisa(p) && ' He will need a student visa, and those sometimes run late.'}
         {p.status === 'hs' && p.academicRisk >= 16 && rel > 30 && ' His grades are a concern.'}
       </p>
       {field.length > 0 && !done && <p className="muted">{f!.trim ? 'On his list' : 'Schools involved'}: {field.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<TeamLink id={x.id} />{x.s.offer === 'firm' ? '' : ' (no offer)'}</span>)}.{best?.s.pay && best.s.pay >= 25_000 ? ` The top offer is rumored to be around ${rumor(best.s.pay, `${p.id}:${best.id}`)} from ${w.schools[best.id].short}.` : ''}</p>}
@@ -144,8 +150,8 @@ function RecruitPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
           <Note k="act" />
 
           <h3>Offer</h3>
-          <p className="muted">{s?.offer ? `${s.offer === 'firm' ? 'He has an offer he can accept' : s.offer === 'soft' ? 'He has an offer, but he can\'t commit to it yet' : 'He has a preferred walk-on offer'}${s.pay ? ` with ${dollars(s.pay)} a year` : ''}.` : 'He has no offer from you.'} You expect {spotsLeft(w, t) === 1 ? 'one open spot' : `${Math.max(0, spotsLeft(w, t))} open spots`} next season.{ask >= 3000 ? ` He is looking for something like ${rumor(ask, `ask:${p.id}`)} from a school like yours.` : ''}</p>
-          <DealForm key={`${p.id}:${s?.pay ?? 0}`} team={t} start={s?.pay ?? 0} moneyless={ask < 500 && t.level !== 'D1'} button={s?.offer === 'firm' ? 'Change the offer' : 'Make an offer he can accept'} onSubmit={(terms) => attempt('offer', (x, me) => makeOffer(x, me, p.id, 'firm', terms))} />
+          <p className="muted">{s?.offer ? `${s.offer === 'firm' ? 'He has an offer he can accept' : s.offer === 'soft' ? 'He has an offer, but he can\'t commit to it yet' : 'He has a preferred walk-on offer'}${s.pay ? ` with ${dollars(s.pay)} a year` : ''}.` : 'He has no offer from you.'} {local >= 5000 ? `Companies around ${w.schools[t.id].short} would pay him about ${rumor(local, `end:${p.id}:${t.id}`)} on top. ` : ''}You expect {spotsLeft(w, t) === 1 ? 'one open spot' : `${Math.max(0, spotsLeft(w, t))} open spots`} next season.{ask >= 3000 ? ` He is looking for something like ${rumor(ask, `ask:${p.id}`)} from a school like yours.` : ''}</p>
+          <DealForm key={`${p.id}:${s?.pay ?? 0}`} team={t} player={p} start={s?.pay ?? 0} moneyless={ask < 500 && t.level !== 'D1'} button={s?.offer === 'firm' ? 'Change the offer' : 'Make an offer he can accept'} onSubmit={(terms) => attempt('offer', (x, me) => makeOffer(x, me, p.id, 'firm', terms))} />
           <div className="row">
             {s?.offer !== 'soft' && <button className="ghost" onClick={() => attempt('offer', (x, me) => makeOffer(x, me, p.id, 'soft'))}>Offer, but not one he can accept yet</button>}
             <button className="ghost" onClick={() => attempt('offer', (x, me) => makeOffer(x, me, p.id, 'walk-on'))}>Preferred walk-on</button>
@@ -166,8 +172,8 @@ function RecruitPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
       )}
       {f?.to === t.id && (
         <>
-          {p.nextContract?.rejected && <><p className="error">The clearinghouse rejected his deal. Write one that can pass.</p><DealForm team={t} start={p.nextContract.amount} button="Send him the new deal" onSubmit={(terms) => attempt('rework', (x, me) => reworkDeal(x, me, p.id, terms))} /><Note k="rework" /></>}
-          {p.nextContract && !p.nextContract.rejected && <p className="muted">Next season: {dollars(p.nextContract.amount)} for {p.nextContract.years === 1 ? 'one year' : `${p.nextContract.years} years`}{p.nextContract.review ? ', waiting on the clearinghouse' : ''}.</p>}
+          {p.nextContract?.rejected && <><p className="error">The clearinghouse rejected his deal. Write one that can pass.</p><DealForm team={t} player={p} start={p.nextContract.amount} button="Send him the new deal" onSubmit={(terms) => attempt('rework', (x, me) => reworkDeal(x, me, p.id, terms))} /><Note k="rework" /></>}
+          {p.nextContract && !p.nextContract.rejected && <p className="muted">Next season: {dollars(p.nextContract.amount)} for {p.nextContract.years === 1 ? 'one year' : `${p.nextContract.years} years`}{p.nextContract.review ? ', waiting on the clearinghouse' : ''}. {dealExtras(p.nextContract)}</p>}
           {!f.signed && <button className="ghost" onClick={() => attempt('offer', (x, me) => pullOffer(x, me, p.id))}>Pull his offer</button>}<Note k="offer" />
         </>
       )}
@@ -206,6 +212,7 @@ function OwnPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
   const promises = pr.promises.filter((x) => x.playerId === p.id && x.status === 'open');
   const waiting = pr.pending.filter((x) => x.playerId === p.id);
   const ask = askingPrice(w, p, t);
+  const ends = endorsements(w, p);
   const canReturn = !eligibilityDone(p, t.level);
   return (
     <section className="recruit-panel">
@@ -218,6 +225,8 @@ function OwnPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
         {topicsFor(w, t, p).map((x) => <button key={x.topic} className="ghost" onClick={() => openTalk(p.id, x.topic)}>{x.label}</button>)}
         <button className="ghost" onClick={() => attempt('own', (x, me) => toggleCaptain(x, me, p.id))}>{pr.captains.includes(p.id) ? 'Take away the captaincy' : 'Name him captain'}</button>
         {rules.redshirts && <button className="ghost" onClick={() => attempt('own', (x) => ({ ok: true, text: setRedshirt(x, t, p, !p.redshirting) }))}>{p.redshirting ? 'End the redshirt' : 'Redshirt him'}</button>}
+        {p.waiver?.status === 'open' && <button className="primary small-btn" onClick={() => attempt('own', (x, me) => fileWaiver(x, me, p.id))}>Ask the NCAA for a waiver (3 hours)</button>}
+        {p.visa && <button className="primary small-btn" onClick={() => attempt('own', (x, me) => pushVisa(x, me, p.id))}>Put the lawyer on his visa (2 hours)</button>}
         {!p.scholarship && rules.scholarships && <button className="ghost" onClick={() => attempt('own', (x, me) => giveScholarship(x, me, p.id))}>Give him a scholarship</button>}
       </div>
       <Note k="own" />
@@ -228,14 +237,15 @@ function OwnPanel({ w, t, p }: { w: World; t: Team; p: Player }) {
 
       <h3>Money</h3>
       <p className="prose">
-        {deal ? `He makes ${dollars(deal.amount)} this season from the ${deal.source === 'share' ? 'school' : 'collective'}${deal.years > 1 ? `, with ${deal.years - 1} more ${deal.years === 2 ? 'year' : 'years'} on the deal` : ', and the deal ends after it'}${deal.buyout ? ` and a ${dollars(deal.buyout)} buyout` : ''}${deal.review ? '. It is waiting on the clearinghouse' : ''}${deal.rejected ? '. The clearinghouse rejected it, so he is not being paid' : ''}.` : 'He has no contract with you this season.'}
-        {next ? ` Next season he is signed for ${dollars(next.amount)}${next.review ? ', pending review' : next.rejected ? ', but the clearinghouse rejected it' : ''}.` : ''}
+        {deal ? `He makes ${dollars(deal.amount)} this season from the ${deal.source === 'share' ? 'school' : 'collective'}${deal.years > 1 ? `, with ${deal.years - 1} more ${deal.years === 2 ? 'year' : 'years'} on the deal` : ', and the deal ends after it'}${deal.buyout ? ` and a ${dollars(deal.buyout)} buyout` : ''}${deal.review ? '. It is waiting on the clearinghouse' : ''}${deal.rejected ? '. The clearinghouse rejected it, so he is not being paid' : ''}.` : 'He has no contract with you this season.'} {dealExtras(deal)}{deal?.paid ? ` He earned ${dollars(deal.paid)} in bonuses.` : ''}
+        {next ? ` Next season he is signed for ${dollars(next.amount)}${next.review ? ', pending review' : next.rejected ? ', but the clearinghouse rejected it' : ''}. ${dealExtras(next)}` : ''}
+        {ends >= 5000 ? ` Endorsements bring in about ${dollars(ends)} more, and he counts it when he thinks about what he makes here.` : ''}
       </p>
-      {(deal?.rejected || next?.rejected) && <DealForm team={t} start={(next?.rejected ? next : deal!).amount} button="Send him a new version" onSubmit={(terms) => attempt('deal', (x, me) => reworkDeal(x, me, p.id, terms))} />}
+      {(deal?.rejected || next?.rejected) && <DealForm team={t} player={p} start={(next?.rejected ? next : deal!).amount} button="Send him a new version" onSubmit={(terms) => attempt('deal', (x, me) => reworkDeal(x, me, p.id, terms))} />}
       {canReturn && !inPortal && !next?.rejected && (
         <>
           <p className="muted">{wantsLine(w, p, t)}</p>
-          {ask >= 500 || t.level === 'D1' ? <DealForm key={p.id} team={t} start={next?.amount ?? 0} button={next ? 'Replace next season\'s deal' : 'Offer a deal for next season'} onSubmit={(terms) => attempt('deal', (x, me) => offerExtension(x, me, p.id, terms))} /> : null}
+          {ask >= 500 || t.level === 'D1' ? <DealForm key={p.id} team={t} player={p} start={next?.amount ?? 0} button={next ? 'Replace next season\'s deal' : 'Offer a deal for next season'} onSubmit={(terms) => attempt('deal', (x, me) => offerExtension(x, me, p.id, terms))} /> : null}
         </>
       )}
       <Note k="deal" />

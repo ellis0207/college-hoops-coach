@@ -1,8 +1,15 @@
 import type { FaceParams } from '../core/types';
 import { HAIR_COLORS, SKIN_TONES } from '../gen/face';
+import { usePhotos } from './photos';
 
-/** SVG renderer for the parametric face system. Same params will later drive 3D heads. */
-export function Face({ face, size = 72, jersey }: { face: FaceParams; size?: number; jersey?: string }) {
+/** SVG renderer for the parametric face system. Pass a coach as `of` and a photo you picked takes its place. */
+export function Face({ of, ...rest }: { face: FaceParams; size?: number; jersey?: string; of?: { firstName: string; lastName: string } }) {
+  const photo = usePhotos((s) => (of ? s.byName[`${of.firstName} ${of.lastName}`] : undefined));
+  if (photo) return <img className="face photo" src={photo} width={rest.size ?? 72} height={rest.size ?? 72} alt="" />;
+  return <DrawnFace {...rest} />;
+}
+
+function DrawnFace({ face, size = 72, jersey }: { face: FaceParams; size?: number; jersey?: string }) {
   const skin = SKIN_TONES[face.skin] ?? SKIN_TONES[3];
   const hair = HAIR_COLORS[face.hairColor] ?? HAIR_COLORS[0];
   const shade = darken(skin, 0.18);

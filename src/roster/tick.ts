@@ -3,6 +3,8 @@ import { overall } from '../gen/player';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 import { notify } from '../season/inbox';
 import { teamGames } from '../season/standings';
+import { settleBonuses } from './bonuses';
+import { clearanceDay } from './clearance';
 import { hsPops } from './develop';
 import { declareForDraft, draftNight, withdrawalDay } from './draft';
 import { gradesPost, judgePromises, lockerWeek, seniorDay } from './locker';
@@ -84,6 +86,8 @@ export function rosterDay(world: World, day: DayKey): void {
   }
   decisions(m);
   clearinghouseDay(m);
+  clearanceDay(world, day);
+  if (mine && day === addDays(cal.title, 1)) settleBonuses(world, mine);
 
   if (mine && ruleSetFor(world, mine).contactCalendar && !mine.program!.delegate.recruiting) {
     const now = contactPeriod(day);

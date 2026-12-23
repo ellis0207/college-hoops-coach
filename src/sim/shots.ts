@@ -34,8 +34,8 @@ export function shotSpot(e: PlayEvent): Spot {
 }
 
 export const ZONES = ['At the rim', 'In the paint', 'Left midrange', 'Center midrange', 'Right midrange', 'Left corner three', 'Left wing three', 'Top of the key three', 'Right wing three', 'Right corner three'] as const;
-/** A league-average rate from each zone, to say whether a number is good. */
-export const ZONE_NORM = [0.62, 0.48, 0.38, 0.39, 0.38, 0.36, 0.34, 0.33, 0.34, 0.36];
+/** What Division I teams make from each zone in this game, measured over 200 simulated games, to say whether a number is good. */
+export const ZONE_NORM = [0.61, 0.55, 0.41, 0.41, 0.41, 0.345, 0.335, 0.335, 0.335, 0.345];
 export const isThree = (zone: number) => zone >= 5;
 
 export function zoneOf(s: Spot, shot: PlayEvent['shot']): number {

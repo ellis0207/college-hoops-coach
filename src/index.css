@@ -539,3 +539,8 @@ button.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
 .table td.sorted { font-weight: 700; }
 .table tr.mine td { background: rgba(30, 70, 168, 0.08); }
 .stats-tabs { margin-top: 0.75rem; }
+.bonuses summary { cursor: pointer; font-weight: 600; margin: 0.4rem 0; }
+.face.photo { object-fit: cover; }
+.photo-swap { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+.photo-swap input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.photo-swap label:focus-within { outline: 2px solid var(--broadcast); outline-offset: 2px; }

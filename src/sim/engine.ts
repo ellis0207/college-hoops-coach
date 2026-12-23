@@ -421,8 +421,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     let pOrb = shotType === 'ft' ? 0.13 : 0.285 + (offR - defR) * 0.002 + (shotType === 'three' ? 0.02 : 0) + (blocked ? 0.04 : 0);
     if (shotType !== 'ft') {
       pOrb += sys(def).d.orb * defStr(def).scale;
-      pOrb += glass(off) === 'crash' ? 0.05 : glass(off) === 'back' ? -0.055 : glass(off) === 'defensive' ? -0.015 : 0;
-      pOrb -= glass(def) === 'defensive' ? 0.045 : 0;
+      pOrb += glass(off) === 'crash' ? 0.036 : glass(off) === 'back' ? -0.045 : glass(off) === 'defensive' ? -0.015 : 0;
+      pOrb -= glass(def) === 'defensive' ? 0.03 : 0;
     }
     if (rng.chance(clamp(pOrb, 0.08, 0.55))) {
       const r = pickWeighted(off, (p, i) => (p.orb * eff(off, i)) ** 2);
@@ -434,7 +434,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     def.lines[r].dreb++;
     log(def.t.id, 'dreb', `Rebound ${name(def, r)}.`, pid(def, r));
     // Send everybody to the glass and nobody is home when it comes out the other way.
-    if (shotType !== 'ft' && glass(off) === 'crash') fastBreak = rng.chance(0.2);
+    if (shotType !== 'ft' && glass(off) === 'crash') fastBreak = rng.chance(0.36);
     return false;
   };
 
@@ -535,7 +535,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
         const st = pickWeighted(def, (p) => p.steal ** 2);
         def.lines[st].stl++;
         log(def.t.id, 'steal', `${name(def, st)} steals it from ${name(off, lost)}.`, pid(def, st), pid(off, lost));
-        fastBreak = rng.chance(glass(off) === 'back' ? 0.38 : 0.55);
+        fastBreak = rng.chance(glass(off) === 'back' ? 0.38 : glass(def) === 'defensive' ? 0.3 : 0.55);
       } else if (rng.chance(0.25)) {
         off.fouls[lost]++;
         off.lines[lost].pf++;
@@ -582,7 +582,9 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     if (clutchy) p += (sh.clutch - 45) * 0.001;
     if (forceThree && late) p -= 0.03;
     if (contact(def) === 'careful') p += 0.014; else if (contact(def) === 'physical') p -= 0.009;
-    if (guard(def) === 'arc') p += type === 'three' ? -0.04 : type === 'mid' ? 0.01 : 0.045;
+    // Five men back means a set defense every time down.
+    if (glass(def) === 'back') p -= 0.014;
+    if (guard(def) === 'arc') p += type === 'three' ? -0.04 : type === 'mid' ? 0.008 : 0.028;
     else if (guard(def) === 'paint') p += type === 'three' ? 0.04 : type === 'mid' ? 0 : -0.04;
     // Seconds left and the whole floor to go: a drawn-up play helps, and starting past half court helps more.
     const play = drawn?.side === off ? drawn : null;
@@ -976,10 +978,11 @@ function shotText(type: ShotType, made: boolean, rng: Rng): string {
     if (type === 'mid') return pick(['hits a pull-up jumper', 'knocks down a midrange jumper', 'drains an elbow jumper']);
     return pick(['buries a three', 'hits a three from the wing', 'drains a corner three', 'knocks down a deep three']);
   }
-  if (type === 'rim') return pick(['misses a layup', 'can\'t finish at the rim', 'misses a contested layup']);
+  // Misses name the same spots as makes, or the shot charts would show floaters and elbow jumpers that never miss.
+  if (type === 'rim') return pick(['misses a layup', 'can\'t finish at the rim', 'misses a contested layup', 'misses at the rim', 'misses a floater', 'leaves a floater short']);
   if (type === 'post') return pick(['misses a hook shot', 'misses in the post']);
-  if (type === 'mid') return pick(['misses a jumper', 'misses a pull-up']);
-  return pick(['misses a three', 'misses from deep', 'misses a corner three']);
+  if (type === 'mid') return pick(['misses a jumper', 'misses a pull-up', 'misses an elbow jumper']);
+  return pick(['misses a three', 'misses a three from the wing', 'misses a corner three', 'misses a deep three']);
 }
 
 /** Gameplan pieces that point at the other team: deny, sag off, matchups (6.09, 6.10). */

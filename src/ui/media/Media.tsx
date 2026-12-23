@@ -263,7 +263,7 @@ function Rivals({ w }: { w: World }) {
           <Note k="call" />
           <ul className="people">{coaches.map(({ c, v, bond }) => (
             <li key={c.id}>
-              <Face face={c.face} size={48} jersey={c.teamId ? w.schools[c.teamId]?.colors.primary : undefined} />
+              <Face of={c} face={c.face} size={48} jersey={c.teamId ? w.schools[c.teamId]?.colors.primary : undefined} />
               <span className="grow"><button className="link" onClick={() => go({ page: 'coach', id: c.id })}>{personName(c)}</button>{c.teamId && <span className="muted">, {schoolName(w, c.teamId)}</span>}<br />{bondWords(v)}{bond?.notes.length ? <span className="muted small"> {bond.notes[bond.notes.length - 1].text}</span> : null}</span>
               <button className="ghost" onClick={() => act('call', (x) => callCoach(x, c.id))}>Call</button>
             </li>
