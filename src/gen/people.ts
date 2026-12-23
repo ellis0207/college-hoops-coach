@@ -17,6 +17,14 @@ let adminId = 0;
 let mediaId = 0;
 export const resetPeopleIds = () => { coachId = 0; adminId = 0; mediaId = 0; };
 
+/** Before making new people in a loaded world, move the counters past every id in use. */
+export function ensurePeopleIds(coaches: Iterable<string>, admins: Iterable<string>): void {
+  const top = (ids: Iterable<string>) => { let max = -1; for (const id of ids) max = Math.max(max, parseInt(id.slice(1), 36) || 0); return max; };
+  coachId = Math.max(coachId, top(coaches) + 1);
+  adminId = Math.max(adminId, top(admins) + 1);
+}
+export const nextCoachId = () => `c${(coachId++).toString(36)}`;
+
 function skills(rng: Rng, mean: number, spread = 3): CoachSkills {
   const s = () => Math.round(clamp(rng.normal(mean, spread), 1, 20));
   return {
@@ -70,11 +78,11 @@ export function headCoachSalary(rng: Rng, prestige: number, tier: number): numbe
 /** Generated coach for any role (non-D-I head coaches and all assistants). */
 export function generatedCoach(rng: Rng, opts: { role: StaffRole; teamId: string | null; quality: number; season: number; specialty?: StaffSpecialty }): Coach {
   const name = adultName(rng);
-  const ageMean = opts.role === 'HC' ? 49 : opts.role === 'ASSOC' ? 42 : opts.role === 'DBO' || opts.role === 'ANALYST' ? 30 : 37;
-  const age = Math.round(clamp(rng.normal(ageMean, 7), 24, 72));
+  const ageMean = opts.role === 'HC' ? 49 : opts.role === 'ASSOC' ? 42 : opts.role === 'DBO' || opts.role === 'ANALYST' || opts.role === 'VIDEO' ? 30 : opts.role === 'GA' ? 25 : 37;
+  const age = Math.round(clamp(rng.normal(ageMean, opts.role === 'GA' ? 1.5 : 7), 23, 72));
   const st = rng.pick(STATES);
   const specialties: StaffSpecialty[] = ['recruiting', 'big-men', 'guards', 'shooting', 'defense', 'offense', 'player-development', 'scouting'];
-  const specialty = opts.specialty ?? (opts.role === 'HC' ? 'none' : opts.role === 'SC' ? 'strength' : opts.role === 'GM' ? 'nil' : opts.role === 'ANALYST' ? 'analytics' : rng.pick(specialties));
+  const specialty = opts.specialty ?? (opts.role === 'HC' ? 'none' : opts.role === 'SC' ? 'strength' : opts.role === 'GM' ? 'nil' : opts.role === 'ANALYST' ? 'analytics' : opts.role === 'VIDEO' ? 'scouting' : opts.role === 'TRAINER' ? 'strength' : opts.role === 'ACADEMIC' ? 'none' : rng.pick(specialties));
   const sk = skills(rng, opts.quality);
   if (specialty !== 'none') {
     const boost: Partial<Record<StaffSpecialty, keyof CoachSkills>> = {

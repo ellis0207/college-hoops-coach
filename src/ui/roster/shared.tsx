@@ -14,7 +14,16 @@ export function useProgram(): { w: World; t: Team | null } {
 }
 
 export function NeedTeam({ title }: { title: string }) {
-  const mutate = useGame((s) => s.mutate);
+  const { mutate, world, go } = useGame();
+  if (world!.career?.user) {
+    return (
+      <div className="page">
+        <h1 className="page-title">{title}</h1>
+        <p className="lede">You are between jobs, so there is no team to run.</p>
+        <button className="primary" onClick={() => go({ page: 'jobs' })}>Look for a job</button>
+      </div>
+    );
+  }
   return (
     <div className="page">
       <h1 className="page-title">{title}</h1>

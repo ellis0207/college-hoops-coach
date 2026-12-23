@@ -5,6 +5,8 @@ import { GAME_HOURS } from '../../season/schedule';
 import { STAT_KEYS } from '../../season/season';
 import { confStandings, confWl, recordOf, teamGames, wl } from '../../season/standings';
 import { apRank, resume } from '../../season/ratings';
+import { attendance } from '../../career/dept';
+import { Meetings } from '../career/SceneBox';
 import { TeamBadge, TeamLink } from '../bits';
 import { SchoolPicker } from '../SchoolPicker';
 import { useGame } from '../store';
@@ -141,6 +143,7 @@ export function OfficePage() {
 
       <section className="office-grid">
         <div className="office-main">
+          <Meetings />
           <FollowCard />
           {showcase && (
             <>
@@ -186,6 +189,16 @@ function FollowCard() {
   const { w, st } = useSeason();
   const { go, mutate } = useGame();
   const f = st.followTeamId;
+  const career = w.career?.user;
+  if (!f && career) {
+    return (
+      <div className="follow-card">
+        <h2>{career.status === 'retired' ? 'You are retired' : 'Between jobs'}</h2>
+        <p className="prose">{career.status === 'retired' ? 'The game goes on without you. Your career page has the whole story.' : 'No team, no film, no practice at three. Most jobs open up in March and April.'}</p>
+        <button className="primary" onClick={() => go({ page: career.status === 'retired' ? 'career' : 'jobs' })}>{career.status === 'retired' ? 'Your career' : 'Look for a job'}</button>
+      </div>
+    );
+  }
   if (!f) {
     return (
       <div className="follow-card">
@@ -214,7 +227,7 @@ function FollowCard() {
             {st.netRank[f] && rec.w + rec.l ? `. NET No. ${st.netRank[f]}` : ''}
           </span>
         </div>
-        <button className="ghost follow-change" onClick={() => mutate((x) => { x.seasonState!.followTeamId = null; })}>Follow someone else</button>
+        {!career && <button className="ghost follow-change" onClick={() => mutate((x) => { x.seasonState!.followTeamId = null; })}>Follow someone else</button>}
       </div>
       {next && (
         <p className="follow-next">
@@ -403,9 +416,10 @@ function LevelTabs({ level, setLevel }: { level: Level; setLevel: (l: Level) => 
 /* ---------------- Rankings (13.08–13.11) ---------------- */
 
 export function RankingsPage({ tab: initial }: { tab?: 'ap' | 'coaches' | 'net' | 'bracketology' }) {
-  const { st } = useSeason();
-  const [tab, setTab] = useState(initial ?? 'ap');
-  const tabs = [['ap', 'AP Top 25'], ['coaches', 'Coaches poll'], ['net', 'NET'], ['bracketology', 'Bracketology']] as const;
+  const { w, st } = useSeason();
+  const [tab, setTab] = useState<'ap' | 'coaches' | 'net' | 'bracketology' | 'ballot'>(initial ?? 'ap');
+  const votes = w.career?.user?.status === 'employed' && w.teams[st.followTeamId ?? '']?.level === 'D1';
+  const tabs = [['ap', 'AP Top 25'], ['coaches', 'Coaches poll'], ['net', 'NET'], ['bracketology', 'Bracketology'], ...(votes ? [['ballot', 'Your ballot'] as const] : [])] as const;
   return (
     <div className="page">
       <h1 className="page-title">Rankings</h1>
@@ -414,9 +428,35 @@ export function RankingsPage({ tab: initial }: { tab?: 'ap' | 'coaches' | 'net' 
       </div>
       {tab === 'ap' && <PollView polls={st.ap} label="AP" voters={61} />}
       {tab === 'coaches' && <PollView polls={st.coaches} label="coaches" voters={32} />}
+      {tab === 'ballot' && <Ballot />}
       {tab === 'net' && <NetView />}
       {tab === 'bracketology' && <BracketologyView />}
     </div>
+  );
+}
+
+/** Your vote in the coaches poll (13.09). */
+function Ballot() {
+  const { w, st } = useSeason();
+  const { mutate } = useGame();
+  const u = w.career!.user!;
+  const last = st.coaches[st.coaches.length - 1];
+  const list = u.ballot ?? [];
+  const start = () => {
+    const from = last ? last.entries.map((e) => e.teamId) : Object.values(w.teams).filter((t) => t.level === 'D1' && st.netRank[t.id]).sort((a, b) => st.netRank[a.id] - st.netRank[b.id]).slice(0, 25).map((t) => t.id);
+    mutate(() => { u.ballot = from; });
+  };
+  const move = (i: number, by: number) => mutate(() => { const b = [...list]; const [x] = b.splice(i, 1); b.splice(i + by, 0, x); u.ballot = b; });
+  if (!list.length) return <><p className="prose">You have a vote in the coaches poll. Your ballot counts every week until you change it. Without one, your staff leaves it blank.</p><button className="primary" onClick={start}>{last ? 'Start from this week\'s poll' : 'Start a ballot'}</button></>;
+  return (
+    <>
+      <p className="prose">This ballot goes in every Monday. Put your own team wherever your conscience allows.</p>
+      <div className="row"><button className="ghost" onClick={start}>Start over from this week&apos;s poll</button><button className="ghost" onClick={() => mutate(() => { delete u.ballot; })}>Stop voting</button></div>
+      <div className="picker-narrow spaced"><SchoolPicker placeholder="Add a school at the bottom" label="Add a school to your ballot" onPick={(id) => { if (w.teams[id]?.level === 'D1') mutate(() => { u.ballot = [...list.filter((x) => x !== id).slice(0, 24), id]; }); }} /></div>
+      <table className="table compact spaced"><thead><tr><th>Vote</th><th>Team</th><th>Record</th><th></th></tr></thead><tbody>
+        {list.map((id, i) => <tr key={id}><td>{i + 1}</td><td><TeamLink id={id} /></td><td>{wl(recordOf(st, id))}</td><td className="nowrap"><button className="ghost tiny" disabled={i === 0} aria-label={`Move ${name(w, id)} up`} onClick={() => move(i, -1)}>Up</button> <button className="ghost tiny" disabled={i === list.length - 1} aria-label={`Move ${name(w, id)} down`} onClick={() => move(i, 1)}>Down</button> <button className="ghost tiny" onClick={() => mutate(() => { u.ballot = list.filter((x) => x !== id); })}>Drop</button></td></tr>)}
+      </tbody></table>
+    </>
   );
 }
 
@@ -811,7 +851,7 @@ export function BoxPage({ gameId }: { gameId: number }) {
   if (!box || !g) return <div className="page"><p className="muted">That box score wasn't kept. The game keeps box scores for the team you follow, tournament games and the last few days.</p></div>;
   return (
     <div className="page">
-      <p className="muted">{longDate(g.day)}{g.site && g.neutral ? `, ${g.site}` : `, ${w.schools[g.homeId].arena.name}`}{g.tourneyId ? `. ${st.tourneys[g.tourneyId]?.name}` : ''}</p>
+      <p className="muted">{longDate(g.day)}{g.site && g.neutral ? `, ${g.site}` : `, ${w.schools[g.homeId].arena.name}`}{g.tourneyId ? `. ${st.tourneys[g.tourneyId]?.name}` : ''}{g.neutral ? '' : `. Attendance: ${attendance(w, g).toLocaleString()} of ${w.schools[g.homeId].arena.capacity.toLocaleString()}`}</p>
       <GameView g={box} onTeam={(id) => go({ page: 'team', id })} />
     </div>
   );

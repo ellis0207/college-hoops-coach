@@ -133,7 +133,9 @@ export function draftNight(m: Market): void {
 function newPro(world: World, p: Player, status: ProCareer['status'], pick?: number): ProCareer {
   const c: ProCareer = { id: p.id, name: nm(p), position: p.position, collegeId: p.teamId ?? undefined, left: world.season + 1, level: overall(p.ratings, p.position), peak: p.potential, age: p.age, status, seasons: [] };
   if (pick) c.pick = pick;
-  if (p.teamId && p.teamId === world.seasonState?.followTeamId) c.yours = true;
+  // Yours if he played for you this season, even if you have since moved on.
+  const row = world.career?.user?.seasons.at(-1);
+  if (p.teamId && (row?.season === world.season ? p.teamId === row.teamId : p.teamId === world.seasonState?.followTeamId)) c.yours = true;
   return c;
 }
 

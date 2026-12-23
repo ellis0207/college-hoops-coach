@@ -317,6 +317,8 @@ export function answerTalk(world: World, teamId: string, talk: Talk, optionId: s
   if (talk.topic === 'pitch') return answerPitch(world, t, p, optionId);
   if (talk.topic === 'buyout') return resolveDispute(world, t, p, Number(talk.data?.buyout ?? 0), optionId as 'waive' | 'settle' | 'sue');
   const day = dayKey(world.date);
+  const me = world.career?.user;
+  if (me) me.worked.talks = (me.worked.talks ?? 0) + 1;
   const recent = (pr.talks[`talk:${p.id}`] ?? '') > addDays(day, -5);
   pr.talks[`talk:${p.id}`] = day;
   pr.talks[p.id] = day;

@@ -15,7 +15,7 @@ import { PlayerPanels } from '../roster/PlayerPanels';
 import { ConfStandings, SeasonLine, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
-const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning' };
+const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning', VIDEO: 'Video coordinator', TRAINER: 'Athletic trainer', ACADEMIC: 'Academic advisor', GA: 'Graduate assistant' };
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 const seasonLabel = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 
@@ -336,9 +336,9 @@ export function CoachPage({ id }: { id: string }) {
         <Face face={c.face} size={132} jersey={school?.colors.primary} />
         <div>
           <h1 className="page-title">{fullName(c)}</h1>
-          <p className="lede">{ROLE_LABEL[c.role]}{school && <> at <TeamLink id={school.id} /></>}. {w.season - c.birthYear} years old.</p>
+          <p className="lede">{c.retired ? 'Retired' : c.teamId ? `${c.interim ? 'Interim head coach' : ROLE_LABEL[c.role]}` : 'Between jobs'}{school && <> at <TeamLink id={school.id} /></>}. {w.season - c.birthYear} years old.</p>
           {c.almaMater !== 'Unknown' && <p className="muted">Alma mater: {c.almaMater}.</p>}
-          {c.role === 'HC' && c.careerWins + c.careerLosses > 0 && <p className="muted">Career record about {c.careerWins}-{c.careerLosses}.</p>}
+          {c.careerWins + c.careerLosses > 0 && <p className="muted">Career record about {c.careerWins}-{c.careerLosses}.</p>}
           {c.salary > 0 && <p className="muted">Reported salary around {money(c.salary)}.</p>}
         </div>
       </header>
@@ -347,7 +347,25 @@ export function CoachPage({ id }: { id: string }) {
         <p>{describeCoach(c)}</p>
         <p>Likes to play {c.style.tempo >= 14 ? 'fast' : c.style.tempo <= 6 ? 'slow and deliberate' : 'at a moderate pace'}, running a {c.style.offense} offense and a {c.style.defense} defense.</p>
       </article>
+      {(c.stops?.length || c.honors) && <Resume c={c} />}
     </div>
+  );
+}
+
+/** Where a coach has been since this world began (12.19). */
+function Resume({ c }: { c: Coach }) {
+  const h = c.honors;
+  const list = ([[h?.titles, 'national title', 'national titles'], [h?.finalFours, 'Final Four', 'Final Fours'], [h?.conf, 'league title', 'league titles'], [h?.tourneys, 'national tournament', 'national tournaments']] as [number | undefined, string, string][]).filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  return (
+    <>
+      <h2>Resume</h2>
+      {list.length > 0 && <p className="prose">Since this world began: {list.join(', ')}.</p>}
+      {!!c.stops?.length && (
+        <table className="table compact"><thead><tr><th>Years</th><th>School</th><th>Job</th><th>Record</th><th></th></tr></thead><tbody>
+          {[...c.stops].reverse().map((s, i) => <tr key={i}><td>{s.from}{s.to === undefined ? ' to now' : s.to === s.from ? '' : ` to ${s.to}`}</td><td><TeamLink id={s.teamId} /></td><td>{ROLE_LABEL[s.role]}</td><td>{s.role === 'HC' && (s.w || s.l) ? `${s.w ?? 0}-${s.l ?? 0}` : ''}</td><td className="muted small">{s.left === 'fired' ? 'Let go' : s.left === 'retired' ? 'Retired' : ''}</td></tr>)}
+        </tbody></table>
+      )}
+    </>
   );
 }
 

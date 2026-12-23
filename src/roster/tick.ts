@@ -98,7 +98,7 @@ export function rosterEvening(world: World, day: DayKey): void {
 }
 
 /** You left this team: it goes back to running itself. */
-function dropProgram(world: World, id: string): void {
+export function dropProgram(world: World, id: string): void {
   const t = world.teams[id];
   delete t.program;
   for (const pid of t.playerIds) { const p = world.players[pid]; if (p) delete p.morale; }

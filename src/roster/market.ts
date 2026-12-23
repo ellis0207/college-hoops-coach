@@ -3,6 +3,7 @@ import { Rng, clamp, hashString } from '../core/rng';
 import { overall } from '../gen/player';
 import { strengthToQuality } from '../gen/world';
 import { ruleSetFor, revenueCap } from './rules';
+import { nilExtra } from '../career/effects';
 
 /**
  * The player market (mechanics 8.02-8.07, 8.16, 8.17, 8.20, 8.21). Market value is what the public can see:
@@ -74,7 +75,7 @@ export function collectiveBudget(world: World, t: Team): number {
   const hc = world.coaches[t.headCoachId];
   const wealth = t.boosterIds.reduce((a, id) => a + (world.admins[id]?.wealth ?? 0), 0);
   const base = 13_500_000 * Math.exp((0.3 * (t.prestige - 90)) / 5.6) * 1.06 ** Math.max(0, world.season - 2026);
-  return tidy(base * (0.7 + s.fanBase * 0.08) * (0.75 + t.fanMood / 200) * (0.85 + ((hc?.skills.networking ?? 10) / 20) * 0.3) + Math.min(wealth, base) * 0.15);
+  return tidy(base * (0.7 + s.fanBase * 0.08) * (0.75 + t.fanMood / 200) * (0.85 + ((hc?.skills.networking ?? 10) / 20) * 0.3) + Math.min(wealth, base) * 0.15) + nilExtra(world, t);
 }
 
 export function totalBudget(world: World, t: Team): number {
