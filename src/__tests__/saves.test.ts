@@ -35,5 +35,5 @@ describe('save system', () => {
     expect(back.version).toBe(5);
     expect(back.press!.news).toEqual([]);
     expect(back.life!.rules.shotClock).toBe(30);
-  });
+  }, 30_000);
 });

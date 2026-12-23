@@ -62,9 +62,14 @@ export function candidacy(world: World, t: Team): number {
   const form = recent.reduce((a, s) => a + (s.met === 'beat' ? 4 : s.met === 'met' ? 1.5 : s.met === 'missed' ? -4 : 0) + Math.max(0, s.run - 1) * 1.5, 0);
   const age = ageOf(world, c);
   return standing(world, c) + form + (tie === 'alma mater' ? 9 : tie === 'home state' ? 4 : tie ? 1.5 : 0) + (myAgent(u)?.skill ?? 0) * 0.35
-    + (u.loyalty - 50) * 0.07 + ((world.press?.rep.ads ?? 50) - 50) * 0.11 + ((world.press?.rep.coaches ?? 50) - 50) * 0.04 - (barred(world, c.id, t) ? 38 : 0) - Math.max(0, age - 60) * 0.9 - (u.out ? u.out.carousels * 3 : 0) + (hash01(`like:${t.id}:${world.season}`) - 0.5) * 8;
+    + (u.loyalty - 50) * 0.07 + ((world.press?.rep.ads ?? 50) - 50) * 0.11 + ((world.press?.rep.coaches ?? 50) - 50) * 0.04 + goodWord(world, t) - (barred(world, c.id, t) ? 38 : 0) - Math.max(0, age - 60) * 0.9 - (u.out ? u.out.carousels * 3 : 0) + (hash01(`like:${t.id}:${world.season}`) - 0.5) * 8;
 }
 /** A show-cause order scares off every NCAA school. Junior colleges and the NAIA answer to someone else (12.18). */
+/** Athletic directors call around the league. Coaches there who like you say so, and so do the ones who do not (13.16). */
+export const goodWord = (world: World, t: Team): number => clamp(Object.entries(world.press?.bonds ?? {}).reduce((a, [id, b]) => {
+  const at = world.coaches[id]?.teamId;
+  return at && at !== t.id && world.teams[at]?.conferenceId === t.conferenceId ? a + b.v / 25 : a;
+}, 0), -5, 5);
 const barred = (world: World, coachId: string, t: Team) => showCaused(world, coachId) && t.level !== 'JUCO' && t.level !== 'NAIA';
 const sig = (x: number) => 1 / (1 + Math.exp(-x));
 
