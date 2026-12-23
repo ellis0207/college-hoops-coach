@@ -134,7 +134,7 @@ function History({ w, u }: { w: World; u: UserCareer }) {
       {u.seasons.length ? (
         <table className="table compact">
           <thead><tr><th>Season</th><th>School</th><th>Record</th><th>League</th><th>Finish</th><th>AP</th><th>Postseason</th><th>Drafted</th><th>Salary</th></tr></thead>
-          <tbody>{u.seasons.map((s, i) => <tr key={i}><td>{label(s.season)}{s.partial ? ' (part)' : ''}</td><td><TeamLink id={s.teamId} /></td><td>{s.w}-{s.l}</td><td>{s.cw}-{s.cl}</td><td>{s.place ? ord(s.place) : ''}</td><td>{s.ap ?? ''}</td><td className="small">{[s.post, ...trophies(s).filter((x) => x !== 'National champions')].join('. ')}</td><td>{s.drafted || ''}</td><td>{dollars(s.salary)}</td></tr>)}</tbody>
+          <tbody>{u.seasons.map((s, i) => <tr key={i}><td>{label(s.season)}{s.partial ? ' (part)' : ''}</td><td><TeamLink id={s.teamId} /></td><td>{s.w}-{s.l}{s.vacated && <span className="muted small"> (was {s.vacated}, vacated)</span>}</td><td>{s.cw}-{s.cl}</td><td>{s.place ? ord(s.place) : ''}</td><td>{s.ap ?? ''}</td><td className="small">{[s.post, ...trophies(s).filter((x) => x !== 'National champions')].join('. ')}</td><td>{s.drafted || ''}</td><td>{dollars(s.salary)}</td></tr>)}</tbody>
         </table>
       ) : <p className="muted">{now && now.w + now.l ? `Your first season is under way: ${now.w}-${now.l}.` : 'Your first season has not started.'}</p>}
       <section className="two-col">

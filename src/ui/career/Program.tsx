@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { DONOR_EVENTS, FACILITIES, OPS, REQUESTS, askPledge, boosterRel, defaultTicket, donorEvent, ensureDept, facility, facilityWords, gateWords, opsCost, opsSpent, priorityWords, projectCost, proposeProject, requestBudget, revenueLines, setSpend, ticketWords } from '../../career/dept';
+import { DONOR_EVENTS, FACILITIES, OPS, REQUESTS, askPledge, boosterRel, complianceCost, setCompliance, defaultTicket, donorEvent, ensureDept, facility, facilityWords, gateWords, opsCost, opsSpent, priorityWords, projectCost, proposeProject, requestBudget, revenueLines, setSpend, ticketWords } from '../../career/dept';
+import { COMPLIANCE, caseWords, complianceLevel, complianceWords, openCase } from '../../league/ncaa';
+import { banText } from '../../league/state';
 import { schoolFacts } from '../../career/create';
 import { name } from '../../career/people';
 import { adWords, adminWords, goalSideText } from '../../career/security';
@@ -12,8 +14,8 @@ import { TeamBadge } from '../bits';
 import { NeedTeam, Note, dollars, useProgram } from '../roster/shared';
 import { useGame } from '../store';
 
-type Tab = 'budget' | 'facilities' | 'donors' | 'tickets';
-const TABS: { id: Tab; label: string }[] = [{ id: 'budget', label: 'Leadership and budget' }, { id: 'facilities', label: 'Facilities' }, { id: 'donors', label: 'Boosters' }, { id: 'tickets', label: 'Tickets and revenue' }];
+type Tab = 'budget' | 'facilities' | 'donors' | 'tickets' | 'compliance';
+const TABS: { id: Tab; label: string }[] = [{ id: 'budget', label: 'Leadership and budget' }, { id: 'facilities', label: 'Facilities' }, { id: 'donors', label: 'Boosters' }, { id: 'tickets', label: 'Tickets and revenue' }, { id: 'compliance', label: 'Compliance' }];
 
 /** The athletic department around your team (Part 11). */
 export function ProgramPage({ tab: first }: { tab?: Tab }) {
@@ -74,6 +76,23 @@ export function ProgramPage({ tab: first }: { tab?: Tab }) {
           <div className="action-grid">{DONOR_EVENTS.map((e) => <button key={e.id} className="action" onClick={() => act('donor', (x) => donorEvent(x, e.id))}><strong>{e.name}</strong><span className="small">{e.blurb}</span><span className="muted small">{e.hours} hours</span></button>)}</div>
           <p><button className="link" onClick={() => go({ page: 'myteam', tab: 'money' })}>Ask a booster for player money</button></p>
         </>
+      )}
+
+      {tab === 'compliance' && (
+        <section className="two-col">
+          <div>
+            <h2>The compliance office</h2>
+            <p className="prose">{complianceWords(t)}</p>
+            {!!t.program?.flags?.length && <><h3>In the file</h3><ul className="plain">{[...t.program.flags].reverse().map((f, i) => <li key={i}><span className="muted small">{shortDate(f.day)}, {f.day.slice(0, 4)}</span> {f.text}</li>)}</ul></>}
+            {openCase(w, t.id) && <div className="report spaced"><h2>The NCAA case</h2><p>{caseWords(openCase(w, t.id)!)}</p><ul className="plain">{openCase(w, t.id)!.charges.map((c) => <li key={c}>{c.replace(/^./, (x) => x.toUpperCase())}.</li>)}</ul></div>}
+            {banText(w, t.id) && <p className="error">{banText(w, t.id)}</p>}
+          </div>
+          <div>
+            <h2>How it is staffed</h2>
+            <div className="action-grid">{COMPLIANCE.map((c, i) => <button key={c.name} className="action" aria-pressed={complianceLevel(t) === i} disabled={complianceLevel(t) === i} onClick={() => act('comp', (x) => setCompliance(x, i as 0 | 1 | 2))}><strong>{c.name}</strong><span className="small">{c.blurb}</span><span className="muted small">{i === 1 ? 'Already in the budget' : `${dollars(Math.abs(complianceCost(w, t, i)))} ${i ? 'more' : 'less'} a year`}{complianceLevel(t) === i ? '. What you have now' : ''}</span></button>)}</div>
+            <Note k="comp" />
+          </div>
+        </section>
       )}
 
       {tab === 'tickets' && (

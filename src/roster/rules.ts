@@ -1,5 +1,6 @@
 import type { Level, Player, Team, World } from '../core/types';
 import { hashString } from '../core/rng';
+import { stateEdge } from '../league/state';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 
 /**
@@ -44,10 +45,24 @@ const RULES: Record<RuleSetId, RuleSet> = {
 export function ruleSetFor(world: World, team: Team): RuleSet {
   if (team.level !== 'D1') return RULES[({ D2: 'd2', D3: 'd3', NAIA: 'naia', JUCO: 'juco' } as const)[team.level as Exclude<Level, 'D1'>]];
   const tier = world.conferences[team.conferenceId]?.tier;
-  if (tier === 'power') return RULES['d1-power'];
+  if (tier === 'power') return current(world, team, RULES['d1-power']);
   // Opt-in status by school is an estimate: most upper mid-majors, some mid-majors, few low-majors.
   const odds = tier === 'high' ? 0.9 : tier === 'mid' ? 0.45 : 0.15;
-  return RULES[(hashString(`optin:${team.id}`) % 1000) / 1000 < odds ? 'd1-opt-in' : 'd1-other'];
+  return current(world, team, RULES[(hashString(`optin:${team.id}`) % 1000) / 1000 < odds ? 'd1-opt-in' : 'd1-other']);
+}
+
+/** Division I rules as they stand this year, after any votes and state laws (1.20, 8.22). */
+function current(world: World, team: Team, base: RuleSet): RuleSet {
+  const r = world.life?.rules;
+  if (!r) return base;
+  const edge = stateEdge(world, team);
+  if (edge === 1 && r.rosterD1 === 15 && r.seasons === 5 && r.clearinghouse !== 'off') return base;
+  const count = ({ 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen' } as Record<number, string>)[r.rosterD1] ?? 'Fifteen';
+  let summary = base.summary.replace('Fifteen roster spots.', `${count} roster spots.`);
+  if (r.clearinghouse === 'off') summary = summary.replace(/ and outside deals go through the clearinghouse/, ' and nobody reviews outside deals anymore').replace(/Outside deals go through the clearinghouse/, 'Nobody reviews outside deals anymore').replace(/, reviewed by the clearinghouse/, ', and nobody reviews them anymore');
+  if (r.seasons === 4) summary = summary.replace('Players get five seasons in five years.', 'Players who enroll now get four seasons.');
+  if (edge > 1) summary += ' State law here lets donors do more.';
+  return { ...base, clearinghouse: base.clearinghouse && r.clearinghouse !== 'off', seasons: r.seasons, target: Math.min(Math.max(base.target, r.rosterD1 - 2), r.rosterD1 - 1), outside: base.outside * edge, summary };
 }
 
 // ---------------- eligibility ----------------
@@ -61,13 +76,14 @@ const YEAR_INDEX = { FR: 0, SO: 1, JR: 2, SR: 3, GR: 4 } as const;
 export function eligibilityDone(p: Player, level: Level): boolean {
   if (level === 'JUCO') return YEAR_INDEX[p.classYear] >= (p.redshirted ? 2 : 1);
   if (p.classYear === 'GR') return true;
+  if (level === 'D1' && p.maxSeasons === 4 && p.classYear === 'SR') return !p.redshirted;
   if (p.classYear !== 'SR') return false;
   return level !== 'D1' && !p.redshirted;
 }
 
 export function seasonsLeft(p: Player, level: Level): number {
   if (level === 'JUCO') return Math.max(0, (p.redshirted ? 3 : 2) - YEAR_INDEX[p.classYear]);
-  const last = level === 'D1' || p.redshirted ? 5 : 4;
+  const last = (level === 'D1' && p.maxSeasons !== 4) || p.redshirted ? 5 : 4;
   return Math.max(0, last - YEAR_INDEX[p.classYear]);
 }
 

@@ -6,6 +6,7 @@ import { enterPortal, entryOdds } from '../roster/portal';
 import { isLeaving, listText, nm, openMarket, uncommit } from '../roster/recruiting';
 import { addDays, dayKey, seasonCalendar, weekday } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { showCaused } from '../league/state';
 import { recordNow, recordOf, teamGames } from '../season/standings';
 import {
   ageOf, coachTrait, endStop, ensureCareer, freshIds, isUser, jobValue, name, standing, startStop, tiesTo, typicalSalary, userOf, userTeam,
@@ -136,6 +137,7 @@ export function shortList(world: World, t: Team, rng: Rng): Candidate[] {
   for (const id in world.coaches) {
     const c = world.coaches[id];
     if (c.retired || moved.has(id) || isUser(world, id) || (c.teamId === t.id && c.role !== 'HC') || (c.interim && c.teamId !== t.id)) continue;
+    if (showCaused(world, id) && t.level !== 'JUCO' && t.level !== 'NAIA') continue;
     const cur = c.teamId ? world.teams[c.teamId] : null;
     if (cur ? c.role !== 'HC' && !REAL_ROLES.includes(c.role) : c.careerWins < 25) continue;
     if (taken.has(id) && !cur && world.coaches[id].stops?.at(-1)?.teamId === t.id) continue;

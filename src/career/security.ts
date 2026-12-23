@@ -3,6 +3,7 @@ import { Rng, clamp } from '../core/rng';
 import { gpaOf } from '../roster/locker';
 import { seasonCalendar, weekday } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { banFor } from '../league/state';
 import { recordNow } from '../season/standings';
 import { boosterRel } from './dept';
 import { fireUser } from './jobs';
@@ -31,6 +32,7 @@ export function setGoal(world: World, season: number, quiet = false): void {
   let rung = goalRung(world, t);
   if (tenure <= 0) rung -= rung >= 5 ? 1 : rung >= 2 ? 1 : 0;
   if (tenure >= 3 && (ad?.personality.ambition ?? 10) >= 15) rung += 1;
+  if (banFor(world, t.id, season)) rung = Math.min(rung, 3);
   rung = clamp(rung, 0, 8);
   const side: CareerGoal['side'] = ad?.priority === 'academics' ? 'grades' : ad?.priority === 'image' ? 'image' : ad?.priority === 'finances' ? 'gate' : ad?.priority === 'football' ? 'budget' : 'none';
   u.goal = { season, rung, text: GOAL_TEXT[rung], side };

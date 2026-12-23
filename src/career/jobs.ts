@@ -1,4 +1,4 @@
-import type { FacilityKey, HcContract, JobOpening, JobTalk, Team, UserCareer, World } from '../core/types';
+import type { HcContract, JobOpening, JobTalk, Team, UserCareer, World } from '../core/types';
 import { Rng, clamp, hashString } from '../core/rng';
 import { ensureStrategy } from '../coach/strategy';
 import { hash01 } from '../roster/market';
@@ -6,6 +6,8 @@ import { ensureProgram, type ActionResult } from '../roster/program';
 import { dropProgram } from '../roster/tick';
 import { addDays, dayKey, seasonCalendar } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { showCaused } from '../league/state';
+import { lostJob, newJob } from '../media/tick';
 import { recordOf } from '../season/standings';
 import { coachFallout, hire, shortList, vacate } from './carousel';
 import { standardBonus } from './create';
@@ -60,8 +62,10 @@ export function candidacy(world: World, t: Team): number {
   const form = recent.reduce((a, s) => a + (s.met === 'beat' ? 4 : s.met === 'met' ? 1.5 : s.met === 'missed' ? -4 : 0) + Math.max(0, s.run - 1) * 1.5, 0);
   const age = ageOf(world, c);
   return standing(world, c) + form + (tie === 'alma mater' ? 9 : tie === 'home state' ? 4 : tie ? 1.5 : 0) + (myAgent(u)?.skill ?? 0) * 0.35
-    + (u.loyalty - 50) * 0.07 - Math.max(0, age - 60) * 0.9 - (u.out ? u.out.carousels * 3 : 0) + (hash01(`like:${t.id}:${world.season}`) - 0.5) * 8;
+    + (u.loyalty - 50) * 0.07 + ((world.press?.rep.ads ?? 50) - 50) * 0.11 + ((world.press?.rep.coaches ?? 50) - 50) * 0.04 - (barred(world, c.id, t) ? 38 : 0) - Math.max(0, age - 60) * 0.9 - (u.out ? u.out.carousels * 3 : 0) + (hash01(`like:${t.id}:${world.season}`) - 0.5) * 8;
 }
+/** A show-cause order scares off every NCAA school. Junior colleges and the NAIA answer to someone else (12.18). */
+const barred = (world: World, coachId: string, t: Team) => showCaused(world, coachId) && t.level !== 'JUCO' && t.level !== 'NAIA';
 const sig = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Division I schools rarely look at a coach with nobody making calls for him, unless the resume is loud (12.08). */
@@ -442,6 +446,7 @@ export function takeTeam(world: World, teamId: string, k: HcContract, first: boo
     notify(st, world.date, { kind: 'career', teamId: t.id, title: `${name(c)} is introduced at ${short(world, t.id)}`, body: `${tiesTo(world, c, t) === 'alma mater' ? 'You held up the same colors you wore as a student. ' : ''}The band played, the cameras clicked, and ${last(world.admins[t.adId])} said the word "excited" six times. You inherit ${t.playerIds.length} players and a staff that is not sure it still has jobs.` });
   }
   setGoal(world, after ? world.season + 1 : world.season);
+  newJob(world, first);
 }
 
 /** Fired (12.16). The school pays what it owes, and your name takes a hit. */
@@ -469,6 +474,7 @@ export function fireUser(world: World, when: 'season' | 'midseason' | 'expired')
   u.called = {};
   world.seasonState!.followTeamId = null;
   vacate(world, t, 'fired', new Rng(`fired:${world.seed}:${day}`), true);
+  lostJob(world, t.id);
 }
 
 /** Walk away without another job. */
@@ -576,4 +582,3 @@ export function jobsDay(world: World, day: string): void {
   }
 }
 
-export const FACILITY_ASKS = FACILITIES.map((f) => f.key) as FacilityKey[];

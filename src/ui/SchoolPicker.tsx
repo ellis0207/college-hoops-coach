@@ -15,7 +15,7 @@ export function SchoolPicker({ onPick, placeholder, label, inputRef, initial = '
   const [sel, setSel] = useState(0);
   const [open, setOpen] = useState(false);
   const index = useMemo(
-    () => Object.values(world!.schools).map((s) => ({ s, key: `${s.short} ${s.name} ${s.nickname} ${s.city} ${s.state}`.toLowerCase() })),
+    () => Object.values(world!.schools).filter((s) => world!.teams[s.id]).map((s) => ({ s, key: `${s.short} ${s.name} ${s.nickname} ${s.city} ${s.state}`.toLowerCase() })),
     [world],
   );
   const results = useMemo(() => {
@@ -51,7 +51,7 @@ export function SchoolPicker({ onPick, placeholder, label, inputRef, initial = '
             <li key={s.id} role="option" aria-selected={i === sel}>
               <button className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(s.id)}>
                 <TeamBadge school={s} size={20} />
-                <span>{s.short}<small>{world!.conferences[s.conferenceId]?.short}</small></span>
+                <span>{s.short}<small>{world!.conferences[world!.teams[s.id].conferenceId]?.short}</small></span>
               </button>
             </li>
           ))}

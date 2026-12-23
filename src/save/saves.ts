@@ -4,6 +4,8 @@ import { WORLD_VERSION } from '../gen/world';
 import { ensureSeason } from '../season/season';
 import { addMissingClasses } from '../season/rollover';
 import { ensureRoster } from '../roster/office';
+import { ensureLife } from '../league/state';
+import { ensureMedia } from '../media/state';
 import { ensureCareer } from '../career/people';
 
 /** Save system (mechanics 14.04 and 14.05): browser save slots, autosave, file export and import. */
@@ -109,6 +111,12 @@ export function migrate(world: World): World {
   if (world.version < 4) {
     ensureCareer(world);
     world.version = 4;
+  }
+  // Version 5 added the media, and a sport that changes: realignment, rules and NCAA cases.
+  if (world.version < 5) {
+    ensureLife(world);
+    ensureMedia(world);
+    world.version = 5;
   }
   return world;
 }

@@ -17,6 +17,8 @@ import { capAudit, ensurePlayerIdCounter, freeJersey, makeWalkOn } from '../rost
 import { clearanceRisk, isLeaving, listText, nm, openClass, rerate } from '../roster/recruiting';
 import { eligibilityDone } from '../roster/rules';
 import { careerNewYear, careerRollover } from '../career/tick';
+import { leagueNewYear, leagueRollover } from '../league/tick';
+import { mediaRollover } from '../media/tick';
 
 /**
  * Season rollover (mechanic 2.20), on July 1: the season goes into the history books, seniors
@@ -87,7 +89,9 @@ export function rolloverSeason(world: World): void {
   // ---------- players leave, move and grow ----------
   const nextSeason = old.year + 1;
   const movers: { p: Player; from: Team; to: Team }[] = [];
-  const loose: { p: Player; from: Team }[] = [];
+  // Leagues change shape first. Players whose program is gone look for a new one.
+  mediaRollover(world);
+  const loose: { p: Player; from: Team }[] = leagueRollover(world, nextSeason);
   const graduates: string[] = [];
   const growthNotes: string[] = [];
   for (const t of Object.values(world.teams)) {
@@ -147,6 +151,7 @@ export function rolloverSeason(world: World): void {
       continue;
     }
     joinTeam(p, t);
+    if (t.level === 'D1' && world.life?.rules.seasons === 4) p.maxSeasons = 4;
     p.jersey = freeJersey(world, t, rng, p.jersey);
     if (walkOnSpot) { p.walkOn = true; p.scholarship = false; }
     if (contract) p.contract = contract;
@@ -177,6 +182,7 @@ export function rolloverSeason(world: World): void {
 
   // ---------- the new season begins ----------
   world.season = nextSeason;
+  leagueNewYear(world);
   world.roster.portal.open = false;
   addMissingClasses(world);
   const rivalries = old.rivalries.map((r) => ({ ...r, yearsLeft: r.yearsLeft - 1 }));

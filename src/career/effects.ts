@@ -41,6 +41,7 @@ export function coachPull(world: World, t: Team, p: Player): number {
   let v = (facilityEdge(t, 'locker') + facilityEdge(t, 'housing') + facilityEdge(t, 'practice') * 0.6 + facilityEdge(t, 'arena') * 0.6) * 0.42;
   v += (u.loyalty - 50) * 0.03 + (c.reputation - 40) * 0.035;
   if ((u.contract?.years ?? 3) <= 1) v -= 2.5;
+  v += ((world.press?.rep.recruits ?? 50) - 50) * 0.06;
   if (u.security < 25) v -= 3;
   v += ((t.dept?.spend.equipment ?? 1) - 1) * 0.9;
   const hs = p.status === 'hs';

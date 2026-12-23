@@ -27,4 +27,13 @@ describe('save system', () => {
     expect(Object.keys(back.teams).length).toBe(1530);
     console.log(`export size: ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
   });
+
+  it('brings a save from before the media phase up to date', async () => {
+    const old = structuredClone(world);
+    old.version = 4; delete old.press; delete old.life;
+    const { world: back } = await importWorld(await exportWorld(old, 'Old'));
+    expect(back.version).toBe(5);
+    expect(back.press!.news).toEqual([]);
+    expect(back.life!.rules.shotClock).toBe(30);
+  });
 });

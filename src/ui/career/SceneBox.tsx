@@ -55,7 +55,7 @@ export function Meetings() {
     <ul className="plain meetings">
       {list.map((p) => {
         const who = p.personId ? world!.admins[p.personId] ?? world!.coaches[p.personId] : null;
-        return <li key={p.id} className="row">{who && <Face face={who.face} size={40} />}<strong>{p.title}</strong><button className="primary small-btn" onClick={() => openScene(p)}>{p.kind === 'story' ? 'Take a look' : p.kind === 'reporter' ? 'Answer' : 'Take the meeting'}</button></li>;
+        return <li key={p.id} className="row">{who && <Face face={who.face} size={40} />}<strong>{p.title}</strong><button className="primary small-btn" onClick={() => openScene(p)}>{p.kind === 'story' || p.kind === 'x-storm' ? 'Take a look' : p.kind === 'x-series' ? 'Take the call' : p.kind === 'reporter' ? 'Answer' : 'Take the meeting'}</button></li>;
       })}
     </ul>
   );

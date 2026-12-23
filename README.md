@@ -22,6 +22,8 @@ npm run build    # production build into dist/
 | `src/gen/` | Generators: players, coaches, staff, admins, media, high schools, faces, the whole world. |
 | `src/roster/` | Roster building: recruiting, transfer portal, contracts and pay, morale and promises, player talks, development, the NBA Draft. `tick.ts` runs it all day by day. |
 | `src/career/` | Coaching career: creating your coach, the coaching carousel, contracts and offers, staff, the athletic department, meetings, legacy and the Hall of Fame. `tick.ts` runs it day by day; `effects.ts` is where it touches games and recruiting. |
+| `src/media/` | Headlines, press conferences, the social feed, awards, rivalries, coach relationships, storylines and reputations. `tick.ts` runs it day by day; `lines.ts` and `questions.ts` hold the writing. |
+| `src/league/` | The changing sport: realignment, the rulebook, programs coming and going, NCAA cases and penalties. |
 | `src/save/` | IndexedDB save slots, autosave, file export and import. |
 | `src/worker/` | World generation in a Web Worker. |
 | `src/ui/` | React screens. |
