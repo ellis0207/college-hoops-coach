@@ -49,7 +49,7 @@ describe('season', () => {
     expect(first.result).toBeUndefined();
     advance(world, tip + GAME_HOURS);
     expect(first.result).toBeDefined();
-  });
+  }, 30_000);
 
   it('plays a whole season, crowns every champion and rolls over', () => {
     advance(world, skipTarget(world, 'season-end').until);

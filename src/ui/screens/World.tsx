@@ -8,6 +8,10 @@ import { Stars, TeamBadge, TeamLink, money, readableOn } from '../bits';
 import { useGame } from '../store';
 import { courtFor, describeAtmosphere, uniformsFor, type Uniform } from '../../data/branding';
 import type { SchoolData } from '../../core/types';
+import { knowledgeWords, readOn } from '../../roster/program';
+import { offCourtTraits } from '../../roster/locker';
+import { FormerPlayer } from '../roster/Draft';
+import { PlayerPanels } from '../roster/PlayerPanels';
 import { ConfStandings, SeasonLine, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
@@ -274,13 +278,18 @@ function hometownLine(p: Player): string {
 
 export function PlayerPage({ id }: { id: string }) {
   const { world } = useGame();
+  useGame((g) => g.tick);
   const w = world!;
   const p = w.players[id];
   const team = p.teamId ? w.teams[p.teamId] : null;
   const school = team ? w.schools[team.schoolId] : null;
+  if (!p) return <FormerPlayer id={id} />;
   const hs = w.highSchools[p.highSchoolId];
-  const sw = describeStrengthsWeaknesses(p);
-  const scout = team ? w.coaches[team.staffIds[0]] ?? w.coaches[team.headCoachId] : null;
+  const read = readOn(w, p);
+  const sw = describeStrengthsWeaknesses(p, read);
+  const me = w.seasonState?.followTeamId ? w.teams[w.seasonState.followTeamId] : null;
+  const scout = me ? w.coaches[me.staffIds[0]] ?? w.coaches[me.headCoachId] : team ? w.coaches[team.staffIds[0]] ?? w.coaches[team.headCoachId] : null;
+  const traits = offCourtTraits(p);
   return (
     <div className="page narrow">
       <header className="player-head">
@@ -305,11 +314,13 @@ export function PlayerPage({ id }: { id: string }) {
       <article className="report">
         <h2>Scouting report</h2>
         {scout && <p className="byline">From {fullName(scout)}, {ROLE_LABEL[scout.role].toLowerCase()}</p>}
-        <p>He projects as {describeAbility(p)}. {describePotential(p)}</p>
+        <p>He projects as {describeAbility(p, read)}. {describePotential(p, read)}</p>
         <p>Best at {sw.strengths.join(' and ')}. Needs work on {sw.weaknesses.join(' and ')}.</p>
         <p>{describePersonality(p).join(' ')}</p>
-        <p className="muted">Wingspan {heightString(p.wingspanIn)}.</p>
+        {(p.teamId === me?.id || read >= 12) && traits.length > 0 && <p>{traits.join('. ')}.</p>}
+        <p className="muted">Wingspan {heightString(p.wingspanIn)}.{me && p.teamId !== me.id ? ` ${knowledgeWords(me.program?.scout[p.id] ?? 0)}` : ''}</p>
       </article>
+      <PlayerPanels p={p} />
     </div>
   );
 }
@@ -336,58 +347,6 @@ export function CoachPage({ id }: { id: string }) {
         <p>{describeCoach(c)}</p>
         <p>Likes to play {c.style.tempo >= 14 ? 'fast' : c.style.tempo <= 6 ? 'slow and deliberate' : 'at a moderate pace'}, running a {c.style.offense} offense and a {c.style.defense} defense.</p>
       </article>
-    </div>
-  );
-}
-
-export function RecruitsPage() {
-  const { world, go } = useGame();
-  const w = world!;
-  const years = [...new Set(Object.values(w.players).filter((p) => p.status === 'hs').map((p) => p.gradYear))].sort();
-  const [year, setYear] = useState(years[0]);
-  const [state, setState] = useState('');
-  const list = useMemo(
-    () => Object.values(w.players)
-      .filter((p) => p.status === 'hs' && p.gradYear === year && (!state || (state === 'INTL' ? p.hometown.country !== 'USA' : p.hometown.state === state)))
-      .sort((a, b) => b.stars - a.stars || a.lastName.localeCompare(b.lastName))
-      .slice(0, 300),
-    [w, year, state],
-  );
-  const states = [...new Set(Object.values(w.players).filter((p) => p.status === 'hs').map((p) => p.hometown.state).filter(Boolean))].sort();
-  return (
-    <div className="page">
-      <h1 className="page-title">High school prospects</h1>
-      <p className="lede">Star ratings come from the recruiting services. They are often right and sometimes badly wrong.</p>
-      <div className="filters">
-        <div className="segmented">
-          {years.map((y) => <button key={y} className={y === year ? 'on' : ''} onClick={() => setYear(y)}>Class of {y}</button>)}
-        </div>
-        <label className="inline">
-          From
-          <select value={state} onChange={(e) => setState(e.target.value)}>
-            <option value="">everywhere</option>
-            <option value="INTL">outside the US</option>
-            {states.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-      </div>
-      <table className="table">
-        <thead><tr><th></th><th>Prospect</th><th>Pos</th><th>Ht</th><th>Hometown</th><th>School</th><th>Rating</th></tr></thead>
-        <tbody>
-          {list.map((p) => (
-            <tr key={p.id} className="clickable" onClick={() => go({ page: 'player', id: p.id })}>
-              <td className="face-cell"><Face face={p.face} size={34} /></td>
-              <td><strong>{fullName(p)}</strong></td>
-              <td>{p.position}</td>
-              <td>{heightString(p.heightIn)}</td>
-              <td>{hometownLine(p)}</td>
-              <td>{w.highSchools[p.highSchoolId]?.name}</td>
-              <td><Stars n={p.stars} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {list.length === 300 && <p className="muted">Showing the top 300.</p>}
     </div>
   );
 }

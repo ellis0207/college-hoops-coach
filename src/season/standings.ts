@@ -43,6 +43,18 @@ export function records(state: SeasonState): Map<string, Record_> {
   return recs;
 }
 
+const snaps = new WeakMap<SeasonState, { key: string; recs: Map<string, Record_> }>();
+/** A team's record as of this hour. Skips the game count, so it is cheap to call for every player. */
+export function recordNow(world: World, id: string): Record_ {
+  const state = world.seasonState;
+  if (!state) return empty();
+  const d = world.date;
+  const key = `${d.year}-${d.month}-${d.day}-${d.hour}`;
+  let snap = snaps.get(state);
+  if (snap?.key !== key) { snap = { key, recs: records(state) }; snaps.set(state, snap); }
+  return snap!.recs.get(id) ?? empty();
+}
+
 export const recordOf = (state: SeasonState, id: string): Record_ => records(state).get(id) ?? empty();
 export const wl = (r: Record_) => `${r.w}-${r.l}`;
 export const confWl = (r: Record_) => `${r.cw}-${r.cl}`;

@@ -3,7 +3,12 @@ import { SchoolPicker } from './SchoolPicker';
 import { GamePage } from './screens/Game';
 import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
-import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, RecruitsPage, TeamPage } from './screens/World';
+import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, TeamPage } from './screens/World';
+import { RecruitingPage } from './roster/Recruiting';
+import { PortalPage } from './roster/Portal';
+import { MyTeamPage } from './roster/MyTeam';
+import { DraftPage } from './roster/Draft';
+import { TalkBox } from './roster/TalkBox';
 import { SavesPage } from './screens/Saves';
 import { LivePage } from './screens/Live';
 import { StrategyPage } from './screens/Strategy';
@@ -12,14 +17,17 @@ import { BoxPage, ClockBar, InboxPage, OfficePage, RankingsPage, ScoresPage, Sta
 const NAV: { label: string; route: Route }[] = [
   { label: 'Office', route: { page: 'office' } },
   { label: 'Inbox', route: { page: 'inbox' } },
+  { label: 'My team', route: { page: 'myteam' } },
   { label: 'Strategy', route: { page: 'strategy' } },
+  { label: 'Recruiting', route: { page: 'recruiting' } },
+  { label: 'Transfer portal', route: { page: 'portal' } },
   { label: 'Scoreboard', route: { page: 'scores' } },
   { label: 'Rankings', route: { page: 'rankings' } },
   { label: 'Tournaments', route: { page: 'tourneys' } },
   { label: 'Stats', route: { page: 'stats' } },
   { label: 'Conferences', route: { page: 'home' } },
   { label: 'Play a game', route: { page: 'game' } },
-  { label: 'Prospects', route: { page: 'recruits' } },
+  { label: 'NBA Draft', route: { page: 'draft' } },
   { label: 'Media', route: { page: 'media' } },
   { label: 'Save and load', route: { page: 'saves' } },
 ];
@@ -30,6 +38,7 @@ export function Shell() {
   const { world, route, go, back, history, saveName, live } = useGame();
   useGame((s) => s.tick);
   const unread = unreadCount(world!.seasonState);
+  const waiting = world!.seasonState?.followTeamId ? world!.teams[world!.seasonState.followTeamId].program?.pending.length ?? 0 : 0;
 
   // Autosave every few minutes while a world is open.
   useEffect(() => {
@@ -57,6 +66,7 @@ export function Shell() {
             <li key={n.label}>
               <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>
                 {n.label}{n.route.page === 'inbox' && unread ? <span className="rail-count">{unread}</span> : null}
+                {n.route.page === 'myteam' && waiting ? <span className="rail-count" title="Players waiting to talk">{waiting}</span> : null}
               </button>
             </li>
           ))}
@@ -69,6 +79,7 @@ export function Shell() {
         {history.length > 0 && <button className="back" onClick={back}>Back</button>}
         <Page route={route} />
       </main>
+      <TalkBox />
     </div>
   );
 }
@@ -89,7 +100,10 @@ function Page({ route }: { route: Route }) {
     case 'team': return <TeamPage id={route.id} />;
     case 'player': return <PlayerPage id={route.id} />;
     case 'coach': return <CoachPage id={route.id} />;
-    case 'recruits': return <RecruitsPage />;
+    case 'recruiting': return <RecruitingPage key={route.tab ?? 'board'} tab={route.tab} />;
+    case 'portal': return <PortalPage />;
+    case 'myteam': return <MyTeamPage key={route.tab ?? 'roster'} tab={route.tab} />;
+    case 'draft': return <DraftPage />;
     case 'media': return <MediaPage />;
     case 'saves': return <SavesPage />;
     case 'game': return <GamePage homeId={route.homeId} />;

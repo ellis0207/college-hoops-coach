@@ -26,13 +26,15 @@ const ABILITY_WORDS: [number, string][] = [
 
 export function describeAbility(p: Player, observerSkill = 12): string {
   const v = noisy(overall(p.ratings, p.position), observerSkill, `abl:${p.id}`);
-  return ABILITY_WORDS.find(([t]) => v >= t)![1];
+  // A shaky read on a weak player can land below the scale.
+  return (ABILITY_WORDS.find(([t]) => v >= t) ?? ABILITY_WORDS[ABILITY_WORDS.length - 1])[1];
 }
 
 export function describePotential(p: Player, observerSkill = 12): string {
   const ovr = overall(p.ratings, p.position);
-  const room = noisy(p.potential, observerSkill, `pot:${p.id}`) - ovr;
-  if (p.potential >= 85 && room > 8) return 'The ceiling is an NBA player.';
+  const ceiling = noisy(p.potential, observerSkill, `pot:${p.id}`);
+  const room = ceiling - ovr;
+  if (ceiling >= 85 && room > 8) return 'The ceiling is an NBA player.';
   if (room > 18) return 'Raw, but the upside is huge.';
   if (room > 10) return 'Still has a lot of room to grow.';
   if (room > 5) return 'Should keep getting better.';

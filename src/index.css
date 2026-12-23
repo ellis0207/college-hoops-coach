@@ -305,3 +305,35 @@ button.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
 .num-input { width: 5rem; font: inherit; padding: 0.2rem 0.3rem; }
 .presets { margin-top: 1rem; }
 .presets input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 4px; }
+
+/* ---- Roster building (Phase 5) ---- */
+.rail { overflow-y: auto; }
+.rail li button { padding-top: 0.48rem; padding-bottom: 0.48rem; }
+.ctl-msg.bad { background: #FBEAE8; border-left-color: var(--danger); }
+.delegate { margin: 0.4rem 0 1rem; font-size: 0.95rem; max-width: 80ch; }
+.spaced { margin-top: 1rem; }
+.deal input[inputmode], .ctl-field input:not([type]) { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 4px; }
+.recruit-panel { margin-top: 2rem; border-top: 4px solid var(--broadcast); }
+.recruit-panel h2 { margin-top: 1rem; }
+.recruit-panel h3 { margin-top: 1.6rem; }
+.recruit-panel > .row { margin: 0.6rem 0; }
+.recruit-panel select, .table select, .plain select { font: inherit; font-size: 0.92rem; padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); max-width: 100%; }
+.action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; margin: 0.8rem 0; }
+.action { display: flex; flex-direction: column; gap: 0.15rem; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0.55rem 0.7rem; color: var(--ink); }
+.action:hover:not(:disabled) { border-color: var(--broadcast); }
+.action:disabled { background: #EBEEF2; cursor: not-allowed; }
+.action.risky { border-left: 4px solid var(--danger); }
+.ghost.danger { color: var(--danger); border-color: var(--danger); }
+.talkbox { max-height: 92vh; overflow-y: auto; max-width: 720px; }
+.talkbox:focus { outline: none; }
+.talkbox h2 { margin: 0 0 0.3rem; }
+.talk-head { display: flex; gap: 1rem; align-items: flex-start; }
+.talk-head p { margin: 0; }
+.talk-line { font-size: 1.2rem; }
+.talk-reply { border-left: 4px solid var(--court); padding-left: 0.9rem; }
+.talk-options { list-style: none; padding: 0; margin: 0 0 0.8rem; display: grid; gap: 0.4rem; }
+.talk-options .talk { width: 100%; flex-direction: row; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0.7rem; }
+.talk-options .talk:hover { border-color: var(--broadcast); }
+.picker-narrow { max-width: 340px; }
+.picker-narrow input { width: 100%; font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; }
+.nowrap { white-space: nowrap; }

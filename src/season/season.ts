@@ -1,4 +1,4 @@
-import type { GameDate, InboxItem, Level, SchedGame, SeasonState, StatLine, World } from '../core/types';
+import type { Level, SchedGame, SeasonState, StatLine, World } from '../core/types';
 import { Rng } from '../core/rng';
 import { simulatePrepared } from '../sim/engine';
 import { prepareTeam } from '../sim/prep';
@@ -9,7 +9,10 @@ import { GAME_HOURS, buildSchedule } from './schedule';
 import { apRank, computeRatings, runPoll } from './ratings';
 import { advanceTourney, gameById, confTourneyDrawDay, createConfTourney, createLevelChampionship, createNcaaTournament, createNitCbi, levelChampDrawDay, selectField } from './tourneys';
 import { recordOf, wl } from './standings';
+import { notify } from './inbox';
 import { rolloverSeason } from './rollover';
+import { rosterDay, rosterEvening } from '../roster/tick';
+import { ensureRoster } from '../roster/office';
 
 /**
  * The season loop (mechanics 2.01-2.03, 2.20): an hour-by-hour clock that plays every scheduled
@@ -18,7 +21,7 @@ import { rolloverSeason } from './rollover';
  */
 
 import { STAT_KEYS } from './stats';
-export { STAT_KEYS };
+export { STAT_KEYS, notify };
 
 export function createSeasonState(world: World, prevRivalries: SeasonState['rivalries'] = [], followTeamId: string | null = null): SeasonState {
   const rng = new Rng(`season:${world.seed}:${world.season}`);
@@ -50,6 +53,7 @@ export function createSeasonState(world: World, prevRivalries: SeasonState['riva
 export function ensureSeason(world: World): SeasonState {
   if (!world.seasonState) world.seasonState = createSeasonState(world);
   world.history ??= [];
+  ensureRoster(world);
   return world.seasonState;
 }
 
@@ -112,6 +116,8 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
       if (ratingsDirty) { computeRatings(world, state); ratingsDirty = false; }
       if (state.games.length !== index.count) index = indexGames(state);
     }
+
+    if (hour === 22) rosterEvening(world, day);
 
     // Scheduled tasks within the day.
     const cal = seasonCalendar(state.year);
@@ -217,6 +223,7 @@ function dailyTasks(world: World, state: SeasonState, day: DayKey) {
       }
     }
   }
+  rosterDay(world, day);
   const cal = seasonCalendar(state.year);
   state.phase = day < cal.opening ? 'preseason' : day <= cal.regularEnd ? 'regular' : day <= cal.title ? 'postseason' : 'offseason';
   // Keep box scores for the followed team, NCAA games and the last two days.
@@ -258,6 +265,11 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
       s[2] += Math.round(l.seconds); s[3] += l.pts; s[4] += l.fgm; s[5] += l.fga; s[6] += l.tpm; s[7] += l.tpa; s[8] += l.ftm; s[9] += l.fta;
       s[10] += l.oreb; s[11] += l.dreb; s[12] += l.ast; s[13] += l.stl; s[14] += l.blk; s[15] += l.tov; s[16] += l.pf;
     }
+  }
+  // Suspensions count down a game at a time.
+  for (const id of [g.homeId, g.awayId]) for (const pid of world.teams[id].playerIds) {
+    const p = world.players[pid];
+    if (p?.suspension && --p.suspension.games <= 0) delete p.suspension;
   }
   const hc = (id: string) => world.coaches[world.teams[id].headCoachId];
   const homeWon = g.result.hs > g.result.as;
@@ -344,11 +356,6 @@ function eventBody(_world: World, state: SeasonState, ev: CalendarEvent): string
     case 'portal-open': return 'Players can enter the transfer portal for the next 15 days.';
     default: return longDate(ev.day);
   }
-}
-
-export function notify(state: SeasonState, date: GameDate, m: Omit<InboxItem, 'id' | 'day' | 'hour' | 'read'>): void {
-  state.inbox.push({ ...m, id: state.nextInboxId++, day: dayKey(date), hour: date.hour, read: false });
-  if (state.inbox.length > 400) state.inbox.splice(0, state.inbox.length - 400);
 }
 
 interface GameIndex { count: number; byDayHour: Map<string, SchedGame[]>; keyOf: Map<number, string> }
