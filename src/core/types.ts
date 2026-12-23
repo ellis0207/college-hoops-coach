@@ -189,6 +189,8 @@ export interface Player {
   gpa?: number;
   /** Sitting out this season to save a year (levels that still have redshirts). */
   redshirting?: 'planned' | 'medical';
+  /** Set when he enrolled under a rule that shortens a career. */
+  maxSeasons?: number;
   /** For players who could come back for another year: decided after the season. */
   returning?: boolean;
   draft?: { declared?: string; withdrew?: boolean; staying?: boolean };
@@ -300,6 +302,10 @@ export interface ProgramState {
   nextTalkId: number;
   /** Rolling academic progress, 0-1 (hidden; shown in words). */
   apr: number;
+  /** Seasons in a row under the academic line. */
+  aprMisses?: number;
+  /** What the compliance office has asked you to be careful about. */
+  flags?: { day: string; text: string }[];
   preseasonWalkOns?: number;
 }
 
@@ -384,7 +390,7 @@ export interface Coach {
 }
 
 export interface CoachStop { teamId: string; role: StaffRole; from: number; to?: number; w?: number; l?: number; left?: 'fired' | 'left' | 'retired' }
-export interface CoachHonors { tourneys: number; finalFours: number; titles: number; conf: number }
+export interface CoachHonors { tourneys: number; finalFours: number; titles: number; conf: number; coy?: number }
 
 export type AdminRole = 'AD' | 'PRESIDENT' | 'BOOSTER';
 export interface AdminPerson {
@@ -558,6 +564,10 @@ export interface World {
   history?: SeasonHistory[];
   roster?: RosterWorld;
   career?: CareerWorld;
+  /** Headlines, social posts, reporters, reputations, rivalries and awards (Phase 7). */
+  press?: MediaWorld;
+  /** Realignment, rule changes, NCAA cases and programs coming and going (Phase 7). */
+  life?: LeagueLife;
 }
 
 export type GameKind = 'conf' | 'nonconf' | 'mte' | 'conf-tourney' | 'ncaa' | 'nit' | 'cbi' | 'level-champ' | 'exhibition';
@@ -680,6 +690,8 @@ export interface DeptState {
   ticket: number;
   project?: Project;
   gate: { games: number; fans: number; seats: number; money: number; last: { gameId: number; fans: number }[] };
+  /** How seriously the compliance office is staffed (11.14). Missing means normal. */
+  compliance?: 0 | 1 | 2;
   /** Day of the last request, by kind. */
   asked: Record<string, string>;
   donations: number;
@@ -757,6 +769,8 @@ export interface CareerSeason {
   topRecruits: number;
   drafted: number;
   partial?: boolean;
+  /** Erased by the NCAA: what the season was before it was vacated. */
+  vacated?: string;
 }
 
 export interface CareerGoal {
@@ -863,4 +877,184 @@ export interface CareerWorld {
   due: { teamId: string; day: string; why: 'fired' | 'retired' }[];
   moves: CoachMove[];
   user?: UserCareer;
+}
+
+// ---------------- media (Phase 7, Part 13) ----------------
+
+export type NewsScope = 'national' | 'conference' | 'local';
+export type NewsTopic = 'game' | 'rumor' | 'injury' | 'hire' | 'recruiting' | 'rankings' | 'bubble' | 'award' | 'hall' | 'rivalry' | 'controversy' | 'ncaa' | 'league' | 'opinion' | 'story' | 'quote';
+
+export interface NewsItem {
+  id: number;
+  day: string;
+  scope: NewsScope;
+  topic: NewsTopic;
+  title: string;
+  body: string;
+  byId?: string;
+  teamIds: string[];
+  confId?: string;
+  /** About you. */
+  you?: boolean;
+  big?: boolean;
+}
+
+export type PosterKind = 'fan' | 'player' | 'recruit' | 'media' | 'coach' | 'school' | 'you';
+export interface SocialPost {
+  id: number;
+  day: string;
+  by: PosterKind;
+  name: string;
+  handle: string;
+  /** Player, coach or reporter behind the account. */
+  personId?: string;
+  teamId?: string;
+  text: string;
+  likes: number;
+  replies?: { name: string; text: string }[];
+}
+
+export interface BoardThread { id: number; day: string; teamId: string; title: string; posts: { name: string; text: string }[] }
+
+export interface AwardWinner { id: string; kind: 'player' | 'coach'; name: string; teamId: string; note?: string }
+export interface AwardRow { season: number; day: string; level: Level; award: string; scope: 'national' | string; winners: AwardWinner[] }
+
+export interface PowerRanking { day: string; byId: string; rows: { teamId: string; prev: number | null; note: string }[] }
+export interface PreseasonPicks { season: number; conf: Record<string, string[]>; allAmericans: AwardWinner[] }
+
+/** How two programs feel about each other (13.15). `heat` is hidden. */
+export interface RivalryFile { a: string; b: string; heat: number; notes: { day: string; text: string }[]; name?: string }
+/** How another head coach feels about you, -100 to 100, hidden (13.16). */
+export interface CoachBond { v: number; notes: { day: string; text: string }[]; called?: string }
+
+/** Hidden 0-100 standing with each group (13.13). Your national name, players and AD live elsewhere. */
+export interface Reputations { recruits: number; coaches: number; ads: number; media: number; fans: number; rivals: number }
+
+export type PresserKind = 'pregame' | 'postgame' | 'signing' | 'hired' | 'fired' | 'media-day' | 'selection' | 'season-end' | 'sanction' | 'radio' | 'podcast' | 'one-on-one' | 'sideline';
+export interface PresserQuestion { q: string; byId?: string; vars: Record<string, string> }
+export interface PresserState {
+  id: number;
+  kind: PresserKind;
+  day: string;
+  /** Last day you can still show up. */
+  until: string;
+  title: string;
+  place: string;
+  gameId?: number;
+  oppId?: string;
+  qs: PresserQuestion[];
+  step: number;
+  said: { q: string; a: string; reply: string }[];
+}
+
+export type StoryKind = 'redemption' | 'homecoming' | 'enemy-lines' | 'underdog' | 'hot-seat' | 'old-boss' | 'farewell' | 'builder';
+export interface Storyline { id: number; kind: StoryKind; season: number; started: string; stage: number; branch?: string; teamId: string; otherId?: string; done?: 'good' | 'bad' }
+
+export interface MediaWorld {
+  nextId: number;
+  news: NewsItem[];
+  social: SocialPost[];
+  boards: BoardThread[];
+  /** Template lines used lately, so they don't repeat (13.22). */
+  used: Record<string, number[]>;
+  awards: AwardRow[];
+  power: PowerRanking[];
+  preseason?: PreseasonPicks;
+  bubble?: { day: string; byId?: string; in: string[]; out: string[] };
+  hall: { season: number; names: { name: string; note: string; you?: boolean }[] }[];
+  /** Best single games of the week, for player of the week. */
+  week: { id: string; teamId: string; v: number; line: string }[];
+  rivals: Record<string, RivalryFile>;
+  bonds: Record<string, CoachBond>;
+  /** Hidden 0-100: how each reporter feels about you. */
+  reporters: Record<string, number>;
+  rep: Reputations;
+  pressers: PresserState[];
+  /** Which press conferences you do yourself. */
+  mode: 'all' | 'big' | 'staff';
+  posts: { day: string; kind: string }[];
+  stories: Storyline[];
+  /** Things you said that the next result will judge. */
+  bets: { kind: 'guarantee' | 'callout'; day: string; oppId?: string; text: string }[];
+  /** Trouble that is still in the news (13.17). */
+  storm?: { text: string; until: string; kind: string };
+}
+
+// ---------------- the changing sport (Phase 7: 1.19-1.21, 8.22, 11.14-11.17, 12.18) ----------------
+
+export interface ConfMove {
+  id: number;
+  teamId: string;
+  from: string;
+  to: string;
+  /** Day the talk started, and the day it becomes official or dies. */
+  rumored: string;
+  official: string;
+  /** First season in the new league. */
+  season: number;
+  status: 'rumor' | 'announced' | 'done' | 'dead';
+  why: string;
+}
+
+export interface Rulebook {
+  shotClock: number;
+  capMult: number;
+  clearinghouse: 'on' | 'strict' | 'off';
+  /** Seasons a Division I player gets if he enrolls now. */
+  seasons: number;
+  rosterD1: number;
+  /** States whose laws let schools and donors do more, 1 is no difference. */
+  states: Record<string, number>;
+  /** A national law that overrides state rules. */
+  federal: boolean;
+}
+
+export interface RuleChange {
+  id: number;
+  rule: string;
+  title: string;
+  text: string;
+  data?: Record<string, string>;
+  proposed: string;
+  vote: string;
+  /** First season it applies. */
+  season: number;
+  status: 'proposed' | 'passed' | 'failed' | 'active' | 'replaced';
+}
+
+export interface NcaaPenalties { ban: number; cuts: number; cutYears: number; limitDays: number; showCause: number; vacate: boolean; fine: number; probation: number }
+export interface NcaaCase {
+  id: number;
+  teamId: string;
+  coachId: string;
+  kind: 'recruiting' | 'academic';
+  /** Hidden 0-100. */
+  severity: number;
+  opened: string;
+  stage: 'notice' | 'hearing' | 'ruling' | 'closed';
+  next: string;
+  charges: string[];
+  stance?: 'cooperate' | 'self' | 'fight' | 'blame';
+  selfBan?: number;
+  yours: boolean;
+  /** Season being looked at, for wins that could come off the books. */
+  season: number;
+  ruling?: { day: string; text: string; penalties: NcaaPenalties };
+}
+
+export interface LeagueLife {
+  nextId: number;
+  rules: Rulebook;
+  changes: RuleChange[];
+  moves: ConfMove[];
+  programs: { day: string; season: number; kind: 'up' | 'new' | 'closed'; teamId: string; name: string; text: string; done: boolean; to?: string }[];
+  cases: NcaaCase[];
+  /** Seasons each team is kept out of the postseason, and why. */
+  bans: Record<string, { season: number; why: 'ncaa' | 'grades' | 'transition' }[]>;
+  /** Coaches under a show-cause order, through this season. */
+  showCause: Record<string, number>;
+  /** Scholarships taken away, through a season. */
+  cuts: Record<string, { n: number; until: number }>;
+  probation: Record<string, number>;
+  lastWave: number;
 }

@@ -3,6 +3,7 @@ import { Rng, clamp, hashString } from '../core/rng';
 import { overall } from '../gen/player';
 import { strengthToQuality } from '../gen/world';
 import { ruleSetFor, revenueCap } from './rules';
+import { stateEdge } from '../league/state';
 import { nilExtra } from '../career/effects';
 
 /**
@@ -64,7 +65,7 @@ export function shareBudget(world: World, t: Team): number {
   const s = world.schools[t.schoolId];
   const football = rules.id === 'd1-power';
   const slice = football ? 0.1 + s.basketballPriority * 0.035 + (t.fanMood - 50) / 1500 : 0.02 + (t.prestige / 100) * 0.1 + s.basketballPriority * 0.006;
-  return tidy(revenueCap(world.season) * clamp(slice, 0.01, 0.4));
+  return tidy(revenueCap(world.season) * (world.life?.rules.capMult ?? 1) * clamp(slice, 0.01, 0.4));
 }
 
 /** What boosters put in through the collective: donors, fan base, winning and the coach's pull. */
@@ -75,7 +76,7 @@ export function collectiveBudget(world: World, t: Team): number {
   const hc = world.coaches[t.headCoachId];
   const wealth = t.boosterIds.reduce((a, id) => a + (world.admins[id]?.wealth ?? 0), 0);
   const base = 13_500_000 * Math.exp((0.3 * (t.prestige - 90)) / 5.6) * 1.06 ** Math.max(0, world.season - 2026);
-  return tidy(base * (0.7 + s.fanBase * 0.08) * (0.75 + t.fanMood / 200) * (0.85 + ((hc?.skills.networking ?? 10) / 20) * 0.3) + Math.min(wealth, base) * 0.15) + nilExtra(world, t);
+  return tidy(base * (0.7 + s.fanBase * 0.08) * (0.75 + t.fanMood / 200) * (0.85 + ((hc?.skills.networking ?? 10) / 20) * 0.3) + Math.min(wealth, base) * 0.15) * stateEdge(world, t) + nilExtra(world, t);
 }
 
 export function totalBudget(world: World, t: Team): number {
@@ -168,7 +169,8 @@ export function termsAppeal(world: World, p: Player, t: Team, c: ContractTerms):
 export function clearinghouseOdds(world: World, p: Player, t: Team, amount: number, heat: number): number {
   if (!ruleSetFor(world, t).clearinghouse || amount < 15_000) return 1;
   const ratio = amount / Math.max(5000, marketValue(world, p));
-  return clamp(1.02 - Math.max(0, ratio - 1) * 0.75 - heat / 400, 0.05, 0.98);
+  const strict = world.life?.rules.clearinghouse === 'strict';
+  return clamp((strict ? 0.96 : 1.02) - Math.max(0, ratio - (strict ? 0.9 : 1)) * (strict ? 1.15 : 0.75) - heat / 400, 0.05, 0.98);
 }
 
 export function makeContract(world: World, p: Player, t: Team, terms: ContractTerms, day: string, rng: Rng, addDays: (d: string, n: number) => string): Contract {

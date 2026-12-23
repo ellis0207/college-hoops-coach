@@ -30,7 +30,7 @@ export type Route =
   | { page: 'office' }
   | { page: 'inbox' }
   | { page: 'scores'; day?: string }
-  | { page: 'rankings'; tab?: 'ap' | 'coaches' | 'net' | 'bracketology' }
+  | { page: 'rankings'; tab?: 'ap' | 'coaches' | 'net' | 'bracketology' | 'power' | 'preseason' }
   | { page: 'tourneys'; id?: string }
   | { page: 'stats'; level?: string }
   | { page: 'box'; gameId: number }
@@ -45,12 +45,12 @@ export type Route =
   | { page: 'portal' }
   | { page: 'myteam'; tab?: 'roster' | 'locker' | 'money' }
   | { page: 'draft' }
-  | { page: 'media' }
+  | { page: 'media'; tab?: 'headlines' | 'social' | 'boards' | 'press' | 'rivals' | 'sport' | 'awards' | 'people' }
   | { page: 'create' }
   | { page: 'career'; tab?: 'now' | 'history' | 'tree' | 'records' }
   | { page: 'jobs'; tab?: 'talks' | 'market' | 'coaches' }
   | { page: 'staff' }
-  | { page: 'program'; tab?: 'budget' | 'facilities' | 'donors' | 'tickets' }
+  | { page: 'program'; tab?: 'budget' | 'facilities' | 'donors' | 'tickets' | 'compliance' }
   | { page: 'saves' }
   | { page: 'game'; homeId?: string };
 
@@ -91,6 +91,9 @@ interface GameState {
   openScene: (p: PendingScene) => void;
   answerScene: (optionId: string) => void;
   closeScene: () => void;
+  /** The press conference on screen, by id (13.08). */
+  presser: number | null;
+  openPresser: (id: number | null) => void;
   live: LiveSession | null;
   /** Start a live game: a scheduled one (moves the clock to tip first) or an exhibition. */
   startLive: (o: { gameId?: number; homeId?: string; awayId?: string; neutral?: boolean; coach: 'home' | 'away' | null }) => Promise<string | null>;
@@ -179,6 +182,8 @@ export const useGame = create<GameState>((set, get) => ({
     set((s) => ({ scene: { scene: cur.scene, reply }, tick: s.tick + 1 }));
   },
   closeScene: () => set({ scene: null }),
+  presser: null,
+  openPresser: (presser) => { if (!get().busy) set({ presser }); },
   live: null,
   startLive: async ({ gameId, homeId, awayId, neutral, coach }) => {
     let w = get().world;
@@ -212,7 +217,7 @@ export const useGame = create<GameState>((set, get) => ({
       away = prepareTeam(w, awayId);
     }
     const ctl = coach ? newControl(coach) : null;
-    const gen = runGame(home, away, { seed, neutral, playByPlay: true, live: true }, ctl ?? undefined);
+    const gen = runGame(home, away, { seed, neutral, playByPlay: true, live: true, shotClock: w.life?.rules.shotClock }, ctl ?? undefined);
     const first = gen.next();
     set({ live: { gen, ctl, view: first.done ? null : first.value, result: first.done ? first.value : null, gameId: gid, homeId: homeId!, awayId: awayId!, seed, recorded: false }, route: { page: 'live' } });
     return null;
@@ -259,7 +264,7 @@ export const useGame = create<GameState>((set, get) => ({
       }
     }
   },
-  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: world && !world.career?.user && !world.seasonState?.followTeamId ? { page: 'create' } : { page: 'office' }, history: [], note: null, scene: null, talk: null }),
+  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: world && !world.career?.user && !world.seasonState?.followTeamId ? { page: 'create' } : { page: 'office' }, history: [], note: null, scene: null, talk: null, presser: null }),
   setSlot: (slot, saveName) => set({ slot, saveName }),
   go: (route) => set((s) => ({ route, note: null, history: [...s.history.slice(-30), s.route] })),
   back: () => set((s) => (s.history.length ? { route: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s)),

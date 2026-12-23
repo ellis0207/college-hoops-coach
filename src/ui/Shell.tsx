@@ -3,12 +3,14 @@ import { SchoolPicker } from './SchoolPicker';
 import { GamePage } from './screens/Game';
 import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
-import { CoachPage, ConferencePage, Home, MediaPage, PlayerPage, TeamPage } from './screens/World';
+import { CoachPage, ConferencePage, Home, PlayerPage, TeamPage } from './screens/World';
 import { RecruitingPage } from './roster/Recruiting';
 import { PortalPage } from './roster/Portal';
 import { MyTeamPage } from './roster/MyTeam';
 import { DraftPage } from './roster/Draft';
 import { TalkBox } from './roster/TalkBox';
+import { MediaPage } from './media/Media';
+import { PressBox } from './media/PressBox';
 import { SceneBox } from './career/SceneBox';
 import { CreatePage } from './career/Create';
 import { CareerPage } from './career/Career';
@@ -54,6 +56,7 @@ export function Shell() {
   // Pages that need a team or a coach only show once you have one.
   const nav = NAV.filter((n) => (me ? me.status === 'employed' || !['myteam', 'strategy', 'recruiting', 'portal', 'staff', 'program'].includes(n.route.page) : !['staff', 'program', 'career', 'jobs'].includes(n.route.page)));
   const meetings = me?.scenes.length ?? 0;
+  const asked = me ? world!.press?.pressers.length ?? 0 : 0;
   const talks = me?.jobs.filter((j) => j.stage !== 'waiting').length ?? 0;
 
   // Autosave every few minutes while a world is open.
@@ -84,6 +87,7 @@ export function Shell() {
               <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>
                 {n.label}{n.route.page === 'inbox' && unread ? <span className="rail-count">{unread}</span> : null}
                 {n.route.page === 'career' && meetings ? <span className="rail-count" title="People waiting to meet with you">{meetings}</span> : null}
+                {n.route.page === 'media' && asked ? <span className="rail-count" title="Reporters waiting for you">{asked}</span> : null}
                 {n.route.page === 'jobs' && talks ? <span className="rail-count" title="Schools waiting on you">{talks}</span> : null}
                 {n.route.page === 'myteam' && waiting ? <span className="rail-count" title="Players waiting to talk">{waiting}</span> : null}
               </button>
@@ -100,6 +104,7 @@ export function Shell() {
       </main>
       <TalkBox />
       <SceneBox />
+      <PressBox />
     </div>
   );
 }
@@ -109,7 +114,7 @@ function Page({ route }: { route: Route }) {
     case 'office': return <OfficePage />;
     case 'inbox': return <InboxPage />;
     case 'scores': return <ScoresPage key={route.day ?? 'today'} day={route.day} />;
-    case 'rankings': return <RankingsPage tab={route.tab} />;
+    case 'rankings': return <RankingsPage key={route.tab ?? 'ap'} tab={route.tab} />;
     case 'tourneys': return <TourneysPage key={route.id ?? 'list'} id={route.id} />;
     case 'stats': return <StatsPage />;
     case 'box': return <BoxPage gameId={route.gameId} />;
@@ -129,7 +134,7 @@ function Page({ route }: { route: Route }) {
     case 'jobs': return <JobsPage key={route.tab ?? 'talks'} tab={route.tab} />;
     case 'staff': return <StaffPage />;
     case 'program': return <ProgramPage key={route.tab ?? 'budget'} tab={route.tab} />;
-    case 'media': return <MediaPage />;
+    case 'media': return <MediaPage key={route.tab ?? 'headlines'} tab={route.tab} />;
     case 'saves': return <SavesPage />;
     case 'game': return <GamePage homeId={route.homeId} />;
   }

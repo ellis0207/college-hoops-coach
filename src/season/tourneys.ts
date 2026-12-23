@@ -4,6 +4,7 @@ import { addDays, seasonCalendar, type DayKey } from './calendar';
 import { GAME_HOURS, assignSlots, bracketOrder, confEndDay, makeBracket } from './schedule';
 import { confStandings } from './standings';
 import { levelRank, selectionScore } from './ratings';
+import { banFor, canPlayOn } from '../league/state';
 
 /**
  * Postseason (2.13-2.18): conference tournaments, the NCAA Tournament field and bracket, the NIT
@@ -56,9 +57,12 @@ export function confTourneyDrawDay(world: World, confId: string, season: number)
 export function createConfTourney(world: World, state: SeasonState, confId: string): Tourney | null {
   const conf = world.conferences[confId];
   if (conf.tourneyFormat === 'none' || state.tourneys[`ct-${confId}`]) return null;
-  const order = confStandings(world, state, confId);
+  const table = confStandings(world, state, confId);
+  if (table.length < 2) return null;
+  state.confChamps[confId] = { ...(state.confChamps[confId] ?? {}), regular: regularChamps(world, state, table) };
+  // A team serving a ban stays home. One still moving up a level can play here, but not in March.
+  const order = table.filter((id) => { const why = banFor(world, id); return !why || why === 'transition'; });
   if (order.length < 2) return null;
-  state.confChamps[confId] = { ...(state.confChamps[confId] ?? {}), regular: regularChamps(world, state, order) };
   const n = Math.min(order.length, QUALIFY[conf.tourneyFormat] ?? order.length);
   const seeds = order.slice(0, n).map((teamId, i) => ({ teamId, seed: i + 1 }));
   const end = confTourneyEnd(world, confId, state.year);
@@ -142,16 +146,16 @@ export function selectField(world: World, state: SeasonState, rng: Rng, noise = 
   const autos = new Set<string>();
   for (const c of d1confs) {
     const champ = state.confChamps[c.id]?.tourney ?? state.tourneys[`ct-${c.id}`]?.championId;
-    if (champ) autos.add(champ);
+    if (champ && canPlayOn(world, champ)) autos.add(champ);
     else {
-      // Projection before the tournaments: the current standings leader.
-      const order = confStandings(world, state, c.id);
+      // Projection before the tournaments: the current standings leader. Also the backup when the champion can't go.
+      const order = confStandings(world, state, c.id).filter((id) => canPlayOn(world, id));
       if (order[0]) autos.add(order[0]);
     }
   }
   const score = new Map<string, number>();
   for (const id of Object.keys(state.netRank)) score.set(id, selectionScore(world, state, id, rng, noise));
-  const atLarge = Object.keys(state.netRank).filter((id) => !autos.has(id)).sort((a, b) => score.get(b)! - score.get(a)!).slice(0, 68 - autos.size);
+  const atLarge = Object.keys(state.netRank).filter((id) => !autos.has(id) && canPlayOn(world, id)).sort((a, b) => score.get(b)! - score.get(a)!).slice(0, 68 - autos.size);
   const field = [...autos, ...atLarge].sort((a, b) => score.get(b)! - score.get(a)!);
   // First Four: the last four at-large teams in and the four lowest automatic qualifiers.
   const ffAt = [...atLarge].sort((a, b) => score.get(a)! - score.get(b)!).slice(0, 4);
@@ -275,7 +279,7 @@ export function createNitCbi(world: World, state: SeasonState): void {
   const cal = seasonCalendar(state.year);
   const ss = cal.selectionSunday;
   const inNcaa = new Set(state.tourneys.ncaa?.seeds.map((s) => s.teamId) ?? []);
-  const rest = Object.keys(state.netRank).filter((id) => !inNcaa.has(id)).sort((a, b) => state.netRank[a] - state.netRank[b]);
+  const rest = Object.keys(state.netRank).filter((id) => !inNcaa.has(id) && canPlayOn(world, id)).sort((a, b) => state.netRank[a] - state.netRank[b]);
   const nitTeams = rest.slice(0, 32);
   const nit = makeBracket(
     { id: 'nit', name: 'NIT', kind: 'nit', level: 'D1', format: 'single', seeds: nitTeams.map((teamId, i) => ({ teamId, seed: i + 1 })), days: [addDays(ss, 2), addDays(ss, 6), addDays(ss, 9), addDays(ss, 16), addDays(ss, 18)], campus: true, site: 'Indianapolis' },
@@ -305,11 +309,11 @@ export function createLevelChampionship(world: World, state: SeasonState, level:
   if (state.tourneys[id]) return null;
   const spec = LEVEL_CHAMPS[level];
   const cal = seasonCalendar(state.year);
-  const ranked = levelRank(world, state, level);
+  const ranked = levelRank(world, state, level).filter((id) => canPlayOn(world, id));
   const autos = Object.values(world.conferences)
     .filter((c) => c.level === level)
     .map((c) => state.confChamps[c.id]?.tourney ?? state.confChamps[c.id]?.regular?.[0])
-    .filter((x): x is string => !!x);
+    .filter((x): x is string => !!x && canPlayOn(world, x));
   const field = [...new Set([...autos, ...ranked])].slice(0, spec.size);
   field.sort((a, b) => ranked.indexOf(a) - ranked.indexOf(b));
   const days = spec.offsets.map((o) => addDays(cal.selectionSunday, o));

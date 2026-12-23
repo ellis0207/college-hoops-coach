@@ -5,6 +5,8 @@ import { hash01 } from '../roster/market';
 import { spend, type ActionResult } from '../roster/program';
 import { addDays, dayKey, longDate, weekday } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { COMPLIANCE } from '../league/ncaa';
+import { rivalHeat } from '../media/bonds';
 import { freshIds, jobValue, last, name, nudge, tidyPay, userCoach, userOf, userTeam } from './people';
 
 /** The athletic department (Part 11): money, facilities, donors, tickets, and the people upstairs. */
@@ -107,7 +109,19 @@ const opsNorm = (world: World, t: Team) => {
   return tidyPay(base * 1.03 ** Math.max(0, world.season - 2026));
 };
 export const opsCost = (world: World, t: Team, key: OpsKey, level: number) => tidyPay(opsNorm(world, t) * OPS.find((o) => o.key === key)!.share * [0.42, 0.88, 1.75][level]);
-export const opsSpent = (world: World, t: Team) => (t.dept ? OPS.reduce((a, o) => a + opsCost(world, t, o.key, t.dept!.spend[o.key]), 0) : 0);
+export const complianceCost = (world: World, t: Team, level: number) => (level === 1 ? 0 : Math.sign(level - 1) * tidyPay(opsNorm(world, t) * Math.abs(COMPLIANCE[level].share - COMPLIANCE[1].share)));
+export const opsSpent = (world: World, t: Team) => (t.dept ? OPS.reduce((a, o) => a + opsCost(world, t, o.key, t.dept!.spend[o.key]), 0) + complianceCost(world, t, t.dept.compliance ?? 1) : 0);
+
+/** How many people check your work (11.14). */
+export function setCompliance(world: World, level: 0 | 1 | 2): ActionResult {
+  const t = userTeam(world);
+  if (!t) return { ok: false, text: 'You need a program first.' };
+  const d = ensureDept(world, t);
+  const now = d.compliance ?? 1;
+  if (level > now && opsSpent(world, t) - complianceCost(world, t, now) + complianceCost(world, t, level) > d.ops) return { ok: false, text: 'There is not enough left in the operating budget. Cut something else, or ask for more.' };
+  d.compliance = level;
+  return { ok: true, text: `Compliance: ${COMPLIANCE[level].name.toLowerCase()}.` };
+}
 
 export const defaultTicket = (t: Team) => Math.max(3, Math.round(t.level === 'D1' ? 6 + t.prestige * 0.42 : 4 + t.prestige * 0.07));
 
@@ -302,6 +316,7 @@ export function fillRate(world: World, t: Team, g?: Pick<SchedGame, 'day' | 'awa
     const st = world.seasonState;
     if (opp && t.level === 'D1') v += clamp((jobValue(opp) - jobValue(t)) / 160, -0.12, 0.2);
     if (st?.rivalries.some((r) => (r.a === t.id && r.b === g.awayId) || (r.b === t.id && r.a === g.awayId))) v += 0.18;
+    else if (opp && t.level === opp.level) v += Math.max(0, rivalHeat(world, t.id, g.awayId) - 45) * 0.003;
     if ([5, 6, 0].includes(weekday(g.day))) v += 0.05;
     if (g.kind === 'nonconf') v -= 0.05;
     v += (hash01(`gate:${g.id}:${t.id}`) - 0.5) * 0.12;

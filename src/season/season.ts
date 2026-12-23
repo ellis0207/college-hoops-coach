@@ -18,6 +18,10 @@ import { ensureCareer } from '../career/people';
 import { countGate } from '../career/dept';
 import { checkMilestones } from '../career/legacy';
 import { healDays } from '../career/effects';
+import { ensureLife } from '../league/state';
+import { leagueDay } from '../league/tick';
+import { ensureMedia } from '../media/state';
+import { ejected, mediaDay, mediaGame } from '../media/tick';
 
 /**
  * The season loop (mechanics 2.01-2.03, 2.20): an hour-by-hour clock that plays every scheduled
@@ -60,6 +64,8 @@ export function ensureSeason(world: World): SeasonState {
   world.history ??= [];
   ensureRoster(world);
   ensureCareer(world);
+  ensureLife(world);
+  ensureMedia(world);
   return world.seasonState;
 }
 
@@ -198,7 +204,7 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
 
 /** News about you that should not scroll past: jobs you are up for, being let go, a staff member on the way out. */
 function isCareerStop(world: World, m: SeasonState['inbox'][number]): boolean {
-  if (m.kind === 'career') return /wants to go over|asked to see you|End-of-season|introduced at|retire|career is over|contract/i.test(m.title);
+  if (m.kind === 'career') return /press conference about|introductory|notice of allegations|wants to go over|asked to see you|End-of-season|introduced at|retire|career is over|contract/i.test(m.title);
   if (m.kind === 'staff') return true;
   const u = world.career!.user!;
   return m.kind === 'job' && (/ you\b|your |the job|moves on|goes another way|its offer/i.test(m.title) || (u.status === 'unemployed' && u.jobs.length > 0 && m.title.includes('offers')));
@@ -245,6 +251,8 @@ function dailyTasks(world: World, state: SeasonState, day: DayKey) {
   }
   careerDay(world, day);
   rosterDay(world, day);
+  leagueDay(world, day);
+  mediaDay(world, day);
   const cal = seasonCalendar(state.year);
   state.phase = day < cal.opening ? 'preseason' : day <= cal.regularEnd ? 'regular' : day <= cal.title ? 'postseason' : 'offseason';
   // Keep box scores for the followed team, NCAA games and the last two days.
@@ -268,7 +276,7 @@ function playGame(world: World, state: SeasonState, g: SchedGame) {
   const follow = state.followTeamId;
   const isFollow = g.homeId === follow || g.awayId === follow;
   const { home, away } = prepareGame(world, g);
-  const res = simulatePrepared(home, away, { seed: gameSeed(world, state, g), neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa' });
+  const res = simulatePrepared(home, away, { seed: gameSeed(world, state, g), neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa', shotClock: world.life?.rules.shotClock });
   recordResult(world, state, g, res);
 }
 
@@ -317,6 +325,8 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
     checkMilestones(world, (g.homeId === follow) === homeWon);
   }
   if (g.tourneyId) tourneyNews(world, state, g);
+  mediaGame(world, g, res.techs ?? 0);
+  if (res.ejected) ejected(world, g);
 }
 
 const weeksText = (days: number) => (days < 7 ? `${days} days` : days < 14 ? 'a week' : `${Math.round(days / 7)} weeks`);

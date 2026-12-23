@@ -3,6 +3,7 @@ import { Rng, clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { addDays, dayKey, seasonCalendar } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { addHeat } from '../league/ncaa';
 import { agentOf, askingPrice, commitsOf, makeContract, marketValue, publicQuality, teamQuality, termsAppeal, tidy, totalBudget, type ContractTerms } from './market';
 import { moraleOf } from './morale';
 import { ensureProgram, pushTalk, type ActionResult } from './program';
@@ -214,10 +215,10 @@ export function tamper(world: World, teamId: string, playerId: string): ActionRe
   if ((pr.talks[`tamper:${playerId}`] ?? '') > addDays(day, -14)) return { ok: false, text: 'You already sent word this month. Any more and people will talk.' };
   pr.talks[`tamper:${playerId}`] = day;
   const rng = new Rng(`tamper:${world.seed}:${playerId}:${day}`);
-  pr.heat = clamp(pr.heat + 9, 0, 100);
+  addHeat(world.teams[teamId], 9);
   pr.rel[playerId] = clamp((pr.rel[playerId] ?? 5) + 14, 0, 100);
   if (rng.chance(0.07 + p.personality.loyalty * 0.008)) {
-    pr.heat = clamp(pr.heat + 12, 0, 100); pr.trust = Math.max(0, pr.trust - 3);
+    addHeat(world.teams[teamId], 12); pr.trust = Math.max(0, pr.trust - 3);
     return { ok: false, text: `He told his coach. ${world.schools[from.id].short} is furious and has called your athletic director.` };
   }
   p.morale = clamp(moraleOf(world, p) - rng.range(8, 20), 0, 100);

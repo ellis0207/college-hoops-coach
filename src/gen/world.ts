@@ -2,13 +2,14 @@ import type {
   AdminPerson, ClassYear, Coach, HighSchool, Level, MediaFigure, MediaOutlet, Player, Position, SchoolData, Team, World,
 } from '../core/types';
 import { Rng, clamp } from '../core/rng';
+import { LEVEL_LIMITS } from '../league/state';
 import { loadRealData, type RealDataSet } from '../data/realData';
 import { INTERNATIONAL, INTERNATIONAL_SHARE, STATES, distanceMiles } from './geo';
 import { generateHsWorld } from './highschools';
 import { assignStars, generatePlayer, resetPlayerIds } from './player';
 import { generateAdmin, generateMediaFigure, generateOutlets, generatedCoach, realHeadCoach, resetPeopleIds } from './people';
 
-export const WORLD_VERSION = 4;
+export const WORLD_VERSION = 5;
 
 export interface WorldOptions {
   seed: string;
@@ -21,14 +22,6 @@ export interface WorldOptions {
   onProgress?: (step: string, pct: number) => void;
   data?: RealDataSet;
 }
-
-const LEVEL_LIMITS: Record<Level, { roster: number; scholarships: number }> = {
-  D1: { roster: 15, scholarships: 15 },
-  D2: { roster: 18, scholarships: 10 },
-  D3: { roster: 18, scholarships: 0 },
-  NAIA: { roster: 18, scholarships: 11 },
-  JUCO: { roster: 15, scholarships: 15 },
-};
 
 /**
  * Each level's prestige runs 0-100 within that level. This maps it onto one talent scale:

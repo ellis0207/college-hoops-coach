@@ -10,6 +10,7 @@ import { boosterRel, ensureDept } from './dept';
 import { offerExtension, retire } from './jobs';
 import { ageOf, coachTrait, last, name, nudge, tidyPay, userCoach, userOf, userTeam } from './people';
 import { goalSideText } from './security';
+import { answerWorldScene, buildWorldScene, quietAnswer } from '../media/scenes';
 import { loseStaff, poolLeft, staffRel, ROLE_NAME } from './staff';
 
 /** Conversations with everyone who isn't a player: your AD, donors, staff, reporters, and people from your past (10.14-10.16, 15.08). */
@@ -32,6 +33,7 @@ export function staleScenes(world: World, day: string): void {
   const u = userOf(world);
   if (!u) return;
   for (const s of [...u.scenes]) {
+    if (quietAnswer[s.kind]) { if (s.day <= addDays(day, -18)) answerScene(world, s, quietAnswer[s.kind]); continue; }
     if (s.kind === 'poach') { if (s.day <= addDays(day, -5)) { answerScene(world, s, 'go'); } continue; }
     if (s.day > addDays(day, -21)) continue;
     u.scenes = u.scenes.filter((x) => x !== s);
@@ -109,6 +111,7 @@ export function buildScene(world: World, p: PendingScene): Scene {
   const coach: Coach | undefined = p.personId ? world.coaches[p.personId] : undefined;
   const who = admin ? { name: name(admin), role: { AD: 'Athletic director', PRESIDENT: 'University president', BOOSTER: 'Booster' }[admin.role], face: admin.face } : coach ? { name: name(coach), role: ROLE_NAME[coach.role], face: coach.face } : null;
   const base = { pending: p, title: p.title, who };
+  if (p.kind.startsWith('x-')) return { ...base, ...buildWorldScene(world, p) };
   switch (p.kind) {
     case 'goals': {
       const g = u.goal!;
@@ -170,6 +173,7 @@ export function answerScene(world: World, p: PendingScene, id: string): string {
   const ad = t ? world.admins[t.adId] : undefined;
   const who = p.personId ? world.coaches[p.personId] ?? world.admins[p.personId] : undefined;
   if (!t && p.kind !== 'story' && p.kind !== 'age') return 'That job is behind you now.';
+  if (p.kind.startsWith('x-')) return answerWorldScene(world, p, id, rng);
   const adv = u.extra.adRelations;
   switch (p.kind) {
     case 'goals': {

@@ -4,6 +4,7 @@ import { overall } from '../gen/player';
 import { addDays, dayKey, seasonCalendar, type DayKey } from '../season/calendar';
 import { recordOf, teamGames } from '../season/standings';
 import { notify } from '../season/inbox';
+import { checkApr, gradeOffer } from '../league/ncaa';
 import { hash01 } from './market';
 import { chemistryTarget, moraleOf, moraleTarget } from './morale';
 import { pushTalk } from './program';
@@ -77,6 +78,8 @@ export function gradesPost(m: Market, until: DayKey): void {
       const best = [...t.playerIds].map((id) => world.players[id]).filter(Boolean).sort((a, b) => gpaOf(b) - gpaOf(a))[0];
       notify(world.seasonState!, world.date, { kind: 'locker', teamId: t.id, title: out.length ? `${listText(out.map(nm))} academically ineligible` : 'Grades are in, and everyone is eligible', body: `${out.length ? `${out.length === 1 ? 'He' : 'They'} will miss time until the next grades post. ` : ''}${best ? `${nm(best)} led the team with a ${gpaOf(best).toFixed(2)}. ` : ''}${aprWords(t.program?.apr ?? 0.75)}` });
       for (const p of out) if (t.program) { p.morale = clamp(moraleOf(world, p) - 8, 0, 100); if (!t.program.delegate.locker) pushTalk(t.program, { topic: 'academic', playerId: p.id, day }); }
+      gradeOffer(world, t, out, day);
+      if (day.slice(5, 7) === '05') checkApr(world, t);
     }
   }
 }

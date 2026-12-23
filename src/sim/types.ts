@@ -76,9 +76,14 @@ export interface GameResult {
   injuries: InjuryReport[];
   /** Name of the officiating crew chief (generated). */
   crewChief: string;
+  /** Technical fouls you picked up while coaching this one, and whether you saw the end of it. */
+  techs?: number;
+  ejected?: boolean;
 }
 
 export interface SimOptions {
+  /** Seconds on the shot clock, when the rulebook has changed it. */
+  shotClock?: number;
   /** Seed text; the same seed and rosters give the same game. */
   seed: string;
   neutral?: boolean;
@@ -113,6 +118,9 @@ export interface GameControl {
   foulNow: boolean;
   holdForLast: boolean;
   argue: boolean;
+  techs?: number;
+  /** Two technicals. The staff has the team for the rest of the game. */
+  ejected?: boolean;
   challenge: boolean;
   halftimeTalk?: 'calm' | 'fire' | 'challenge' | 'praise';
   messages: string[];

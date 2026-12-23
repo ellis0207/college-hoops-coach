@@ -107,7 +107,8 @@ export function LivePage() {
           <Feed v={v} />
         </div>
         <div className="live-right">
-          {ctl && me && opp ? <Controls v={v} me={me} opp={opp} rerender={rerender} /> : <WatchPanel v={v} />}
+          {ctl?.ejected && <p className="ctl-msg bad">You were ejected. Your assistants are coaching the rest of this one, and you are watching from the locker room.</p>}
+          {ctl && !ctl.ejected && me && opp ? <Controls v={v} me={me} opp={opp} rerender={rerender} /> : <WatchPanel v={v} />}
         </div>
       </div>
       {stage === 'halftime' && <Halftime v={v} onContinue={() => { stepLive('possession'); }} rerender={rerender} />}
@@ -289,7 +290,7 @@ function Controls({ v, me, opp, rerender }: { v: LiveView; me: LiveSide; opp: Li
       <div className="ctl-row">
         {late && me.score < opp.score && <button className={ctl.foulNow ? 'seg on' : 'seg'} onClick={() => set(() => { ctl.foulNow = !ctl.foulNow; })}>{ctl.foulNow ? 'Fouling' : 'Foul now'}</button>}
         {late && <button className={ctl.holdForLast ? 'seg on' : 'seg'} onClick={() => set(() => { ctl.holdForLast = !ctl.holdForLast; })}>{ctl.holdForLast ? 'Holding for last shot' : 'Hold for last shot'}</button>}
-        <button className="ghost" onClick={() => set(() => { ctl.argue = true; })}>Work the officials</button>
+        <button className="ghost" onClick={() => set(() => { ctl.argue = true; })}>Work the officials</button>{ctl.techs ? <span className="tag">One technical</span> : null}
         {late && <button className="ghost" onClick={() => set(() => { ctl.challenge = true; })}>Challenge the call</button>}
       </div>
       {ctl.messages.length > 0 && <p className="ctl-msg" role="status">{ctl.messages[ctl.messages.length - 1]}</p>}

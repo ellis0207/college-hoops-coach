@@ -11,6 +11,10 @@ import { TeamBadge, TeamLink } from '../bits';
 import { SchoolPicker } from '../SchoolPicker';
 import { useGame } from '../store';
 import { GameView } from './Game';
+import { Bubble } from '../media/Media';
+import { OfficeNews } from '../media/News';
+import { PressWaiting } from '../media/PressBox';
+import { Note } from '../roster/shared';
 import { LiveButton } from './Live';
 
 /* Season screens (Phase 3): office hub, inbox, scoreboard, rankings, brackets, stats, box scores. */
@@ -144,6 +148,8 @@ export function OfficePage() {
       <section className="office-grid">
         <div className="office-main">
           <Meetings />
+          <PressWaiting />
+          <Note k="press" />
           <FollowCard />
           {showcase && (
             <>
@@ -154,6 +160,7 @@ export function OfficePage() {
           )}
         </div>
         <aside className="office-side">
+          <OfficeNews />
           <h2>Inbox{unread ? ` (${unread} new)` : ''}</h2>
           <ul className="inbox-mini">
             {st.inbox.slice(-6).reverse().map((m) => (
@@ -415,11 +422,13 @@ function LevelTabs({ level, setLevel }: { level: Level; setLevel: (l: Level) => 
 
 /* ---------------- Rankings (13.08–13.11) ---------------- */
 
-export function RankingsPage({ tab: initial }: { tab?: 'ap' | 'coaches' | 'net' | 'bracketology' }) {
+type RankTab = 'ap' | 'coaches' | 'net' | 'bracketology' | 'power' | 'preseason';
+
+export function RankingsPage({ tab: initial }: { tab?: RankTab }) {
   const { w, st } = useSeason();
-  const [tab, setTab] = useState<'ap' | 'coaches' | 'net' | 'bracketology' | 'ballot'>(initial ?? 'ap');
+  const [tab, setTab] = useState<RankTab | 'ballot'>(initial ?? 'ap');
   const votes = w.career?.user?.status === 'employed' && w.teams[st.followTeamId ?? '']?.level === 'D1';
-  const tabs = [['ap', 'AP Top 25'], ['coaches', 'Coaches poll'], ['net', 'NET'], ['bracketology', 'Bracketology'], ...(votes ? [['ballot', 'Your ballot'] as const] : [])] as const;
+  const tabs = [['ap', 'AP Top 25'], ['coaches', 'Coaches poll'], ['net', 'NET'], ['bracketology', 'Bracketology'], ['power', 'Power rankings'], ['preseason', 'Preseason picks'], ...(votes ? [['ballot', 'Your ballot'] as const] : [])] as const;
   return (
     <div className="page">
       <h1 className="page-title">Rankings</h1>
@@ -430,8 +439,50 @@ export function RankingsPage({ tab: initial }: { tab?: 'ap' | 'coaches' | 'net' 
       {tab === 'coaches' && <PollView polls={st.coaches} label="coaches" voters={32} />}
       {tab === 'ballot' && <Ballot />}
       {tab === 'net' && <NetView />}
-      {tab === 'bracketology' && <BracketologyView />}
+      {tab === 'bracketology' && <><Bubble w={w} /><BracketologyView /></>}
+      {tab === 'power' && <PowerView />}
+      {tab === 'preseason' && <PreseasonView />}
     </div>
+  );
+}
+
+/** One writer's list, updated every week, with opinions (13.12). */
+function PowerView() {
+  const { w, st } = useSeason();
+  const list = w.press?.power ?? [];
+  const [i, setI] = useState(list.length - 1);
+  const p = list[Math.min(Math.max(0, i), list.length - 1)];
+  if (!p) return <p className="muted">Power rankings start once there are games to argue about.</p>;
+  const by = w.media[p.byId];
+  return (
+    <>
+      <div className="row">
+        <select aria-label="Which week" value={list.indexOf(p)} onChange={(e) => setI(Number(e.target.value))}>{list.map((x, j) => <option key={x.day} value={j}>{shortDate(x.day)}</option>)}</select>
+        {by && <span className="muted">By {by.firstName} {by.lastName}, {w.mediaOutlets[by.outletId]?.name}. One person's opinion, and they stand by it.</span>}
+      </div>
+      <table className="table"><thead><tr><th>Rank</th><th>Team</th><th>Record</th><th>Last time</th><th></th></tr></thead><tbody>
+        {p.rows.map((r, k) => <tr key={r.teamId}><td className="num">{k + 1}</td><td><TeamLink id={r.teamId} /></td><td>{wl(recordOf(st, r.teamId))}</td><td className="muted">{r.prev ?? 'Not ranked'}</td><td className="small">{r.note}</td></tr>)}
+      </tbody></table>
+    </>
+  );
+}
+
+/** Where the media picked everyone to finish (13.12). */
+function PreseasonView() {
+  const { w, st } = useSeason();
+  const picks = w.press?.preseason;
+  const mine = w.teams[st.followTeamId ?? '']?.conferenceId;
+  const confs = Object.keys(picks?.conf ?? {}).filter((id) => w.conferences[id]).sort((a, b) => w.conferences[a].short.localeCompare(w.conferences[b].short, undefined, { numeric: true }));
+  const [conf, setConf] = useState(mine ?? confs.find((c) => w.conferences[c].tier === 'power') ?? confs[0]);
+  if (!picks || picks.season !== st.year) return <p className="muted">The writers make their picks in October.</p>;
+  const now = confStandings(w, st, conf);
+  return (
+    <>
+      <label className="inline">Conference <select value={conf} onChange={(e) => setConf(e.target.value)}>{confs.map((c) => <option key={c} value={c}>{w.conferences[c].short}</option>)}</select></label>
+      <table className="table spaced"><thead><tr><th>Picked</th><th>Team</th><th>In the standings now</th></tr></thead><tbody>
+        {(picks.conf[conf] ?? []).filter((id) => w.teams[id]).map((id, i) => <tr key={id}><td className="num">{i + 1}</td><td><TeamLink id={id} /></td><td>{recordOf(st, id).w + recordOf(st, id).l ? ordinal(now.indexOf(id) + 1) : ''}</td></tr>)}
+      </tbody></table>
+    </>
   );
 }
 

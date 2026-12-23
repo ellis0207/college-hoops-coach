@@ -3,6 +3,7 @@ import { Rng, clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { addDays, dayKey, daysBetween, longDate, shortDate, weekday, type DayKey } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { addHeat, caseWeek } from '../league/ncaa';
 import { askingPrice, freshMoney, hash01, teamQuality, type ContractTerms } from './market';
 import {
   homeOf, influencerOf, isInternational, nationalRanks, nm, openFile, openMarket, pull, regionOf, returningPlayers, uncommit, type Market,
@@ -222,7 +223,7 @@ export function act(world: World, teamId: string, playerId: string, id: ActionId
   if (id === 'letter') { mult *= inf.key === 'parent' ? 1.6 : 1; }
   if ((id === 'text' || id === 'dm') && times > 3) { mult = -0.8; note = 'He has stopped answering. Give him some space.'; }
   if (a.risky) {
-    pr.heat = clamp(pr.heat + (id === 'gift' ? 16 : 7), 0, 100);
+    addHeat(t, id === 'gift' ? 16 : 7);
     if (id === 'gift' && p.personality.maturity >= 16) { mult = -1.2; note = 'The family was offended and showed you the door.'; }
   }
   const gain = BASE[id] * mult * rng.range(0.75, 1.25);
@@ -471,13 +472,12 @@ export function programWeek(world: World, t: Team, m: Market): void {
   }
   pr.board = pr.board.filter((b) => world.players[b.id] && !(world.players[b.id].status === 'former'));
   if (pr.sanction && pr.sanction.until < day) delete pr.sanction;
-  if (pr.heat > 8 && rng.chance((pr.heat / 100) ** 1.4 * 0.05)) {
-    const bad = pr.heat > 55;
-    pr.sanction = { until: addDays(day, bad ? 240 : 90), text: bad ? 'Major violations: recruiting hours are cut and official visits are suspended.' : 'Secondary violations: recruiting hours are cut.' };
-    pr.trust = Math.max(0, pr.trust - (bad ? 18 : 6));
-    if (bad) { pr.money.collective = Math.round(pr.money.collective * 0.75); t.prestige = Math.max(1, t.prestige - 3); for (const b of pr.board) { const s = world.players[b.id]?.recruit?.suitors[t.id]; if (s) s.i *= 0.7; } }
-    pr.heat *= 0.35;
-    notify(st, world.date, { kind: 'news', teamId: t.id, title: bad ? 'NCAA finds major recruiting violations' : 'School self-reports recruiting violations', body: `${pr.sanction.text} The penalty runs through ${longDate(pr.sanction.until)}.` });
+  // The big ones become an NCAA case (11.15). The small ones the school turns in itself.
+  if (!caseWeek(world, t, rng.fork('case')) && pr.heat > 8 && rng.chance((pr.heat / 100) ** 1.4 * 0.05)) {
+    pr.sanction = { until: addDays(day, 90), text: 'Secondary violations: recruiting hours are cut.' };
+    pr.trust = Math.max(0, pr.trust - 6);
+    pr.heat *= 0.55;
+    notify(st, world.date, { kind: 'news', teamId: t.id, title: 'School self-reports recruiting violations', body: `${pr.sanction.text} The penalty runs through ${longDate(pr.sanction.until)}.` });
   } else pr.heat = Math.max(0, pr.heat - 0.25);
 }
 

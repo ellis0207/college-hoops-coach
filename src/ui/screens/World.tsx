@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Coach, ConferenceTier, Level, Player, Team, World } from '../../core/types';
+import type { Coach, ConferenceTier, Level, Player, Team } from '../../core/types';
 import {
   describeAbility, describeCoach, describeFanMood, describePersonality, describePotential, describeProgram, describeStrengthsWeaknesses, heightString,
 } from '../../core/describe';
@@ -12,6 +12,12 @@ import { knowledgeWords, readOn } from '../../roster/program';
 import { offCourtTraits } from '../../roster/locker';
 import { FormerPlayer } from '../roster/Draft';
 import { PlayerPanels } from '../roster/PlayerPanels';
+import { banText, canPlayOn } from '../../league/state';
+import { closedNote, planned } from '../../league/programs';
+import { comingAndGoing } from '../../league/realign';
+import { openCase, caseWords } from '../../league/ncaa';
+import { bondWith, bondWords, rivalWords, rivalsOf } from '../../media/bonds';
+import { honorsOf } from '../../media/awards';
 import { ConfStandings, SeasonLine, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
@@ -97,6 +103,7 @@ export function ConferencePage({ id }: { id: string }) {
       <h1 className="page-title">{c.name}</h1>
       <p className="lede">{teams.length} members. {c.tourneyFormat !== 'none' && <>Tournament: {formatTourney(c.tourneyFormat)}. </>}{c.mediaDeal && <>TV partners: {c.mediaDeal}.</>}</p>
       {w.seasonState && <ConfStandings confId={id} />}
+      <ConfChanges id={id} />
       <h2>Members</h2>
       <table className="table">
         <thead><tr><th>School</th><th>Location</th><th>Head coach</th><th>Arena</th></tr></thead>
@@ -132,6 +139,7 @@ export function TeamPage({ id }: { id: string }) {
   const { world, go } = useGame();
   const w = world!;
   const t = w.teams[id];
+  if (!t) return <GoneTeam id={id} />;
   const s = w.schools[t.schoolId];
   const c = w.conferences[t.conferenceId];
   const hc = w.coaches[t.headCoachId];
@@ -156,6 +164,8 @@ export function TeamPage({ id }: { id: string }) {
           <div><dt>History</dt><dd>{t.level === 'D1' ? historyLine(s.history) : 'Records for this level are still being gathered'}</dd></div>
         </dl>
       </header>
+
+      <TeamNotices id={id} />
 
       <section className="two-col">
         <div>
@@ -221,6 +231,7 @@ export function TeamPage({ id }: { id: string }) {
 
       <section className="two-col">
         <div>
+          <TeamRivals id={id} />
           <h2>Staff</h2>
           <ul className="people">
             {staff.map((c2) => (
@@ -259,6 +270,54 @@ export function TeamPage({ id }: { id: string }) {
   );
 }
 
+/** A school that shut its team down, or one that has not started yet (1.21). */
+function GoneTeam({ id }: { id: string }) {
+  const { world } = useGame();
+  const s = world!.schools[id];
+  return <div className="page narrow"><h1 className="page-title">{s ? s.short : 'No team here'}</h1><p className="lede">{closedNote(world!, id)}</p></div>;
+}
+
+/** Bans, investigations and moves that are on the way. */
+function TeamNotices({ id }: { id: string }) {
+  const w = useGame().world!;
+  const move = w.life?.moves.find((m) => m.teamId === id && (m.status === 'announced' || m.status === 'rumor'));
+  const plan = planned(w, id);
+  const kase = openCase(w, id);
+  const notes = [
+    !canPlayOn(w, id) && banText(w, id),
+    kase && `The NCAA is looking into the program. ${caseWords(kase)}`,
+    (w.life?.probation[id] ?? 0) >= w.season && `On NCAA probation through the ${seasonLabel(w.life!.probation[id])} season.`,
+    move && (move.status === 'announced' ? `Joins the ${w.conferences[move.to]?.short} for the ${seasonLabel(move.season)} season.` : `There is talk of a move to the ${w.conferences[move.to]?.short}.`),
+    plan?.text,
+  ].filter((x): x is string => !!x);
+  if (!notes.length) return null;
+  return <ul className="notices">{notes.map((n) => <li key={n}>{n}</li>)}</ul>;
+}
+
+function TeamRivals({ id }: { id: string }) {
+  const w = useGame().world!;
+  const list = rivalsOf(w, id, 4);
+  if (!list.length) return null;
+  return <><h2>Rivals</h2><ul className="plain">{list.map((r) => <li key={r.id}><TeamLink id={r.id} />: {rivalWords(r.heat)}{r.file?.name ? ` The winner takes ${r.file.name}.` : ''}</li>)}</ul></>;
+}
+
+/** Who is on the way in and out of a league (1.19). */
+function ConfChanges({ id }: { id: string }) {
+  const w = useGame().world!;
+  const { coming, going } = comingAndGoing(w, id);
+  if (!coming.length && !going.length) return null;
+  const row = (m: (typeof coming)[number], text: string) => <li key={m.id}><TeamLink id={m.teamId} /> {text} {seasonLabel(m.season)}.</li>;
+  return <ul className="notices">{coming.map((m) => row(m, `joins from the ${w.conferences[m.from]?.short ?? 'lower levels'} for`))}{going.map((m) => row(m, `leaves for the ${w.conferences[m.to]?.short} in`))}</ul>;
+}
+
+/** Awards won, for players and coaches (13.19). */
+export function Honors({ id }: { id: string }) {
+  const w = useGame().world!;
+  const list = honorsOf(w, id);
+  if (!list.length) return null;
+  return <section><h2>Awards</h2><ul className="plain">{list.map((h, i) => <li key={i}><strong>{h.award}</strong> <span className="muted">{seasonLabel(h.season)}</span></li>)}</ul></section>;
+}
+
 const POS_ORDER = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
 function rosterSort(a: Player, b: Player) {
   return POS_ORDER[a.position] - POS_ORDER[b.position] || a.jersey - b.jersey;
@@ -281,9 +340,9 @@ export function PlayerPage({ id }: { id: string }) {
   useGame((g) => g.tick);
   const w = world!;
   const p = w.players[id];
+  if (!p) return <><FormerPlayer id={id} /><Honors id={id} /></>;
   const team = p.teamId ? w.teams[p.teamId] : null;
   const school = team ? w.schools[team.schoolId] : null;
-  if (!p) return <FormerPlayer id={id} />;
   const hs = w.highSchools[p.highSchoolId];
   const read = readOn(w, p);
   const sw = describeStrengthsWeaknesses(p, read);
@@ -320,6 +379,7 @@ export function PlayerPage({ id }: { id: string }) {
         {(p.teamId === me?.id || read >= 12) && traits.length > 0 && <p>{traits.join('. ')}.</p>}
         <p className="muted">Wingspan {heightString(p.wingspanIn)}.{me && p.teamId !== me.id ? ` ${knowledgeWords(me.program?.scout[p.id] ?? 0)}` : ''}</p>
       </article>
+      <Honors id={id} />
       <PlayerPanels p={p} />
     </div>
   );
@@ -347,6 +407,8 @@ export function CoachPage({ id }: { id: string }) {
         <p>{describeCoach(c)}</p>
         <p>Likes to play {c.style.tempo >= 14 ? 'fast' : c.style.tempo <= 6 ? 'slow and deliberate' : 'at a moderate pace'}, running a {c.style.offense} offense and a {c.style.defense} defense.</p>
       </article>
+      {w.career?.user && c.role === 'HC' && !c.retired && c.id !== w.career.user.coachId && <article className="report spaced"><h2>You two</h2><p>{bondWords(bondWith(w, c.id))}</p></article>}
+      <Honors id={id} />
       {(c.stops?.length || c.honors) && <Resume c={c} />}
     </div>
   );
@@ -368,34 +430,6 @@ function Resume({ c }: { c: Coach }) {
     </>
   );
 }
-
-export function MediaPage() {
-  const { world } = useGame();
-  const w: World = world!;
-  const ROLE: Record<string, string> = { 'national-columnist': 'National columnists', 'tv-analyst': 'TV analysts', 'recruiting-writer': 'Recruiting writers', bracketologist: 'Bracketologists', podcaster: 'Podcasters', 'radio-host': 'Radio hosts' };
-  const groups = Object.keys(ROLE).map((r) => ({ role: r, people: Object.values(w.media).filter((m) => m.role === r) }));
-  return (
-    <div className="page">
-      <h1 className="page-title">Media</h1>
-      <p className="lede">The people who will cover you. Every school also has its own beat writers, listed on the team page.</p>
-      {groups.map((g) => (
-        <section key={g.role}>
-          <h2>{ROLE[g.role]}</h2>
-          <ul className="people grid">
-            {g.people.map((m) => (
-              <li key={m.id}>
-                <Face face={m.face} size={44} />
-                <span><strong>{fullName(m)}</strong><br /><span className="muted">{w.mediaOutlets[m.outletId].name}, {styleWord(m.style)}</span></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-const styleWord = (s: string) => ({ measured: 'measured', 'hot-take': 'loves a hot take', analytical: 'numbers-driven', 'old-school': 'old-school', insider: 'well-sourced insider' }[s] ?? s);
 
 function Jersey({ u }: { u: Uniform }) {
   return (

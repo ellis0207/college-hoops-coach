@@ -100,6 +100,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const away = makeSide(awayTeam, rng);
   linkSides(home, away);
   linkSides(away, home);
+  const SHOT = opts.shotClock ?? 30;
+  let techs = 0;
   const mine = ctl ? (ctl.side === 'home' ? home : away) : null;
   const sys = (s: Side) => ({ o: offenseById(s.t.offense), d: defenseById(s.defense) });
   const strength = (s: Side, id: string, fit: number) => systemStrength(s.t.familiarity[id] ?? 0.9, fit);
@@ -407,16 +409,17 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     const oStr = offStr(off);
     const dStr = defStr(def);
     let base = secondChance ? 9 : 16.8 - (off.t.tempo - 10) * 0.28 - (def.t.tempo - 10) * 0.08;
+    if (!secondChance) base += (SHOT - 30) * 0.32;
     if (!secondChance) base += dSys.secs * dStr.scale + oSys.secs * oStr.scale;
     const call = off === mine && ctl ? ctl.play : 'auto';
-    if (!secondChance && call === 'clock') base = Math.max(base, 25);
+    if (!secondChance && call === 'clock') base = Math.max(base, SHOT - 5);
     if (!secondChance && call === 'quick') base = Math.min(base, 8);
-    let secs = fastBreak ? rng.range(4, 8) : clamp(rng.normal(base, call === 'clock' ? 2.5 : 5), 3, Math.min(maxSecs, 30));
+    let secs = fastBreak ? rng.range(4, 8) : clamp(rng.normal(base, call === 'clock' ? 2.5 : 5), 3, Math.min(maxSecs, SHOT));
     let forceThree = false;
     let lateClock = secs > 26;
     if (late) {
-      if (margin > 0 && timeLeft <= 35) { secs = Math.min(timeLeft, 30) - rng.range(0, 2); lateClock = true; }
-      else if (margin >= -2 && margin <= 0 && timeLeft <= 30) { secs = Math.max(timeLeft - rng.range(2, 5), 1); }
+      if (margin > 0 && timeLeft <= 35) { secs = Math.min(timeLeft, SHOT) - rng.range(0, 2); lateClock = true; }
+      else if (margin >= -2 && margin <= 0 && timeLeft <= SHOT) { secs = Math.max(timeLeft - rng.range(2, 5), 1); }
       else if (margin === -3 && timeLeft <= 25) { forceThree = true; secs = Math.min(secs, Math.max(timeLeft - 4, 1)); }
       else if (margin < -3) { secs = rng.range(4, 8); if (margin <= -4) forceThree = rng.chance(0.6); }
     }
@@ -431,7 +434,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       const fouled = pickWeighted(off, (p) => p.handle);
       const fouler = pickWeighted(def, (p) => 60 - p.discipline * 0.5);
       const res = commonFoul(fouled, fouler);
-      if (res === 'inbound') { playSegment(Math.max(5, 30 - secs * 0.45), false); return; }
+      if (res === 'inbound') { playSegment(Math.max(5, SHOT - secs * 0.45), false); return; }
       if (res === 'ft-miss' && rebound('ft', false)) { playSegment(20, true); return; }
       swap();
       return;
@@ -593,6 +596,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const applyControl = () => {
     if (!ctl || !mine) return;
     const opp = mine === home ? away : home;
+    // Thrown out: the assistants run the team from here (13.17).
+    if (ctl.ejected) { Object.assign(ctl, { argue: false, challenge: false, timeout: false, foulNow: false, holdForLast: false, play: 'auto', pendingSubs: [], autoSubs: true, autoTimeouts: true, autoLate: true }); return; }
     if (ctl.defense && ctl.defense !== mine.defense) { mine.defense = ctl.defense; log(mine.t.id, 'timeout', `${mine.t.short} switches to ${defenseById(mine.defense).name.toLowerCase()}.`); }
     if (ctl.offense && ctl.offense !== mine.t.offense) mine.t.offense = ctl.offense;
     if (ctl.tempo !== undefined) mine.t.tempo = ctl.tempo;
@@ -630,9 +635,18 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       // Working the officials (5.10): sometimes it fires the team up, sometimes it costs a technical.
       const temper = mine.t.coach.motivation;
       const r = rng.next();
-      if (r < 0.18) {
-        log(mine.t.id, 'foul', `Technical foul on the ${mine.t.short} bench.`);
-        say('The official gave you a technical.');
+      if (r > 0.985 && lastTurnover?.side === mine && off !== mine) {
+        // Almost never: they talk it over and change the call.
+        log(mine.t.id, 'timeout', `The officials huddle and change the call. ${mine.t.short} ball.`);
+        say('They got together, and they changed it. In all your years, you can count those on one hand.');
+        off = mine; def = opp; lastTurnover = null;
+        mine.spark = Math.min(0.02, mine.spark + 0.012);
+      } else if (r < 0.18 + techs * 0.14) {
+        techs++;
+        ctl.techs = techs;
+        log(mine.t.id, 'foul', techs > 1 ? `Second technical on the ${mine.t.short} coach. He is ejected.` : `Technical foul on the ${mine.t.short} bench.`);
+        say(techs > 1 ? 'That is two. You are done for the night. Your assistants have the team.' : 'The official gave you a technical. One more and you are watching from the bus.');
+        if (techs > 1) { ctl.ejected = true; mine.spark = Math.min(0.02, mine.spark + 0.008); }
         const shooter = opp.on.reduce((b, i) => (opp.t.players[i].ft > opp.t.players[b].ft ? i : b), opp.on[0]);
         const savedOff = off;
         off = opp; def = mine;
@@ -684,7 +698,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       off.box.possessions++;
       const before = off;
       for (const s of [home, away]) s.spark *= 0.97;
-      playSegment(30, false);
+      playSegment(SHOT, false);
       if (mediaPending) {
         mediaPending = false;
         for (const s of [home, away]) { for (const i of s.on) s.energy[i] = Math.min(100, s.energy[i] + 7); s.run = Math.floor(s.run / 2); }
@@ -756,6 +770,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     plays,
     injuries,
     crewChief: `${chief.first} ${chief.last}`,
+    ...(techs ? { techs } : {}),
+    ...(ctl?.ejected ? { ejected: true } : {}),
   };
 
   function subsFill(s: Side) {

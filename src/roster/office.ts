@@ -4,6 +4,7 @@ import { assignStars, generatePlayer, resetPlayerIds } from '../gen/player';
 import { strengthToQuality } from '../gen/world';
 import { addDays, dayKey, seasonCalendar } from '../season/calendar';
 import { notify } from '../season/inbox';
+import { addHeat } from '../league/ncaa';
 import { clearinghouseOdds, committedMoney, initContracts, makeContract, marketValue, tidy, type ContractTerms } from './market';
 import { moraleOf } from './morale';
 import { ensureProgram, spend, type ActionResult } from './program';
@@ -174,7 +175,7 @@ export function clearinghouseDay(m: Market): void {
       continue;
     }
     c.rejected = true;
-    pr.heat = clamp(pr.heat + 6, 0, 100);
+    addHeat(t, 6);
     if (p.teamId === t.id) p.morale = clamp(moraleOf(world, p) - 9, 0, 100);
     notify(world.seasonState!, world.date, { kind: 'money', teamId: t.id, title: `Clearinghouse rejects ${nm(p)}'s deal`, body: 'It says the price is out of line with the market. Offer him a new deal on his page, or he gets nothing.' });
   }
@@ -201,7 +202,7 @@ export function capAudit(world: World, t: Team): number {
   const total = committedMoney(world, t, 'now') - pr.money.share - pr.money.collective;
   const worst = Math.max(over, total);
   if (worst <= Math.max(10_000, (pr.money.share + pr.money.collective) * 0.03)) return 0;
-  pr.heat = clamp(pr.heat + 12, 0, 100);
+  addHeat(t, 12);
   pr.trust = clamp(pr.trust - 3, 0, 100);
   return tidy(worst * 1.25);
 }
