@@ -20,7 +20,7 @@ npm run build    # production build into dist/
 | `data/names/` | Name pools for generated people. |
 | `src/core/` | World types, seeded RNG, and `describe.ts`, which turns hidden values into words, and `options.ts`, the difficulty presets and sliders. |
 | `src/gen/` | Generators: players, coaches, staff, admins, media, high schools, faces, the whole world. |
-| `src/roster/` | Roster building: recruiting, transfer portal, contracts and pay, morale and promises, player talks, development, the NBA Draft. `tick.ts` runs it all day by day. |
+| `src/roster/` | Roster building: recruiting, transfer portal, contracts and pay, morale and promises, player talks, development, the NBA Draft, contract bonuses, visas and waivers. `tick.ts` runs it all day by day. |
 | `src/career/` | Coaching career: creating your coach, the coaching carousel, contracts and offers, staff, the athletic department, meetings, legacy and the Hall of Fame, achievements and challenges (`feats.ts`). `tick.ts` runs it day by day; `effects.ts` is where it touches games and recruiting. |
 | `src/media/` | Headlines, press conferences, the social feed, awards, rivalries, coach relationships, storylines and reputations. `tick.ts` runs it day by day; `lines.ts` and `questions.ts` hold the writing. |
 | `src/league/` | The changing sport: realignment, the rulebook, programs coming and going, NCAA cases and penalties. |
