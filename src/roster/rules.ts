@@ -1,5 +1,6 @@
 import type { Level, Player, Team, World } from '../core/types';
 import { hashString } from '../core/rng';
+import { opt } from '../core/options';
 import { stateEdge } from '../league/state';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 
@@ -43,6 +44,15 @@ const RULES: Record<RuleSetId, RuleSet> = {
 };
 
 export function ruleSetFor(world: World, team: Team): RuleSet {
+  const base = levelRules(world, team);
+  // The NIL era slider (14.02) rolls the money back.
+  const era = opt(world, 'nilEra');
+  if (era >= 2 || base.outside === 0) return base;
+  if (era === 1) return base.schoolPay ? { ...base, schoolPay: false, summary: `Schools do not pay players in this world. ${base.clearinghouse ? 'Outside deals go through the clearinghouse.' : 'Nobody reviews outside deals.'} Players get ${base.seasons} seasons.` } : base;
+  return { ...base, schoolPay: false, outside: 0, clearinghouse: false, summary: `${base.scholarships ? 'Scholarships only.' : 'No athletic scholarships.'} Nobody gets paid in this world. Players get ${base.seasons} seasons.` };
+}
+
+function levelRules(world: World, team: Team): RuleSet {
   if (team.level !== 'D1') return RULES[({ D2: 'd2', D3: 'd3', NAIA: 'naia', JUCO: 'juco' } as const)[team.level as Exclude<Level, 'D1'>]];
   const tier = world.conferences[team.conferenceId]?.tier;
   if (tier === 'power') return current(world, team, RULES['d1-power']);
@@ -148,10 +158,10 @@ export function signingOpen(day: DayKey, season: number): boolean {
 }
 
 /** NIL and revenue sharing: the national cap for one school, all sports (8.02). */
-export function revenueCap(season: number): number {
+export function revenueCap(season: number, growth = 1): number {
   const start = 21_300_000;
   let cap = start;
-  for (let y = 2027; y <= season; y++) cap *= (y - 2025) % 3 === 0 ? 1.08 : 1.04; // recalculated every third year
+  for (let y = 2027; y <= season; y++) cap *= 1 + ((y - 2025) % 3 === 0 ? 0.08 : 0.04) * growth; // recalculated every third year
   return cap;
 }
 

@@ -31,7 +31,7 @@ export function DraftPage() {
       </div>
       {tab === 'mock' && (
         <table className="table compact"><thead><tr><th>Spot</th><th>Player</th><th>Pos</th><th>Ht</th><th>Yr</th><th>School</th><th>Decision</th></tr></thead>
-          <tbody>{board.map(({ p }, i) => <tr key={p.id} className={p.teamId === t?.id ? 'current' : i === 29 ? 'depth-break' : ''}><td>{i + 1}</td><td><PlayerLink p={p} /></td><td>{p.position}</td><td className="nowrap">{heightString(p.heightIn)}</td><td>{p.classYear}</td><td><TeamLink id={p.teamId!} /></td><td className="small">{p.draft?.staying ? 'Staying in' : p.draft?.declared ? 'Testing the waters' : ''}</td></tr>)}</tbody></table>
+          <tbody>{board.map(({ p }, i) => <tr key={p.id} className={p.teamId === t?.id ? 'current' : i === 29 ? 'depth-break' : ''}><td>{i + 1}</td><td><PlayerLink p={p} face /></td><td>{p.position}</td><td className="nowrap">{heightString(p.heightIn)}</td><td>{p.classYear}</td><td><TeamLink id={p.teamId!} /></td><td className="small">{p.draft?.staying ? 'Staying in' : p.draft?.declared ? 'Testing the waters' : ''}</td></tr>)}</tbody></table>
       )}
       {tab === 'results' && (years.length ? (
         <>

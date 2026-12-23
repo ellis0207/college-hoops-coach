@@ -5,8 +5,11 @@ import { hourIndex } from '../season/calendar';
 export interface SkipOutcome { world: World; result: AdvanceResult }
 
 /** Short skips run right here; longer ones go to a worker so the screen keeps moving. */
-export function runSkip(world: World, kind: SkipKind, onProgress: (label: string, pct: number) => void): Promise<SkipOutcome> {
-  const { until, opts } = skipTarget(world, kind);
+export function runSkip(world: World, kind: SkipKind, onProgress: (label: string, pct: number) => void, ignore?: AdvanceOptions['ignore']): Promise<SkipOutcome> {
+  const target = skipTarget(world, kind);
+  const until = target.until;
+  // Asking for the next event means every event counts.
+  const opts = { ...target.opts, ...(ignore ? { ignore: kind === 'next-event' ? { ...ignore, calendar: false } : ignore } : {}) };
   if (kind === 'hour') return Promise.resolve({ world, result: advance(world, until, opts) });
   return runUntil(world, until, opts, onProgress);
 }

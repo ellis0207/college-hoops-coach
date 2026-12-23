@@ -2,4 +2,76 @@
 # skin 0-7 light to dark; hairStyle 0 bald,1 buzz,2 short,3 fade,4 waves,5 twists,6 afro,7 locs,8 swept;
 # hairColor 0 black,1 dark brown,2 brown,3 light brown,4 dirty blond,5 blond,6 red,7 grey,8 white;
 # facialHair 0 none,1 stubble,2 mustache,3 goatee,4 beard; glasses 0/1/2; other fields 0-1.
+# Filled in from general knowledge of how these coaches look, for the better known programs. Correct any that are off.
 name|skin|hairStyle|hairColor|hairline|facialHair|glasses|build|shape|jaw
+Dan Hurley|1|1|7|.55|1|0|||
+Rick Pitino|1|2|0|.3|0|0|||
+Tom Izzo|1|2|1|.5|0|0|||
+Matt Painter|0|1|2|.8|0|0|||
+Kelvin Sampson|2|2|7|.45|0|0|||
+Bill Self|1|2|2|.3|0|0|||
+Mark Few|1|2|7|.4|0|0|||
+John Calipari|1|8|0|.3|0|0|||
+Rick Barnes|0|2|7|.6|0|0|||
+Jon Scheyer|1|2|0|.2|0|0|||
+Brad Underwood|0|1|7|.8|0|0|||
+Dana Altman|0|2|8|.7|0|0|||
+Mick Cronin|1|0|2|1|0|0|||
+Eric Musselman|1|1|2|.7|0|0|||
+Tommy Lloyd|0|1|7|.7|1|0|||
+Randy Bennett|0|2|7|.5|0|0|||
+Scott Drew|0|2|2|.3|0|0|||
+Shaka Smart|4|0|0|1|0|0|||
+Nate Oats|0|1|2|.7|3|0|||
+Todd Golden|1|2|0|.25|1|0|||
+Chris Beard|1|0|2|1|0|0|||
+Sean Miller|1|2|7|.4|0|0|||
+Penny Hardaway|5|1|0|.3|3|0|||
+Ron Hunter|6|0|0|1|3|0|||
+Jamie Dixon|1|2|1|.4|0|0|||
+Jeff Capel III|5|0|0|1|3|0|||
+Anthony Grant|6|0|0|1|3|0|||
+Archie Miller|1|2|1|.4|0|0|||
+Chris Holtmann|0|2|2|.5|0|0|||
+Ed Cooley|6|0|0|1|3|0|||
+Shaheen Holloway|6|0|0|1|4|0|||
+Kevin Willard|1|2|0|.3|0|0|||
+Richard Pitino|1|2|0|.3|1|0|||
+Buzz Williams|0|0|2|1|0|0|||
+Fred Hoiberg|0|2|3|.3|0|0|||
+Chris Collins|1|2|1|.4|0|0|||
+Steve Pikiell|1|2|0|.5|0|0|||
+Greg Gard|0|1|7|.7|0|0|||
+Tad Boyle|0|2|7|.5|0|0|||
+Micah Shrewsberry|6|0|0|1|4|0|||
+Andy Enfield|0|2|3|.5|0|0|||
+Ryan Odom|0|2|2|.4|0|0|||
+Mike Young|0|2|8|.5|0|0|||
+Steve Forbes|0|1|7|.8|0|0|||
+Porter Moser|1|2|1|.3|0|0|||
+Dennis Gates|6|0|0|1|4|0|||
+Mike White|0|2|2|.3|0|0|||
+Mark Pope|0|2|3|.5|0|0|||
+Will Wade|0|2|6|.3|0|0|||
+Cuonzo Martin|6|0|0|1|2|0|||
+Tommy Amaker|5|1|0|.4|2|0|||
+Fran McCaffery|0|2|8|.4|0|0|||
+James Jones|6|0|0|1|3|0|||
+Frank Martin|2|2|0|.6|0|0|||
+Bryce Drew|0|2|2|.3|0|0|||
+Steve Alford|0|2|1|.3|0|0|||
+Brian Dutcher|0|2|7|.5|0|0|||
+Herb Sendek|0|2|7|.5|0|1|||
+Mark Turgeon|0|2|2|.4|0|0|||
+Darian DeVries|0|2|2|.5|0|0|||
+T. J. Otzelberger|0|2|2|.3|0|0|||
+Grant McCasland|0|2|2|.4|0|0|||
+Brad Brownell|0|2|7|.5|0|0|||
+Pat Kelsey|0|0|2|1|0|0|||
+Michael Malone|1|1|7|.5|1|0|||
+Andy Kennedy|0|2|7|.4|0|0|||
+Ritchie McKay|0|2|7|.5|0|0|||
+Leon Rice|0|1|7|.8|0|0|||
+Chris Mooney|1|2|7|.3|0|0|||
+Greg Kampe|0|2|8|.5|0|0|||
+Chris Jans|0|0|2|1|3|0|||

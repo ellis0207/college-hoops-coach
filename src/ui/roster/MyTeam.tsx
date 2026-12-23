@@ -100,7 +100,7 @@ function Locker({ w, t, roster }: { w: World; t: Team; roster: Player[] }) {
         <div>
           <h2>Moods</h2>
           <table className="table compact"><thead><tr><th>Player</th><th>Mood</th><th>Grades</th><th></th></tr></thead>
-            <tbody>{roster.map((p) => <tr key={p.id}><td><PlayerLink p={p} /></td><td>{moraleWords(moraleOf(w, p))}</td><td className="small">{gpaOf(p).toFixed(2)}, {academicWords(p).toLowerCase()}</td><td><button className="ghost tiny" onClick={() => openTalk(p.id, 'checkin')}>Check in</button></td></tr>)}</tbody></table>
+            <tbody>{roster.map((p) => <tr key={p.id}><td><PlayerLink p={p} face /></td><td>{moraleWords(moraleOf(w, p))}</td><td className="small">{gpaOf(p).toFixed(2)}, {academicWords(p).toLowerCase()}</td><td><button className="ghost tiny" onClick={() => openTalk(p.id, 'checkin')}>Check in</button></td></tr>)}</tbody></table>
         </div>
         <div>
           <h2>Captains</h2>
@@ -149,7 +149,7 @@ function Money({ w, t, roster }: { w: World; t: Team; roster: Player[] }) {
         <thead><tr><th>Player</th><th>Yr</th><th>This season</th><th>Years left</th><th>Buyout</th><th>Next season</th><th>Going rate</th><th></th></tr></thead>
         <tbody>{order.map((p) => (
           <tr key={p.id}>
-            <td><PlayerLink p={p} /></td><td>{p.classYear}</td>
+            <td><PlayerLink p={p} face /></td><td>{p.classYear}</td>
             <td>{deal(p.contract)}{flag(p.contract)}</td><td>{p.contract ? p.contract.years : ''}</td><td>{p.contract?.buyout ? dollars(p.contract.buyout) : ''}</td>
             <td>{p.nextContract ? <>{deal(p.nextContract)}{flag(p.nextContract)}</> : p.contract && p.contract.years > 1 && !isLeaving(p, t) ? 'Under contract' : p.recruit?.kind === 'portal' && !p.recruit.withdrew ? 'In the portal' : back.includes(p) ? <span className="muted">Not signed</span> : <span className="muted">Out of eligibility</span>}</td>
             <td className="small">{askingPrice(w, p, t) >= 3000 ? rumor(askingPrice(w, p, t), `ask:${p.id}`) : 'Little or none'}</td>

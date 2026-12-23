@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { generateWorldInWorker } from '../../worker/generate';
 import { autosave, deleteSave, freeSlot, importWorld, listSaves, loadWorld, saveWorld, type SaveMeta } from '../../save/saves';
 import { useGame } from '../store';
+import type { WorldOptionsState } from '../../core/types';
+import { SLIDERS, presetOf, PRESETS } from '../../core/options';
+import { CHALLENGES, challengeById } from '../../career/feats';
+import { LESSONS } from '../../tutorial/lessons';
+import { usePrefs } from '../prefs';
+import { loadLesson } from '../tutorial/load';
+import { Difficulty } from './Settings';
 
 const DRIFT = [
   { label: 'True to history', value: 6, note: 'Programs start close to their real standing.' },
@@ -14,6 +21,10 @@ export function MainMenu() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [seed, setSeed] = useState(() => Math.random().toString(36).slice(2, 8));
   const [drift, setDrift] = useState(1);
+  const [options, setOptions] = useState<WorldOptionsState>({ sliders: {} });
+  const [tune, setTune] = useState(false);
+  const [dare, setDare] = useState('');
+  const learned = usePrefs((p) => p.lessons);
   const [busy, setBusy] = useState<{ step: string; pct: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -25,8 +36,8 @@ export function MainMenu() {
     setError(null);
     setBusy({ step: 'Starting', pct: 0 });
     try {
-      const world = await generateWorldInWorker(seed, DRIFT[drift].value, (step, pct) => setBusy({ step, pct }));
-      const name = `World ${seed}`;
+      const world = await generateWorldInWorker(seed, DRIFT[drift].value, (step, pct) => setBusy({ step, pct }), { options, challenge: dare || undefined });
+      const name = dare ? `${challengeById(dare)!.name} (${seed})` : `World ${seed}`;
       // Saving can fail where browser storage is blocked; the world still opens.
       let slot: string | null = null;
       try {
@@ -90,6 +101,12 @@ export function MainMenu() {
               </div>
               <small>{DRIFT[drift].note}</small>
             </fieldset>
+            <label className="field">
+              <span>Start with a challenge</span>
+              <select value={dare} onChange={(e) => setDare(e.target.value)}><option value="">No, a normal career</option>{CHALLENGES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+              {dare && <small>{challengeById(dare)!.text} <strong>{challengeById(dare)!.goal}</strong></small>}
+            </label>
+            <p className="row">Difficulty: {PRESETS.find((p) => p.id === presetOf(options))?.name ?? 'your own mix'} <button type="button" className="ghost" aria-expanded={tune} onClick={() => setTune(!tune)}>{tune ? 'Close' : 'Change it'}</button></p>
             <button className="primary" onClick={create}>Build world</button>
           </>
         )}
@@ -115,6 +132,19 @@ export function MainMenu() {
         <button className="ghost" onClick={() => fileRef.current?.click()}>Import a save file</button>
         <input ref={fileRef} type="file" accept=".hoops,.json,.gz" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
       </section>
+      <section className="menu-panel">
+        <h2>Learn the game</h2>
+        <p className="muted">Short lessons in a real job, at different levels and times of year. Nothing in them is saved. The ones set in spring have to play a season first, so they take a little longer to open.</p>
+        <ul className="save-list">
+          {LESSONS.map((l) => (
+            <li key={l.id}><button className="save-open" disabled={!!busy} onClick={() => loadLesson(l.id, (step, pct) => { if (step === null || pct === undefined) { setBusy(null); setError(step); } else setBusy({ step, pct }); })}>
+              <strong>{l.title}{learned.includes(l.id) ? <em> finished</em> : null}</strong><span>{l.text}</span><span>{l.when}, at {l.where}</span>
+            </button></li>
+          ))}
+        </ul>
+      </section>
+
+      {tune && !busy && <section className="menu-panel wide"><h2>Difficulty and realism</h2><Difficulty options={options} onPreset={setOptions} onSlide={(id, i) => setOptions((o) => { const sliders = { ...o.sliders }; if (SLIDERS.find((d) => d.id === id)!.real === i) delete sliders[id]; else sliders[id] = i; return { sliders }; })} /></section>}
       {error && <p className="error" role="alert">{error}</p>}
     </div>
   );

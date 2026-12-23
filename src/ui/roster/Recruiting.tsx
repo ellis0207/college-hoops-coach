@@ -65,7 +65,7 @@ function Board() {
             {rows.map(({ b, p, standing }) => (
               <tr key={p.id}>
                 <td><select aria-label={`Priority for ${p.lastName}`} value={b.priority} onChange={(e) => mutate(() => { b.priority = Number(e.target.value) as 1 | 2 | 3; })}><option value={1}>Must have</option><option value={2}>Want him</option><option value={3}>Backup</option></select></td>
-                <td><PlayerLink p={p} /><br /><span className="muted small">{from(p)}</span></td>
+                <td><PlayerLink p={p} face /><br /><span className="muted small">{from(p)}</span></td>
                 <td>{p.position}</td><td><Stars n={p.stars} /></td><td className="small">{kindText(w, p)}</td>
                 <td>{standing}{p.recruit?.suitors[t!.id]?.offer === 'firm' && !p.recruit.to ? <span className="tag">offered</span> : null}</td>
                 <td className="small">{b.staffId && w.coaches[b.staffId] ? w.coaches[b.staffId].lastName : 'You'}</td>
@@ -92,7 +92,7 @@ function PlayerTable({ w, list, addable }: { w: World; list: Player[]; addable?:
       <tbody>
         {list.map((p) => (
           <tr key={p.id}>
-            <td><PlayerLink p={p} /></td><td>{p.position}</td><td className="nowrap">{heightString(p.heightIn)}</td><td><Stars n={p.stars} /></td><td>{from(p)}</td>
+            <td><PlayerLink p={p} face /></td><td>{p.position}</td><td className="nowrap">{heightString(p.heightIn)}</td><td><Stars n={p.stars} /></td><td>{from(p)}</td>
             <td className="small">{p.recruit?.to ? <>{p.recruit.signed ? 'Signed with' : 'Committed to'} <TeamLink id={p.recruit.to} /></> : kindText(w, p)}</td>
             <td className="small">{describeAbility(p, readOn(w, p))}</td>
             {addable && <td>{t?.program && !on.has(p.id) && !p.recruit?.to ? <button className="ghost tiny" onClick={() => mutate(() => { t.program!.board.push({ id: p.id, priority: 2, note: '' }); })}>Add</button> : on.has(p.id) ? <span className="muted small">On board</span> : null}</td>}
@@ -160,7 +160,7 @@ function Classes() {
       <h2>Coming to {w.schools[t!.id].short}</h2>
       {mine.length ? (
         <table className="table compact"><thead><tr><th>Player</th><th>Pos</th><th>Rating</th><th>From</th><th>Status</th></tr></thead>
-          <tbody>{mine.map((p) => <tr key={p.id}><td><PlayerLink p={p} /></td><td>{p.position}</td><td><Stars n={p.stars} /></td><td>{kindText(w, p)}</td><td>{p.recruit!.signed ? 'Signed' : `Committed ${shortDate(p.recruit!.committedOn!)}, not signed`}{p.nextContract?.rejected ? <span className="error"> Deal rejected</span> : ''}</td></tr>)}</tbody></table>
+          <tbody>{mine.map((p) => <tr key={p.id}><td><PlayerLink p={p} face /></td><td>{p.position}</td><td><Stars n={p.stars} /></td><td>{kindText(w, p)}</td><td>{p.recruit!.signed ? 'Signed' : `Committed ${shortDate(p.recruit!.committedOn!)}, not signed`}{p.nextContract?.rejected ? <span className="error"> Deal rejected</span> : ''}</td></tr>)}</tbody></table>
       ) : <p className="muted">Nobody has committed yet.</p>}
       <section className="two-col">
         <div>

@@ -54,6 +54,10 @@ export interface PlayEvent {
   text: string;
   home: number;
   away: number;
+  /** For the court view: the player who did it, the other player involved, and the kind of shot. */
+  who?: string;
+  other?: string;
+  shot?: 'rim' | 'post' | 'mid' | 'three' | 'ft';
 }
 
 export interface InjuryReport {
@@ -84,6 +88,8 @@ export interface GameResult {
 export interface SimOptions {
   /** Seconds on the shot clock, when the rulebook has changed it. */
   shotClock?: number;
+  /** Realism sliders (4.22). Missing means realistic. */
+  tune?: import('../core/options').SimTune;
   /** Seed text; the same seed and rosters give the same game. */
   seed: string;
   neutral?: boolean;

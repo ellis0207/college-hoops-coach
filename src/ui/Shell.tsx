@@ -3,6 +3,11 @@ import { SchoolPicker } from './SchoolPicker';
 import { GamePage } from './screens/Game';
 import { autosave } from '../save/saves';
 import { useGame, type Route } from './store';
+import { usePrefs } from './prefs';
+import { teamTheme } from './theme';
+import { TutorialCard } from './tutorial/TutorialCard';
+import { SettingsPage } from './screens/Settings';
+import { Ticker } from './screens/Ticker';
 import { CoachPage, ConferencePage, Home, PlayerPage, TeamPage } from './screens/World';
 import { RecruitingPage } from './roster/Recruiting';
 import { PortalPage } from './roster/Portal';
@@ -42,25 +47,29 @@ const NAV: { label: string; route: Route }[] = [
   { label: 'NBA Draft', route: { page: 'draft' } },
   { label: 'Media', route: { page: 'media' } },
   { label: 'Save and load', route: { page: 'saves' } },
+  { label: 'Settings', route: { page: 'settings' } },
 ];
 
 const AUTOSAVE_MS = 5 * 60 * 1000;
 
 export function Shell() {
   const { world, route, go, back, history, saveName, live } = useGame();
+  const teamColors = usePrefs((p) => p.teamColors);
+  const textSize = usePrefs((p) => p.textSize);
   useGame((s) => s.tick);
   const unread = unreadCount(world!.seasonState);
   const waiting = world!.seasonState?.followTeamId ? world!.teams[world!.seasonState.followTeamId].program?.pending.length ?? 0 : 0;
 
   const me = world!.career?.user;
   // Pages that need a team or a coach only show once you have one.
-  const nav = NAV.filter((n) => (me ? me.status === 'employed' || !['myteam', 'strategy', 'recruiting', 'portal', 'staff', 'program'].includes(n.route.page) : !['staff', 'program', 'career', 'jobs'].includes(n.route.page)));
+  const nav = NAV.filter((n) => !(world!.tutorial && n.route.page === 'saves')).filter((n) => (me ? me.status === 'employed' || !['myteam', 'strategy', 'recruiting', 'portal', 'staff', 'program'].includes(n.route.page) : !['staff', 'program', 'career', 'jobs'].includes(n.route.page)));
   const meetings = me?.scenes.length ?? 0;
   const asked = me ? world!.press?.pressers.length ?? 0 : 0;
   const talks = me?.jobs.filter((j) => j.stage !== 'waiting').length ?? 0;
 
   // Autosave every few minutes while a world is open.
   useEffect(() => {
+    if (world?.tutorial) return;
     const t = setInterval(() => world && autosave(world, saveName).catch(() => {}), AUTOSAVE_MS);
     return () => clearInterval(t);
   }, [world, saveName]);
@@ -75,7 +84,7 @@ export function Shell() {
   }, [back]);
 
   return (
-    <div className="shell">
+    <div className={textSize === 'large' ? 'shell big-text' : 'shell'} style={teamColors ? teamTheme(world!, route) : undefined}>
       <nav className="rail" aria-label="Main">
         <div className="rail-brand">College Hoops Coach</div>
         <div className="rail-season">{world!.season}-{String((world!.season + 1) % 100).padStart(2, '0')}</div>
@@ -99,12 +108,14 @@ export function Shell() {
       </nav>
       <main className="main">
         <ClockBar />
+        <Ticker />
         {history.length > 0 && <button className="back" onClick={back}>Back</button>}
         <Page route={route} />
       </main>
       <TalkBox />
       <SceneBox />
       <PressBox />
+      {world!.tutorial && <TutorialCard key={world!.tutorial} />}
     </div>
   );
 }
@@ -136,6 +147,7 @@ function Page({ route }: { route: Route }) {
     case 'program': return <ProgramPage key={route.tab ?? 'budget'} tab={route.tab} />;
     case 'media': return <MediaPage key={route.tab ?? 'headlines'} tab={route.tab} />;
     case 'saves': return <SavesPage />;
+    case 'settings': return <SettingsPage />;
     case 'game': return <GamePage homeId={route.homeId} />;
   }
 }

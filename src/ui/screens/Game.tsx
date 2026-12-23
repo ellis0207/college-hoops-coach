@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { simulateGame } from '../../sim/engine';
 import type { GameResult, PlayerLine, TeamBox } from '../../sim/types';
+import { simOptionsFor } from '../../core/options';
 import { SchoolPicker } from '../SchoolPicker';
-import { TeamBadge, readableOn } from '../bits';
+import { RowFace, TeamBadge, readableOn } from '../bits';
 import { useGame } from '../store';
 
 /**
@@ -22,7 +23,7 @@ export function GamePage({ homeId }: { homeId?: string }) {
     if (!home || !away) return;
     const seed = `${w.seed}:${home}:${away}:${Date.now()}`;
     setCount((c) => c + 1);
-    setLastGame(simulateGame(w, home, away, { seed, neutral, playByPlay: true }));
+    setLastGame(simulateGame(w, home, away, { seed, neutral, playByPlay: true, ...simOptionsFor(w) }));
   };
 
   return (
@@ -164,7 +165,7 @@ function TeamCompare({ a, b, an, bn }: { a: TeamBox; b: TeamBox; an: string; bn:
 }
 
 function BoxScore({ title, box }: { title: string; box: TeamBox }) {
-  const { go } = useGame();
+  const { go, world } = useGame();
   const lines = [...box.players].filter((l) => l.seconds > 0).sort((p, q) => Number(q.starter) - Number(p.starter) || q.seconds - p.seconds);
   const dnp = box.players.filter((l) => l.seconds === 0);
   const sum = (f: (l: PlayerLine) => number) => box.players.reduce((s, l) => s + f(l), 0);
@@ -179,7 +180,7 @@ function BoxScore({ title, box }: { title: string; box: TeamBox }) {
           <tbody>
             {lines.map((l, i) => (
               <tr key={l.playerId} className={`clickable${i === 4 ? ' bench-break' : ''}`} onClick={() => go({ page: 'player', id: l.playerId })}>
-                <td><strong>{l.name}</strong> <span className="muted">{l.position}</span>{l.fouledOut && <span className="tag">fouled out</span>}{l.injured && <span className="tag">injured</span>}</td>
+                <td><span className="with-face"><RowFace p={world?.players[l.playerId]} size={26} /><strong>{l.name}</strong></span> <span className="muted">{l.position}</span>{l.fouledOut && <span className="tag">fouled out</span>}{l.injured && <span className="tag">injured</span>}</td>
                 <td>{Math.round(l.seconds / 60)}</td>
                 <td><strong>{l.pts}</strong></td>
                 <td>{l.fgm}-{l.fga}</td>

@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { Coach, Player, Team, World } from '../core/types';
 import { clamp } from '../core/rng';
 import { STATES } from '../gen/geo';
@@ -38,7 +39,7 @@ export function coachPull(world: World, t: Team, p: Player): number {
   const u = mine(world, t);
   if (!u) return 0;
   const c = world.coaches[u.coachId];
-  let v = (facilityEdge(t, 'locker') + facilityEdge(t, 'housing') + facilityEdge(t, 'practice') * 0.6 + facilityEdge(t, 'arena') * 0.6) * 0.42;
+  let v = opt(world, 'recruiting') + (facilityEdge(t, 'locker') + facilityEdge(t, 'housing') + facilityEdge(t, 'practice') * 0.6 + facilityEdge(t, 'arena') * 0.6) * 0.42;
   v += (u.loyalty - 50) * 0.03 + (c.reputation - 40) * 0.035;
   if ((u.contract?.years ?? 3) <= 1) v -= 2.5;
   v += ((world.press?.rep.recruits ?? 50) - 50) * 0.06;
@@ -64,7 +65,7 @@ export function coachPull(world: World, t: Team, p: Player): number {
   if (u.background === 'star-player' && hs) v += 1.4;
   if (u.background === 'nba-assistant' && p.potential >= 70) v += 1.6;
   if (u.almaMaterId === t.id) v += 1;
-  return clamp(v, -9, 11);
+  return clamp(v, -14, 15);
 }
 
 /** How your culture keeps players around, or doesn't. Added to the odds of leaving. */

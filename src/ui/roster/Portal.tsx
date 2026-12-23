@@ -49,7 +49,7 @@ export function PortalPage() {
                 const agent = p ? agentOf(w, p) : null;
                 return (
                   <tr key={x.id}>
-                    <td>{p ? <PlayerLink p={p} /> : x.name}{agent && p?.recruit ? <><br /><span className="muted small">Agent: {agent.name}</span></> : null}</td>
+                    <td>{p ? <PlayerLink p={p} face /> : x.name}{agent && p?.recruit ? <><br /><span className="muted small">Agent: {agent.name}</span></> : null}</td>
                     <td>{x.position}</td><td className="nowrap">{p ? heightString(p.heightIn) : ''}</td><td><Stars n={x.stars} /></td>
                     <td><TeamLink id={x.from} /></td>
                     <td>{x.to ? <TeamLink id={x.to} /> : p?.recruit?.withdrew ? 'Withdrew, staying' : <span className="muted">Undecided</span>}</td>

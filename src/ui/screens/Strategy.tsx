@@ -4,6 +4,7 @@ import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../../
 import { PRACTICE_BLOCKS, PRACTICE_DAY_LIMIT, PRACTICE_TEMPLATES, ensureStrategy, familiarityWords, fitWords, practiceMinutes, scoutingReport, systemFit } from '../../coach/strategy';
 import { teamGames } from '../../season/standings';
 import { hourText, shortDate } from '../../season/calendar';
+import { RowFace } from '../bits';
 import { useGame } from '../store';
 import { LiveButton } from './Live';
 
@@ -124,7 +125,7 @@ function Depth({ teamId }: { teamId: string }) {
             <tr key={p.id} className={i === 4 || i === st.rotation - 1 ? 'depth-break' : ''}>
               <td className="num muted">{i + 1}</td>
               <td>{role(i)}</td>
-              <td><button className="link" onClick={() => go({ page: 'player', id: p.id })}>{p.firstName} {p.lastName}</button></td>
+              <td><button className="link with-face" onClick={() => go({ page: 'player', id: p.id })}><RowFace p={p} />{p.firstName} {p.lastName}</button></td>
               <td>{p.position}</td>
               <td>{p.classYear}</td>
               <td className="small">{p.injury ? <span className="error">Out: {p.injury.description}</span> : ''}</td>

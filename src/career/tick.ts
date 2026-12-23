@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { SeasonState, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { addDays, seasonCalendar, weekday } from '../season/calendar';
@@ -6,6 +7,7 @@ import { mondayOf } from '../roster/program';
 import { carouselDay, seasonOver } from './carousel';
 import { deptYear, ensureDept, leadershipTurnover, projectDay, shiftPriorities } from './dept';
 import { fireUser, jobsDay, offerExtension, outMonth, retire } from './jobs';
+import { checkFeats } from './feats';
 import { recordSeason } from './legacy';
 import { ageOf, ensureCareer, last, userCoach, userOf, userTeam } from './people';
 import { seasonResults, type TeamResult } from './results';
@@ -16,6 +18,11 @@ import { sceneDay } from './scenes';
 
 /** Everything the coaching world does as days go by. Called at midnight, before roster business. */
 export function careerDay(world: World, day: string): void {
+  yourDay(world, day);
+  checkFeats(world);
+}
+
+function yourDay(world: World, day: string): void {
   ensureCareer(world);
   carouselDay(world, day);
   const u = userOf(world);
@@ -118,7 +125,7 @@ export function careerNewYear(world: World, results: Map<string, TeamResult>): v
     u.contract.salary = Math.round((u.contract.salary * 1.02) / 1000) * 1000;
     c.salary = u.contract.salary;
     if (u.contract.years <= 0) {
-      if (u.security < 42) { fireUser(world, 'expired'); return; }
+      if (u.security < 42 && opt(world, 'security')) { fireUser(world, 'expired'); return; }
       u.contract.years = 1; c.contractYears = 1;
       notify(world.seasonState!, world.date, { kind: 'career', teamId: t.id, title: 'Your contract was renewed for one year', body: `The old deal ran out and ${last(world.admins[t.adId])} kept you on for another season. A longer deal is worth asking about.` });
     } else if (u.contract.years === 1) notify(world.seasonState!, world.date, { kind: 'career', teamId: t.id, title: 'One year left on your contract', body: 'Rival coaches will tell every recruit about it. An extension would quiet them down.' });

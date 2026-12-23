@@ -1,15 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LiveSide, LiveView, PlayCall } from '../../sim/types';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { LiveSide, LiveView, PlayCall, PlayEvent } from '../../sim/types';
 import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../../sim/systems';
 import { benchAdvice, energyWords, formWords, foulWords } from '../../coach/advice';
 import { scoutingReport } from '../../coach/strategy';
+import { apRank } from '../../season/ratings';
+import { CAMERAS } from '../live/cameras';
+import type { Shown } from '../live/Court3D';
+import { Face } from '../Face';
+import { usePrefs } from '../prefs';
 import { readableOn } from '../bits';
 import { useGame } from '../store';
 import { GameView } from './Game';
 
-/* Live game (Part 5): 2D court, clock, play-by-play, and the coach's controls. */
+// The 3D engine is big, so it loads the first time a game needs it.
+const Court3D = lazy(() => import('../live/Court3D'));
 
-const SPEEDS = [
+/* Live game (Part 5): 3D or 2D court, clock, play-by-play, and the coach's controls. */
+
+export const SPEEDS = [
   { label: 'Pause', mult: 0 },
   { label: 'Real time', mult: 1 },
   { label: '4x', mult: 4 },
@@ -27,7 +35,7 @@ const PLAY_CALLS: { id: PlayCall; label: string }[] = [
   { id: 'quick', label: 'Quick shot' },
 ];
 
-const clockText = (secs: number) => {
+export const clockText = (secs: number) => {
   const s = Math.max(0, Math.ceil(secs));
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${(Math.max(0, secs)).toFixed(1)}`;
 };
@@ -36,19 +44,39 @@ const periodText = (p: number) => (p === 1 ? '1st half' : p === 2 ? '2nd half' :
 export function LivePage() {
   const { world, live, stepLive, closeLive, go } = useGame();
   useGame((s) => s.tick);
-  const [speed, setSpeed] = useState(2);
+  const prefs = usePrefs();
+  const [speed, setSpeed] = useState(prefs.speed);
   const [, force] = useState(0);
   const rerender = () => force((n) => n + 1);
   const lastClock = useRef<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  /** The view the 3D picture has finished acting out, and how much of the play-by-play it has shown. */
+  const [settled, setSettled] = useState<LiveView | null>(null);
+  const [shown, setShown] = useState<Shown | null>(null);
+  /** Playing a single possession while paused. */
+  const [once, setOnce] = useState(false);
+  const stops = useRef({ late: false, timeouts: 0 });
 
   const v = live?.view ?? null;
-  const done = !!live?.result;
+  const mult = SPEEDS[speed].mult;
+  const threeD = prefs.view === '3d' && !failed && mult <= 15;
+  const caughtUp = !threeD || settled === v;
+  const done = !!live?.result && caughtUp;
   const stage = v?.stage;
-  const paused = SPEEDS[speed].mult === 0 || stage === 'halftime' || done;
+  const paused = mult === 0 || stage === 'halftime' || !!live?.result;
+  const onDone = useCallback((x: LiveView) => { setSettled(x); setOnce(false); }, []);
+  const onFail = useCallback(() => setFailed(true), []);
+  const next = () => { setOnce(true); stepLive('possession'); };
 
   // The game clock drives the pace: a possession that took 18 game seconds waits 18 seconds at real time.
+  // In 3D the picture sets the pace instead, and the next possession starts when this one has been shown.
   useEffect(() => {
     if (!live || paused) return;
+    if (threeD) {
+      if (!caughtUp) return;
+      const t = setTimeout(() => stepLive('possession'), 60);
+      return () => clearTimeout(t);
+    }
     const prev = lastClock.current;
     const cur = v ? v.clock + v.period * 10000 : 0;
     const used = prev === null ? 15 : Math.max(2, Math.abs(prev - cur) % 10000);
@@ -56,15 +84,24 @@ export function LivePage() {
     const ms = Math.max(120, (used * 1000) / SPEEDS[speed].mult);
     const t = setTimeout(() => stepLive('possession'), ms);
     return () => clearTimeout(t);
-  }, [live, v, paused, speed, stepLive]);
+  }, [live, v, paused, speed, stepLive, threeD, caughtUp]);
+
+  // Stops the player asked for (14.09).
+  useEffect(() => {
+    if (!v || !caughtUp || v.stage !== 'live') return;
+    const outs = v.plays.filter((p) => p.kind === 'media-timeout' || / calls timeout/.test(p.text)).length;
+    const tight = v.period >= 2 && v.clock <= 120 && Math.abs(v.home.score - v.away.score) <= 6;
+    if ((prefs.pauseTimeouts && outs > stops.current.timeouts) || (prefs.pauseLate && tight && !stops.current.late)) setSpeed(0);
+    stops.current = { late: stops.current.late || tight, timeouts: outs };
+  }, [v, caughtUp, prefs.pauseLate, prefs.pauseTimeouts]);
 
   // Keyboard (15.11): Space pauses, N plays one possession, T calls timeout.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || !live || live.result) return;
-      if (e.key === ' ') { e.preventDefault(); setSpeed((sp) => (sp === 0 ? 2 : 0)); }
-      else if (e.key.toLowerCase() === 'n') stepLive('possession');
+      if (e.key === ' ') { e.preventDefault(); setSpeed((sp) => (sp === 0 ? usePrefs.getState().speed || 2 : 0)); }
+      else if (e.key.toLowerCase() === 'n') { setOnce(true); stepLive('possession'); }
       else if (e.key.toLowerCase() === 't' && live.ctl) { live.ctl.timeout = true; rerender(); }
     };
     window.addEventListener('keydown', onKey);
@@ -92,46 +129,92 @@ export function LivePage() {
   const me = mineKey ? v[mineKey] : null;
   const opp = mineKey ? v[mineKey === 'home' ? 'away' : 'home'] : null;
 
+  const n = threeD && shown ? shown.n : v.plays.length;
+  const heard = n >= v.plays.length ? v.plays : v.plays.slice(0, n);
+  const at = heard[heard.length - 1];
+  const bug = <LiveBug v={v} score={threeD ? [at?.away ?? 0, at?.home ?? 0] : [v.away.score, v.home.score]} clock={threeD && shown ? shown.clock : v.clock} period={threeD ? at?.period ?? 1 : v.period} half={stage === 'halftime' && caughtUp} homeName={hs.short} awayName={as.short} homeColor={hs.colors.primary} awayColor={as.colors.primary} homeInk={readableOn(hs.colors.primary, hs.colors.secondary)} awayInk={readableOn(as.colors.primary, as.colors.secondary)} />;
+
   return (
     <div className="page live">
-      <LiveBug v={v} homeName={hs.short} awayName={as.short} homeColor={hs.colors.primary} awayColor={as.colors.primary} homeInk={readableOn(hs.colors.primary, hs.colors.secondary)} awayInk={readableOn(as.colors.primary, as.colors.secondary)} />
+      {!threeD && bug}
       <div className="live-grid">
         <div className="live-left">
-          <Court v={v} homeColor="#FFFFFF" awayColor={as.colors.primary} homeInk={hs.colors.primary} awayInk={readableOn(as.colors.primary, as.colors.secondary)} />
+          {threeD ? (
+            <div className="telecast">
+              <Suspense fallback={<div className="court3d loading">Opening the doors</div>}>
+                <Court3D v={v} rate={mult || 4} playing={mult > 0 || once} onShown={setShown} onDone={onDone} onFail={onFail} />
+              </Suspense>
+              {bug}
+              {mult <= 4 && <NameBar plays={heard} />}
+            </div>
+          ) : <Court v={v} homeColor="#FFFFFF" awayColor={as.colors.primary} homeInk={hs.colors.primary} awayInk={readableOn(as.colors.primary, as.colors.secondary)} />}
+          {failed && prefs.view === '3d' && <p className="muted small">This browser could not start 3D, so here is the flat court.</p>}
           <div className="row live-speed" role="group" aria-label="Game speed">
             {SPEEDS.map((s, i) => <button key={s.label} className={i === speed ? 'seg on' : 'seg'} onClick={() => setSpeed(i)}>{s.label}</button>)}
-            <button className="ghost" onClick={() => stepLive('possession')} disabled={stage === 'halftime'}>Next possession</button>
+            <button className="ghost" onClick={next} disabled={stage === 'halftime'}>Next possession</button>
             {v.period === 1 && <button className="ghost" onClick={() => stepLive('halftime')}>Sim to halftime</button>}
             <button className="ghost" onClick={() => stepLive('final')}>Sim to the end</button>
           </div>
-          <Feed v={v} />
+          <div className="row live-speed" role="group" aria-label="Picture and sound">
+            <button className="seg" aria-pressed={prefs.view === '3d'} onClick={() => { setFailed(false); prefs.set({ view: prefs.view === '3d' ? '2d' : '3d' }); }}>{prefs.view === '3d' ? 'Show the flat court' : 'Show the 3D court'}</button>
+            {threeD && <label className="inline">Camera <select value={prefs.camera} onChange={(e) => prefs.set({ camera: e.target.value as typeof prefs.camera })}>{CAMERAS.filter((c) => c.id !== 'coach' || ctl).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
+            {threeD && <button className={prefs.sound ? 'seg on' : 'seg'} aria-pressed={prefs.sound} onClick={() => prefs.set({ sound: !prefs.sound })}>Sound {prefs.sound ? 'on' : 'off'}</button>}
+            {prefs.view === '3d' && mult > 15 && <span className="muted small">Too fast for 3D. Slow down to 15x or less to see it.</span>}
+          </div>
+          <Feed plays={heard} />
         </div>
         <div className="live-right">
           {ctl?.ejected && <p className="ctl-msg bad">You were ejected. Your assistants are coaching the rest of this one, and you are watching from the locker room.</p>}
           {ctl && !ctl.ejected && me && opp ? <Controls v={v} me={me} opp={opp} rerender={rerender} /> : <WatchPanel v={v} />}
         </div>
       </div>
-      {stage === 'halftime' && <Halftime v={v} onContinue={() => { stepLive('possession'); }} rerender={rerender} />}
+      {stage === 'halftime' && caughtUp && <Halftime v={v} onContinue={() => { stepLive('possession'); }} rerender={rerender} />}
     </div>
   );
 }
 
-function LiveBug({ v, homeName, awayName, homeColor, awayColor, homeInk, awayInk }: { v: LiveView; homeName: string; awayName: string; homeColor: string; awayColor: string; homeInk: string; awayInk: string }) {
-  const side = (s: LiveSide, name: string, bg: string, ink: string, ball: boolean) => (
-    <div className="lb-team" style={{ background: bg, color: ink }}>
-      <span className="lb-name">{name}{ball ? <span className="lb-ball" aria-label="has the ball"> ●</span> : null}</span>
-      <span className="lb-meta">{s.timeouts} timeouts{s.teamFouls >= 7 ? `, ${s.teamFouls >= 10 ? 'double bonus' : 'bonus'} for opponent` : ''}</span>
-      <span className="lb-score">{s.score}</span>
+/** The graphic under a player who just did something: his face, his name and his night so far. */
+function NameBar({ plays }: { plays: PlayEvent[] }) {
+  const { world } = useGame();
+  const last = plays[plays.length - 1];
+  // Subs and rebounds keep the last scorer up a moment longer.
+  const e = last && ['made', 'ft-made', 'ft-miss', 'block', 'steal', 'injury', 'foul-out'].includes(last.kind) ? last : null;
+  const p = e?.who ? world!.players[e.who] : undefined;
+  if (!e || !p) return null;
+  const mine = plays.filter((x) => x.who === e.who);
+  const pts = mine.reduce((a, x) => a + (x.kind === 'made' ? (x.shot === 'three' ? 3 : 2) : x.kind === 'ft-made' ? 1 : 0), 0);
+  const count = (k: PlayEvent['kind']) => mine.filter((x) => x.kind === k).length;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const fact = e.kind === 'block' ? plural(count('block'), 'block') : e.kind === 'steal' ? plural(count('steal'), 'steal') : e.kind === 'injury' ? 'Shaken up' : e.kind === 'foul-out' ? 'Fouled out' : e.shot === 'ft' ? `${count('ft-made')} of ${count('ft-made') + count('ft-miss')} at the line` : `${plural(pts, 'point')}, ${count('made')} of ${count('made') + count('miss')} shooting`;
+  const t = p.teamId ? world!.schools[p.teamId] : undefined;
+  return (
+    <div className="namebar" key={`${e.who}:${plays.length}`} style={{ borderLeftColor: t?.colors.primary }}>
+      <Face face={p.face} size={46} jersey={t?.colors.primary} />
+      <span><strong>{p.firstName} {p.lastName}</strong><em>{fact}</em></span>
     </div>
   );
+}
+
+function LiveBug({ v, score, clock, period, half, homeName, awayName, homeColor, awayColor, homeInk, awayInk }: { v: LiveView; score: [number, number]; clock: number; period: number; half: boolean; homeName: string; awayName: string; homeColor: string; awayColor: string; homeInk: string; awayInk: string }) {
+  const { world } = useGame();
+  const side = (s: LiveSide, foes: LiveSide, pts: number, name: string, bg: string, ink: string, ball: boolean) => {
+    const rank = world!.seasonState ? apRank(world!.seasonState, s.id) : null;
+    return (
+      <div className="lb-team" style={{ background: bg, color: ink }}>
+        <span className="lb-name">{rank ? <small>{rank} </small> : null}{name}{ball ? <span className="lb-ball" aria-label="has the ball"> ●</span> : null}</span>
+        <span className="lb-meta"><span className="lb-outs" title={`${s.timeouts} timeouts left`} aria-label={`${s.timeouts} timeouts left`}>{Array.from({ length: Math.max(4, s.timeouts) }, (_, i) => <i key={i} className={i < s.timeouts ? 'on' : ''} />)}</span>{foes.teamFouls >= 7 ? (foes.teamFouls >= 10 ? 'Double bonus' : 'Bonus') : ''}</span>
+        <span className="lb-score">{pts}</span>
+      </div>
+    );
+  };
   return (
     <div className="livebug">
-      {side(v.away, awayName, awayColor, awayInk, v.possession === 'away')}
+      {side(v.away, v.home, score[0], awayName, awayColor, awayInk, v.possession === 'away')}
       <div className="lb-clock">
-        <span className="lb-time">{v.stage === 'halftime' ? 'Half' : clockText(v.clock)}</span>
-        <span className="lb-period">{v.stage === 'halftime' ? 'Halftime' : periodText(v.period)}</span>
+        <span className="lb-time">{half ? 'Half' : clockText(clock)}</span>
+        <span className="lb-period">{half ? 'Halftime' : periodText(period)}</span>
       </div>
-      {side(v.home, homeName, homeColor, homeInk, v.possession === 'home')}
+      {side(v.home, v.away, score[1], homeName, homeColor, homeInk, v.possession === 'home')}
     </div>
   );
 }
@@ -211,16 +294,16 @@ function Court({ v, homeColor, awayColor, homeInk, awayInk }: { v: LiveView; hom
   );
 }
 
-function Feed({ v }: { v: LiveView }) {
+function Feed({ plays }: { plays: PlayEvent[] }) {
   const { world } = useGame();
-  const recent = v.plays.slice(-14).reverse();
+  const recent = plays.slice(-14).reverse();
   return (
     <ol className="pbp live-feed" aria-live="polite">
       {recent.map((p, i) => {
         const s = p.teamId ? world!.schools[p.teamId] : null;
         const scoring = p.kind === 'made' || p.kind === 'ft-made';
         return (
-          <li key={v.plays.length - i} className={scoring ? 'scoring' : p.kind === 'period-end' ? 'marker' : ''}>
+          <li key={plays.length - i} className={scoring ? 'scoring' : p.kind === 'period-end' ? 'marker' : ''}>
             <span className="pbp-clock">{clockText(p.clock)}</span>
             <span className="pbp-team" style={s ? { background: s.colors.primary } : undefined} aria-hidden="true" />
             <span className="pbp-text">{p.text}</span>

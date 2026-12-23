@@ -7,7 +7,7 @@ import { confStandings, confWl, recordOf, teamGames, wl } from '../../season/sta
 import { apRank, resume } from '../../season/ratings';
 import { attendance } from '../../career/dept';
 import { Meetings } from '../career/SceneBox';
-import { TeamBadge, TeamLink } from '../bits';
+import { RowFace, TeamBadge, TeamLink, readableOn } from '../bits';
 import { SchoolPicker } from '../SchoolPicker';
 import { useGame } from '../store';
 import { GameView } from './Game';
@@ -154,7 +154,7 @@ export function OfficePage() {
           {showcase && (
             <>
               <h2>{showcase.day === day ? 'Games to watch today' : `Next on the schedule, ${shortDate(showcase.day)}`}</h2>
-              <GameList games={showcase.games} st={st} w={w} showDay={false} />
+              <ScoreTiles games={showcase.games} st={st} w={w} />
               <p><button className="link" onClick={() => go({ page: 'scores', day: showcase.day })}>Every game that day</button></p>
             </>
           )}
@@ -297,31 +297,35 @@ function PastChampions() {
 
 /* ---------------- Game lists ---------------- */
 
-function GameList({ games, st, w, showDay = true }: { games: SchedGame[]; st: SeasonState; w: World; showDay?: boolean }) {
+/** Games the way TV shows them: two color bars and a score (15.02). */
+function ScoreTiles({ games, st, w }: { games: SchedGame[]; st: SeasonState; w: World }) {
   const { go } = useGame();
+  const side = (g: SchedGame, id: string, pts: number | undefined, won: boolean) => {
+    const s = w.schools[id];
+    const n = seedOf(st, g, id) ?? apRank(st, id);
+    return (
+      <button className={`tile-team${g.result && !won ? ' lost' : ''}`} style={{ background: s.colors.primary, color: readableOn(s.colors.primary, s.colors.secondary) }} onClick={() => go({ page: 'team', id })}>
+        <span>{n ? <small>{n} </small> : null}{s.short}</span><strong>{pts ?? ''}</strong>
+      </button>
+    );
+  };
   return (
-    <table className="table scores">
-      <tbody>
-        {games.map((g) => {
-          const r = g.result;
-          const hs = seedOf(st, g, g.homeId);
-          const as = seedOf(st, g, g.awayId);
-          const awayWon = r && r.as > r.hs;
-          return (
-            <tr key={g.id}>
-              <td className="muted small">{showDay ? `${shortDate(g.day)}, ` : ''}{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : isLive(w, g) ? <span className="is-live">In progress</span> : hourText(g.hour)}</td>
-              <td className={awayWon ? 'won' : ''}>{as ? <span className="seed">{as}</span> : null}<RankedLink id={g.awayId} st={st} /></td>
-              <td className="num">{r ? r.as : ''}</td>
-              <td className="muted">{g.neutral ? 'vs.' : 'at'}</td>
-              <td className={r && !awayWon ? 'won' : ''}>{hs ? <span className="seed">{hs}</span> : null}<RankedLink id={g.homeId} st={st} /></td>
-              <td className="num">{r ? r.hs : ''}</td>
-              <td className="muted small">{[g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind], g.tv].filter(Boolean).join(', ')}</td>
-              <td>{r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : !r && g.day === dayKey(w.date) ? <WatchCell g={g} st={st} w={w} /> : null}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="tiles">
+      {games.map((g) => {
+        const r = g.result;
+        return (
+          <article key={g.id} className="tile">
+            {side(g, g.awayId, r?.as, !!r && r.as > r.hs)}
+            {side(g, g.homeId, r?.hs, !!r && r.hs > r.as)}
+            <footer>
+              <strong>{r ? (r.ot ? `Final/${r.ot > 1 ? r.ot : ''}OT` : 'Final') : isLive(w, g) ? <span className="is-live">In progress</span> : hourText(g.hour)}</strong>
+              <span>{[g.tv, g.tourneyId ? st.tourneys[g.tourneyId]?.name : KIND_LABEL[g.kind], g.neutral && !g.tourneyId ? 'Neutral site' : ''].filter(Boolean).join(', ')}</span>
+              {r && st.boxScores[g.id] ? <button className="link small" onClick={() => go({ page: 'box', gameId: g.id })}>Box score</button> : !r && g.day === dayKey(w.date) ? <WatchCell g={g} st={st} w={w} /> : null}
+            </footer>
+          </article>
+        );
+      })}
+    </div>
   );
 }
 
@@ -405,7 +409,7 @@ export function ScoresPage({ day: initial }: { day?: string }) {
         <button className="link" onClick={() => go({ page: 'scores' })}>Today</button>
       </div>
       <LevelTabs level={level} setLevel={setLevel} />
-      {games.length ? <GameList games={games} st={st} w={w} showDay={false} /> : <p className="muted">No {LEVEL_NAME[level]} games this day.</p>}
+      {games.length ? <ScoreTiles games={games} st={st} w={w} /> : <p className="muted">No {LEVEL_NAME[level]} games this day.</p>}
     </div>
   );
 }
@@ -764,7 +768,7 @@ export function StatsPage() {
                   return (
                     <tr key={r.pid}>
                       <td className="num muted">{i + 1}</td>
-                      <td><button className="link" onClick={() => go({ page: 'player', id: r.pid })}>{p.firstName} {p.lastName}</button> <span className="muted small">{name(w, p.teamId!)}</span></td>
+                      <td><button className="link with-face" onClick={() => go({ page: 'player', id: r.pid })}><RowFace p={p} />{p.firstName} {p.lastName}</button> <span className="muted small">{name(w, p.teamId!)}</span></td>
                       <td className="num">{c.fmt(r.v)}</td>
                     </tr>
                   );

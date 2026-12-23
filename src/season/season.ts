@@ -1,3 +1,4 @@
+import { simOptionsFor } from '../core/options';
 import type { Level, SchedGame, SeasonState, StatLine, World } from '../core/types';
 import { Rng } from '../core/rng';
 import { simulatePrepared } from '../sim/engine';
@@ -16,6 +17,7 @@ import { ensureRoster } from '../roster/office';
 import { careerDay } from '../career/tick';
 import { ensureCareer } from '../career/people';
 import { countGate } from '../career/dept';
+import { checkFeats } from '../career/feats';
 import { checkMilestones } from '../career/legacy';
 import { healDays } from '../career/effects';
 import { ensureLife } from '../league/state';
@@ -76,6 +78,8 @@ export interface AdvanceOptions {
   stopAfterFollowedGame?: boolean;
   /** Stop when something happens to your own career: an offer, a firing, a meeting with a deadline. */
   stopOnCareer?: boolean;
+  /** Stops the player turned off in settings (14.09). */
+  ignore?: { injuries?: boolean; calendar?: boolean; career?: boolean };
   onProgress?: (label: string, pct: number) => void;
 }
 
@@ -189,10 +193,10 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
 
     for (const ev of events.get(`${day}|${hour}`) ?? []) {
       notify(state, world.date, { kind: 'event', title: ev.title, body: eventBody(world, state, ev) });
-      if (ev.stop && opts.stopOnEvents) stop ??= ev.title;
+      if (ev.stop && opts.stopOnEvents && !opts.ignore?.calendar) stop ??= ev.title;
     }
-    if (opts.stopOnEvents && state.inbox.some((m) => !m.read && m.kind === 'injury' && m.day === day && m.hour === hour)) stop ??= 'Injury news';
-    if (opts.stopOnEvents || opts.stopOnCareer) {
+    if (opts.stopOnEvents && !opts.ignore?.injuries && state.inbox.some((m) => !m.read && m.kind === 'injury' && m.day === day && m.hour === hour)) stop ??= 'Injury news';
+    if ((opts.stopOnEvents || opts.stopOnCareer) && !opts.ignore?.career) {
       const call = world.career?.user && [...state.inbox].reverse().find((m) => !m.read && m.day === day && m.hour === hour && isCareerStop(world, m));
       if (call) stop ??= call.title;
     }
@@ -276,7 +280,7 @@ function playGame(world: World, state: SeasonState, g: SchedGame) {
   const follow = state.followTeamId;
   const isFollow = g.homeId === follow || g.awayId === follow;
   const { home, away } = prepareGame(world, g);
-  const res = simulatePrepared(home, away, { seed: gameSeed(world, state, g), neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa', shotClock: world.life?.rules.shotClock });
+  const res = simulatePrepared(home, away, { seed: gameSeed(world, state, g), neutral: g.neutral, playByPlay: isFollow || g.kind === 'ncaa', ...simOptionsFor(world) });
   recordResult(world, state, g, res);
 }
 
@@ -323,6 +327,7 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
     const me = world.career.user;
     me.worked.film = (me.worked.film ?? 0) + (world.teams[follow!].strategy?.film[g.id] ?? 0);
     checkMilestones(world, (g.homeId === follow) === homeWon);
+    checkFeats(world, g);
   }
   if (g.tourneyId) tourneyNews(world, state, g);
   mediaGame(world, g, res.techs ?? 0);
