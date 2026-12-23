@@ -8,7 +8,7 @@ import { generateHsWorld } from './highschools';
 import { assignStars, generatePlayer, resetPlayerIds } from './player';
 import { generateAdmin, generateMediaFigure, generateOutlets, generatedCoach, realHeadCoach, resetPeopleIds } from './people';
 
-export const WORLD_VERSION = 2;
+export const WORLD_VERSION = 3;
 
 export interface WorldOptions {
   seed: string;
@@ -37,10 +37,10 @@ const LEVEL_LIMITS: Record<Level, { roster: number; scholarships: number }> = {
  */
 export const LEVEL_TALENT: Record<Level, { base: number; slope: number; coach: number; staff: number; hcPay: number; recruitShare: number }> = {
   D1: { base: 36, slope: 0.3, coach: 8, staff: 4, hcPay: 0, recruitShare: 4.2 },
-  D2: { base: 28, slope: 0.14, coach: 6, staff: 3, hcPay: 95_000, recruitShare: 2.4 },
-  JUCO: { base: 27, slope: 0.16, coach: 5.5, staff: 2, hcPay: 60_000, recruitShare: 2.6 },
-  NAIA: { base: 26, slope: 0.14, coach: 5.5, staff: 2, hcPay: 65_000, recruitShare: 2.2 },
-  D3: { base: 22, slope: 0.13, coach: 5, staff: 2, hcPay: 70_000, recruitShare: 2.0 },
+  D2: { base: 28, slope: 0.14, coach: 6, staff: 3, hcPay: 95_000, recruitShare: 3.2 },
+  JUCO: { base: 27, slope: 0.16, coach: 5.5, staff: 2, hcPay: 60_000, recruitShare: 6.5 },
+  NAIA: { base: 26, slope: 0.14, coach: 5.5, staff: 2, hcPay: 65_000, recruitShare: 3.2 },
+  D3: { base: 22, slope: 0.13, coach: 5, staff: 2, hcPay: 70_000, recruitShare: 4 },
 };
 
 /** Map hidden team strength (0-100 within its level) to mean player overall for a regular rotation player. */
@@ -162,7 +162,7 @@ export function generateWorld(opts: WorldOptions): World {
 
   progress('High school recruiting classes', 0.75);
   const recruitRng = rng.fork('recruits');
-  const classes = opts.recruitClasses ?? 2;
+  const classes = opts.recruitClasses ?? 3;
   for (let c = 0; c < classes; c++) {
     const gradYear = season + 1 + c;
     // One national pyramid sized by D-I demand, plus a deeper pool of small-college prospects.
@@ -233,7 +233,7 @@ export function generateRoster(
   const baseQ = strengthToQuality(strength, level);
   // Portal era: higher-strength programs lean on older transfers.
   const classWeights: Record<ClassYear, number> = { FR: 3, SO: 2.6, JR: 2.6, SR: 2.6, GR: 1.2 + strength / 50 };
-  const classes = Object.keys(classWeights) as ClassYear[];
+  const classes = (level === 'JUCO' ? ['FR', 'SO'] : Object.keys(classWeights)) as ClassYear[];
   const intlShare = INTERNATIONAL_SHARE * (school.prestige > 60 ? 1 : 1.3);
 
   const players: Player[] = [];

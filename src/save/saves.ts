@@ -2,6 +2,8 @@ import { openDB, type IDBPDatabase } from 'idb';
 import type { World } from '../core/types';
 import { WORLD_VERSION } from '../gen/world';
 import { ensureSeason } from '../season/season';
+import { addMissingClasses } from '../season/rollover';
+import { ensureRoster } from '../roster/office';
 
 /** Save system (mechanics 14.04 and 14.05): browser save slots, autosave, file export and import. */
 
@@ -95,6 +97,12 @@ export function migrate(world: World): World {
     ensureSeason(world);
     world.history ??= [];
     world.version = 2;
+  }
+  // Version 3 added roster building: recruiting files, contracts, the portal and the draft.
+  if (world.version < 3) {
+    addMissingClasses(world);
+    ensureRoster(world);
+    world.version = 3;
   }
   return world;
 }

@@ -152,6 +152,9 @@ export function practiceDay(world: World, state: SeasonState, teamId: string, da
     st.familiarity[id] = clamp(st.familiarity[id] + (current ? learn * teach * (1 - st.familiarity[id] * 0.6) : -0.0015), 0.05, 1);
   }
 
+  // Playing together builds chemistry; running a group into the ground wears on it (6.13).
+  if (t.program) t.program.chemistry = clamp(t.program.chemistry + (mins('scrimmage') / 60) * 0.35 + (mins('rest') / 60) * 0.1 - (intensity >= 3 ? 0.12 : 0), 0, 100);
+
   // Development: small nudges to the ratings each block trains.
   const players = t.playerIds.map((id) => world.players[id]).filter((p) => p && !(p.injury && p.injury.days > 0));
   for (const [kind, keys] of Object.entries(BUMP) as [PracticeBlockKind, (keyof Player['ratings'])[]][]) {

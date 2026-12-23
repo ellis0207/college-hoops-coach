@@ -2,6 +2,7 @@ import type { Coach, Gameplan, Level, Player, PlayerTrait, World } from '../core
 import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { distanceMiles } from '../gen/geo';
+import { dayKey } from '../season/calendar';
 
 /**
  * Turns world data into the compact numbers the possession engine reads (mechanics 4.02-4.04).
@@ -129,14 +130,21 @@ export function simPlayer(p: Player, level: Level): SimPlayer {
   };
 }
 
-/** Rough team chemistry from who is back and who leads (until morale and chemistry are built in Phase 5). */
+/** Team chemistry, -1 to 1. Your team's grows week to week (9.13); others are read from who is back and who leads. */
 export function teamChemistry(world: World, teamId: string): number {
+  const program = world.teams[teamId].program;
+  if (program) return clamp((program.chemistry - 50) / 45, -1, 1);
   const ps = world.teams[teamId].playerIds.map((id) => world.players[id]);
   if (!ps.length) return 0;
   const returning = ps.filter((p) => p.classYear !== 'FR' && p.transferredFrom.length === 0).length / ps.length;
   const leaders = ps.filter((p) => p.traits.includes('leader') || p.personality.leadership >= 15).length;
   const egos = ps.filter((p) => p.personality.ego >= 16).length;
   return clamp((returning - 0.45) * 1.2 + Math.min(leaders, 3) * 0.12 - egos * 0.1, -1, 1);
+}
+
+/** Healthy but not allowed to play: suspended, ineligible or redshirting (9.10, 9.11, 9.16). */
+export function sittingOut(p: Player, day: string): boolean {
+  return !!p.suspension || !!p.redshirting || (!!p.ineligibleUntil && p.ineligibleUntil > day);
 }
 
 function coachOf(c: Coach | undefined) {
@@ -156,10 +164,13 @@ export function prepareTeam(world: World, teamId: string, plan?: Gameplan): SimT
   const t = world.teams[teamId];
   const s = world.schools[t.schoolId];
   const hc = world.coaches[t.headCoachId];
-  const players = t.playerIds
-    .map((id) => world.players[id])
-    .filter((p) => p && !(p.injury && p.injury.days > 0))
-    .map((p) => simPlayer(p, t.level));
+  const day = dayKey(world.date);
+  const healthy = t.playerIds.map((id) => world.players[id]).filter((p) => p && !(p.injury && p.injury.days > 0));
+  let dressed = healthy.filter((p) => !sittingOut(p, day));
+  // Never leave a team without enough bodies: redshirts burn first, then anyone who can stand.
+  if (dressed.length < 7) dressed = healthy.filter((p) => !p.suspension && !(p.ineligibleUntil && p.ineligibleUntil > day));
+  if (dressed.length < 6) dressed = healthy.length >= 6 ? healthy : t.playerIds.map((id) => world.players[id]).filter(Boolean);
+  const players = dressed.map((p) => simPlayer(p, t.level));
   // Crowd: fan base, building size relative to the level, and current fan mood.
   const bigGym = t.level === 'D1' ? 12000 : 3000;
   const crowd = clamp(0.25 + s.fanBase * 0.1 + Math.min(1, s.arena.capacity / bigGym) * 0.15 + (t.fanMood - 50) / 400, 0.1, 1);

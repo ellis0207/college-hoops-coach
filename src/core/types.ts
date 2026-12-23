@@ -173,6 +173,156 @@ export interface Player {
   jersey: number;
   /** Current injury, if any (set by the sim, healed day by day in the season loop). */
   injury?: { description: string; days: number };
+  // ---- Roster building (Phase 5). Optional so most of the 37,000 players stay small in a save. ----
+  /** Recruiting file: high school seniors and juniors, JUCO sophomores and portal players. */
+  recruit?: RecruitFile;
+  contract?: Contract;
+  /** Signed for next season; becomes `contract` on July 1. */
+  nextContract?: Contract;
+  /** Hidden 0-100, kept only for the team you run. Others are worked out when needed. */
+  morale?: number;
+  focus?: DevFocus;
+  /** Games left to sit out, and why. */
+  suspension?: { games: number; reason: string };
+  /** Academically ineligible until this day. */
+  ineligibleUntil?: string;
+  gpa?: number;
+  /** Sitting out this season to save a year (levels that still have redshirts). */
+  redshirting?: 'planned' | 'medical';
+  /** For players who could come back for another year: decided after the season. */
+  returning?: boolean;
+  draft?: { declared?: string; withdrew?: boolean; staying?: boolean };
+  /** NBA talk: your advice nudges the decision (-1 come back .. 1 go). */
+  draftAdvice?: number;
+}
+
+export type DevFocus =
+  | 'balanced' | 'shooting' | 'finishing' | 'post' | 'playmaking' | 'perimeter-defense' | 'interior-defense' | 'rebounding' | 'strength' | 'athleticism' | 'basketball-iq';
+
+/** One school recruiting one player. */
+export interface Suitor {
+  /** Hidden 0-100: how much work the school has put in and how it has landed. */
+  i: number;
+  offer?: 'soft' | 'firm' | 'walk-on';
+  /** Yearly pay on the table, in dollars. */
+  pay?: number;
+  /** Contract details you attached to the offer. AI schools leave this empty. */
+  terms?: { years: number; buyout: number; clawback: boolean; source: 'share' | 'collective' };
+  visited?: boolean;
+  /** Cut from the player's list. */
+  out?: boolean;
+}
+
+export interface RecruitFile {
+  kind: 'hs' | 'juco' | 'portal';
+  suitors: Record<string, Suitor>;
+  /** Hidden: the caliber of program this player expects to land at. */
+  expects: number;
+  /** Hidden: the day he plans to decide. */
+  decide: string;
+  /** 0 open, 1 top ten, 2 top five, 3 finalists. */
+  trim: 0 | 1 | 2 | 3;
+  tries?: number;
+  to?: string;
+  committedOn?: string;
+  signed?: boolean;
+  /** Portal: the day he entered. */
+  entered?: string;
+  /** Portal: he pulled his name out and went back. */
+  withdrew?: boolean;
+  /** Schools he has already backed out on. */
+  flipped?: string[];
+}
+
+export interface Contract {
+  teamId: string;
+  /** Dollars per year. */
+  amount: number;
+  /** Seasons left, counting the current one. */
+  years: number;
+  /** Owed if he leaves early. */
+  buyout: number;
+  clawback?: boolean;
+  source: 'share' | 'collective';
+  /** Outside deals wait on the clearinghouse. */
+  review?: { until: string };
+  rejected?: boolean;
+}
+
+export type PromiseKind = 'start' | 'minutes' | 'raise' | 'nba-support' | 'position' | 'stay-put';
+export interface PlayerPromise {
+  playerId: string;
+  kind: PromiseKind;
+  made: string;
+  /** Season it is judged in. */
+  season: number;
+  status: 'open' | 'kept' | 'broken';
+  warned?: boolean;
+}
+
+export interface BoardEntry { id: string; priority: 1 | 2 | 3; note: string; staffId?: string }
+
+export interface PlannedVisit { id: string; day: string; kind: 'official' | 'unofficial'; gameId?: number; done?: boolean }
+
+/** Something that needs your answer: an off-court event, a contract dispute, a player at your door. */
+export interface PendingTalk { id: number; topic: string; playerId: string; day: string; data?: Record<string, string | number> }
+
+/** Everything about running a program that belongs to the team you control (Phase 5). */
+export interface ProgramState {
+  board: BoardEntry[];
+  /** Jobs your staff does for you. */
+  delegate: { recruiting: boolean; contracts: boolean; locker: boolean };
+  hours: { week: string; used: number; counts: Record<string, number> };
+  /** Hidden 0-100 relationship with recruits and players. */
+  rel: Record<string, number>;
+  /** Hidden 0-1: how well your staff knows a player. */
+  scout: Record<string, number>;
+  visits: PlannedVisit[];
+  /** Hidden 0-100 standing with states, countries, high schools and travel programs. */
+  pipelines: Record<string, number>;
+  /** Assistants' home regions, by staff id. */
+  regions: Record<string, string>;
+  promises: PlayerPromise[];
+  /** Hidden 0-100: how much rule-breaking there is to find. */
+  heat: number;
+  /** Hidden 0-100: whether players and recruits believe you. */
+  trust: number;
+  sanction?: { until: string; text: string };
+  money: { year: number; share: number; collective: number; asked: Record<string, string>; fined?: number };
+  captains: string[];
+  /** Hidden 0-100. */
+  chemistry: number;
+  tutoring: 0 | 1 | 2;
+  /** Dialogue lines used lately, so they don't repeat. */
+  seen: Record<string, number>;
+  talks: Record<string, string>;
+  pending: PendingTalk[];
+  nextTalkId: number;
+  /** Rolling academic progress, 0-1 (hidden; shown in words). */
+  apr: number;
+  preseasonWalkOns?: number;
+}
+
+export interface PortalMove { id: string; name: string; position: Position; from: string; to?: string; day: string; value: number; stars: number }
+export interface DraftPick { pick: number; nbaTeam: string; playerId: string; name: string; position: Position; from: string; college?: string; classYear?: string }
+export interface ProSeason { year: number; league: string; team: string; gp: number; ppg: number; rpg: number; apg: number; note?: string }
+export interface ProCareer {
+  id: string; name: string; position: Position; collegeId?: string; left: number; pick?: number;
+  /** Hidden talent used to play out his career. */
+  level: number; peak: number; age: number;
+  status: 'nba' | 'g-league' | 'overseas' | 'retired';
+  /** You coached him. */
+  yours?: boolean;
+  seasons: ProSeason[];
+}
+
+/** World-wide roster building records (Phase 5). */
+export interface RosterWorld {
+  portal: { open: boolean; moves: PortalMove[] };
+  drafts: Record<number, DraftPick[]>;
+  pros: Record<string, ProCareer>;
+  /** Signed classes by season, for your program's page. */
+  graduates: { season: number; names: string[] }[];
 }
 
 export interface CoachSkills {
@@ -298,6 +448,8 @@ export interface Team {
   rosterLimit: number;
   /** Strategy you set (Part 6). AI teams leave this empty and play their coach's style. */
   strategy?: TeamStrategy;
+  /** Recruiting, money and locker room for the team you run (Phase 5). */
+  program?: ProgramState;
 }
 
 /** Per-game plan (6.09, 6.10). Anything left out falls back to the team strategy. */
@@ -381,6 +533,7 @@ export interface World {
   seasonState?: SeasonState;
   /** One line per finished season. */
   history?: SeasonHistory[];
+  roster?: RosterWorld;
 }
 
 export type GameKind = 'conf' | 'nonconf' | 'mte' | 'conf-tourney' | 'ncaa' | 'nit' | 'cbi' | 'level-champ' | 'exhibition';
@@ -438,7 +591,7 @@ export interface InboxItem {
   hour: number;
   title: string;
   body: string;
-  kind: 'news' | 'result' | 'poll' | 'injury' | 'event' | 'tournament';
+  kind: 'news' | 'result' | 'poll' | 'injury' | 'event' | 'tournament' | 'recruiting' | 'portal' | 'locker' | 'money' | 'draft';
   teamId?: string;
   read: boolean;
 }

@@ -192,12 +192,12 @@ export function assignStars(rng: Rng, p: Player): number {
  * Age a player forward by whole seasons of development (used for initial rosters so upperclassmen
  * are further along than freshmen). Growth pulls toward potential and depends on work ethic.
  */
-export function developSeasons(rng: Rng, p: Player, seasons: number): void {
+export function developSeasons(rng: Rng, p: Player, seasons: number, rate = 1): void {
   for (let s = 0; s < seasons; s++) {
     const ovr = overall(p.ratings, p.position);
     const room = Math.max(0, p.potential - ovr);
     const effort = 0.6 + p.personality.workEthic / 25;
-    const gain = room * rng.range(0.18, 0.38) * effort;
+    const gain = room * rng.range(0.18, 0.38) * effort * rate;
     for (const k of RATING_KEYS) {
       const physical = k === 'speed' || k === 'vertical';
       const g = physical ? gain * 0.3 : k === 'strength' ? gain * 1.4 : gain;

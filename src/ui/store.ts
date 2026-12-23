@@ -9,6 +9,7 @@ import { gameSeed, prepareGame, recordResult } from '../season/season';
 import { hourIndex, parseKey } from '../season/calendar';
 import { GAME_HOURS } from '../season/schedule';
 import { prepareTeam } from '../sim/prep';
+import { answerTalk, startTalk, type Talk } from '../roster/talks';
 
 /** A game being shown live (5.01-5.15). */
 export interface LiveSession {
@@ -38,7 +39,10 @@ export type Route =
   | { page: 'team'; id: string }
   | { page: 'player'; id: string }
   | { page: 'coach'; id: string }
-  | { page: 'recruits' }
+  | { page: 'recruiting'; tab?: 'board' | 'find' | 'classes' | 'calendar' }
+  | { page: 'portal' }
+  | { page: 'myteam'; tab?: 'roster' | 'locker' | 'money' }
+  | { page: 'draft' }
   | { page: 'media' }
   | { page: 'saves' }
   | { page: 'game'; homeId?: string };
@@ -64,6 +68,15 @@ interface GameState {
   lastStop: string | null;
   skip: (kind: SkipKind) => Promise<void>;
   advanceTo: (until: number) => Promise<void>;
+  /** A conversation on screen (9.14, 7.12), and what came of it. */
+  talk: { talk: Talk; reply: string | null } | null;
+  openTalk: (playerId: string, topic: string, pendingId?: number, data?: Record<string, string | number>) => void;
+  answer: (optionId: string) => void;
+  closeTalk: () => void;
+  /** What happened when you last did something with a player or your program. */
+  note: { key: string; ok: boolean; text: string } | null;
+  /** Do something in the world and show the result next to whatever you clicked. */
+  attempt: (key: string, fn: (w: World, teamId: string) => { ok: boolean; text: string }) => void;
   live: LiveSession | null;
   /** Start a live game: a scheduled one (moves the clock to tip first) or an exhibition. */
   startLive: (o: { gameId?: number; homeId?: string; awayId?: string; neutral?: boolean; coach: 'home' | 'away' | null }) => Promise<string | null>;
@@ -106,6 +119,31 @@ export const useGame = create<GameState>((set, get) => ({
     } catch (e) {
       set({ busy: null, lastStop: `The clock stopped: ${e instanceof Error ? e.message : String(e)}` });
     }
+  },
+  talk: null,
+  openTalk: (playerId, topic, pendingId, data) => {
+    const w = get().world;
+    const me = w?.seasonState?.followTeamId;
+    if (!w || !me || get().busy) return;
+    const talk = startTalk(w, me, playerId, topic, pendingId, data);
+    set((s) => ({ talk: { talk, reply: null }, tick: s.tick + 1 }));
+  },
+  answer: (optionId) => {
+    const w = get().world;
+    const me = w?.seasonState?.followTeamId;
+    const cur = get().talk;
+    if (!w || !me || !cur || cur.reply) return;
+    const reply = answerTalk(w, me, cur.talk, optionId);
+    set((s) => ({ talk: { talk: cur.talk, reply }, tick: s.tick + 1 }));
+  },
+  closeTalk: () => set({ talk: null }),
+  note: null,
+  attempt: (key, fn) => {
+    const w = get().world;
+    const me = w?.seasonState?.followTeamId;
+    if (!w || !me || get().busy) return;
+    const r = fn(w, me);
+    set((s) => ({ note: { key, ...r }, tick: s.tick + 1 }));
   },
   live: null,
   startLive: async ({ gameId, homeId, awayId, neutral, coach }) => {
@@ -184,6 +222,6 @@ export const useGame = create<GameState>((set, get) => ({
   },
   setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: { page: 'office' }, history: [] }),
   setSlot: (slot, saveName) => set({ slot, saveName }),
-  go: (route) => set((s) => ({ route, history: [...s.history.slice(-30), s.route] })),
+  go: (route) => set((s) => ({ route, note: null, history: [...s.history.slice(-30), s.route] })),
   back: () => set((s) => (s.history.length ? { route: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s)),
 }));
