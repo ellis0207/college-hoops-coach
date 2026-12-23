@@ -5,6 +5,7 @@ import { randomFace } from '../gen/face';
 import { generateWorld } from '../gen/world';
 import { startCareer } from '../career/create';
 import { answerScene, buildScene, pushScene } from '../career/scenes';
+import { goodWord } from '../career/jobs';
 import { ensureSeason, recordResult } from '../season/season';
 import { newControl, runGame, simulatePrepared } from '../sim/engine';
 import { prepareTeam } from '../sim/prep';
@@ -120,6 +121,17 @@ describe('rivals and coaches (13.15, 13.16)', () => {
     expect(callCoach(w, c.id).ok).toBe(true);
     expect(bondWith(w, c.id)).toBeGreaterThan(v - 0.01);
     expect(callCoach(w, c.id).ok).toBe(false);
+  });
+
+  it('gets you a good word, or a bad one, when a school nearby is hiring', () => {
+    const w = fresh();
+    const t = Object.values(w.teams).find((x) => x.level === 'D1' && x.conferenceId !== w.teams[ME].conferenceId)!;
+    const pal = Object.values(w.teams).find((x) => x.conferenceId === t.conferenceId && x !== t)!.headCoachId;
+    const before = goodWord(w, t);
+    moveBond(w, pal, 90);
+    expect(goodWord(w, t)).toBeGreaterThan(before);
+    moveBond(w, pal, -200);
+    expect(goodWord(w, t)).toBeLessThan(before);
   });
 
   it('agrees to a series', () => {

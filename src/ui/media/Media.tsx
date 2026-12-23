@@ -240,7 +240,7 @@ function Rivals({ w }: { w: World }) {
       {coaches.length > 0 && (
         <div>
           <h2>Other coaches</h2>
-          <p className="muted">A call takes an hour. Friends help with scouting, schedules and jobs. Enemies help the other side.</p>
+          <p className="muted">A call takes an hour. Friends share scouting, set up games and put in a good word when a school in their league is hiring. People who do not like you make calls too.</p>
           <Note k="call" />
           <ul className="people">{coaches.map(({ c, v, bond }) => (
             <li key={c.id}>
