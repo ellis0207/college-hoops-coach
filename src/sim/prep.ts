@@ -64,6 +64,8 @@ export interface SimTeam {
   altitudeFt: number;
   /** 1 is ordinary travel; lower is easier on the legs. */
   travelEase?: number;
+  /** What the road has taken out of them before the tip (2.11): off the shot, and onto the drain. */
+  trip?: { shot: number; drain: number };
   lat: number;
   lon: number;
   /** Hidden 0..1 knowledge of each system (6.04); missing means well learned. */

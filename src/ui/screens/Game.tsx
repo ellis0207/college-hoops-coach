@@ -5,6 +5,7 @@ import { simOptionsFor } from '../../core/options';
 import { SchoolPicker } from '../SchoolPicker';
 import { RowFace, TeamBadge, readableOn } from '../bits';
 import { useGame } from '../store';
+import { GameNumbers } from '../Charts';
 
 /**
  * Play any matchup (mechanics 4.18, 5.15 preview): pick two programs, sim the game, read the box
@@ -111,6 +112,8 @@ export function GameView({ g, onTeam }: { g: GameResult; onTeam: (id: string) =>
 
       <BoxScore title={as.short} box={g.away} />
       <BoxScore title={hs.short} box={g.home} />
+
+      <GameNumbers g={g} />
 
       <h2>Play-by-play</h2>
       <div className="level-tabs" role="tablist">

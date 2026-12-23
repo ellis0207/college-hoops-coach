@@ -3,7 +3,7 @@ import { Rng, clamp } from '../core/rng';
 import { adultName } from '../gen/names';
 import { prepareTeam, travelMiles, type SimPlayer, type SimTeam } from './prep';
 import { defenseById, isZone, offenseById, systemStrength, type DefenseSystem, type OffenseSystem } from './systems';
-import type { GameControl, GameResult, InjuryReport, LiveSide, LiveView, PlayEvent, PlayKind, PlayerLine, SimOptions, TeamBox } from './types';
+import type { GameControl, GameResult, InjuryReport, LineupLine, LiveSide, LiveView, PlayEvent, PlayKind, PlayerLine, SimOptions, TeamBox } from './types';
 
 /**
  * Possession-by-possession game engine (mechanics 4.01-4.21).
@@ -57,6 +57,8 @@ interface Side {
   oppThreeM: number;
   oppRimA: number;
   oppRimM: number;
+  /** Fives that have played together, by the indices on the floor. */
+  fives: Map<string, LineupLine>;
 }
 
 export function simulateGame(world: World, homeId: string, awayId: string, opts: SimOptions): GameResult {
@@ -76,6 +78,7 @@ export function newControl(side: 'home' | 'away'): GameControl {
   return {
     side, autoSubs: true, autoTimeouts: false, autoLate: true, pendingSubs: [], timeout: false, play: 'auto',
     foulNow: false, holdForLast: false, argue: false, challenge: false, messages: [],
+    glass: 'normal', contact: 'normal', guard: 'normal', foulUp3: false, advance: true,
   };
 }
 
@@ -131,6 +134,9 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   if (miles > 800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
   if (miles > 1800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
 
+  // Time zones and one road game after another (2.11).
+  for (const s of [home, away]) if (s.t.trip) { s.shotAdj -= s.t.trip.shot; s.drainMult *= 1 + s.t.trip.drain; }
+
   if (tune) {
     home.drainMult *= tune.fatigue;
     away.drainMult *= tune.fatigue;
@@ -150,6 +156,27 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const scoreOf = (s: Side) => s.box.score;
   const log = (teamId: string | null, kind: PlayKind, text: string, who?: string, other?: string, shot?: PlayEvent['shot']) => {
     if (pbp) plays.push({ period, clock: Math.max(0, Math.round(clock)), teamId, kind, text, home: home.box.score, away: away.box.score, ...(who ? { who } : {}), ...(other ? { other } : {}), ...(shot ? { shot } : {}) });
+  };
+  // Calls that only the coach of a live game makes. Without one, everything below is neutral.
+  const glass = (s: Side) => (s === mine && ctl ? ctl.glass : 'normal');
+  const contact = (s: Side) => (s === mine && ctl ? ctl.contact : 'normal');
+  const guard = (s: Side) => (s === mine && ctl ? ctl.guard : 'normal');
+  const whistle = (s: Side) => s.foulMult * (contact(s) === 'careful' ? 0.7 : contact(s) === 'physical' ? 1.28 : 1);
+  /** A play drawn up in a late timeout, and whether the ball starts in the frontcourt. */
+  let drawn: { side: Side; up: boolean } | null = null;
+  const crunch = () => period >= 2 && clock <= 60;
+  const drawUp = (s: Side, move: boolean) => {
+    if (s !== off || !crunch()) return false;
+    drawn = { side: s, up: !!opts.advance && move };
+    return drawn.up;
+  };
+  /** The line for the five on the floor (15.06). Only kept when the play-by-play is. */
+  const five = (s: Side): LineupLine => {
+    const on = [...s.on].sort((a, b) => a - b);
+    const key = on.join();
+    let l = s.fives.get(key);
+    if (!l) { l = { ids: on.map((i) => s.t.players[i].id), sec: 0, pf: 0, pa: 0, poss: 0, dposs: 0 }; s.fives.set(key, l); }
+    return l;
   };
   const pid = (s: Side, i: number) => s.t.players[i].id;
   const name = (s: Side, i: number) => s.t.players[i].name;
@@ -206,6 +233,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     for (const i of s.on) s.lines[i].plusMinus += pts;
     const o = s === home ? away : home;
     for (const i of o.on) o.lines[i].plusMinus -= pts;
+    if (pbp) { five(s).pf += pts; five(o).pa += pts; }
     s.run += pts;
     o.run = 0;
     const lead = s.box.score - o.box.score;
@@ -223,6 +251,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     const before = clock;
     clock -= secs;
     for (const s of [home, away]) {
+      if (pbp) five(s).sec += secs;
       const d = defenseById(s.defense);
       const pace = (1 + (d.press ? 0.12 : 0) + ((s === off ? s.t.tempo : def.t.tempo) - 10) * 0.01) * (s === def ? d.drain : 1);
       for (let i = 0; i < s.t.players.length; i++) {
@@ -313,6 +342,18 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     }
   };
 
+  /** Down to the last shot or two, a staff with a timeout left uses it to draw something up (5.08). */
+  const lateTimeout = (s: Side) => {
+    if (s === mine && ctl && !ctl.autoTimeouts) return;
+    const margin = s.box.score - (s === home ? away : home).box.score;
+    if (s !== off || s.timeouts < 1 || period < 2 || clock > 20 || clock < 1 || margin > 0 || margin < -3 || drawn) return;
+    s.timeouts--;
+    for (const i of s.on) s.energy[i] = Math.min(100, s.energy[i] + 4);
+    const up = drawUp(s, true);
+    log(s.t.id, 'timeout', `${s.t.short} calls timeout to ${up ? 'move the ball up and ' : ''}draw up a play.`);
+    subs(s);
+  };
+
   const halftimeAdjust = (s: Side) => {
     if (s === mine) return;
     const sharp = (s.t.coach.inGame + s.t.coach.adaptability) / 2;
@@ -378,7 +419,11 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     const offR = teamAvg(off, (p) => p.orb);
     const defR = teamAvg(def, (p) => p.drb);
     let pOrb = shotType === 'ft' ? 0.13 : 0.285 + (offR - defR) * 0.002 + (shotType === 'three' ? 0.02 : 0) + (blocked ? 0.04 : 0);
-    if (shotType !== 'ft') pOrb += sys(def).d.orb * defStr(def).scale;
+    if (shotType !== 'ft') {
+      pOrb += sys(def).d.orb * defStr(def).scale;
+      pOrb += glass(off) === 'crash' ? 0.05 : glass(off) === 'back' ? -0.055 : glass(off) === 'defensive' ? -0.015 : 0;
+      pOrb -= glass(def) === 'defensive' ? 0.045 : 0;
+    }
     if (rng.chance(clamp(pOrb, 0.08, 0.55))) {
       const r = pickWeighted(off, (p, i) => (p.orb * eff(off, i)) ** 2);
       off.lines[r].oreb++;
@@ -388,6 +433,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     const r = pickWeighted(def, (p, i) => (p.drb * eff(def, i)) ** 2);
     def.lines[r].dreb++;
     log(def.t.id, 'dreb', `Rebound ${name(def, r)}.`, pid(def, r));
+    // Send everybody to the glass and nobody is home when it comes out the other way.
+    if (shotType !== 'ft' && glass(off) === 'crash') fastBreak = rng.chance(0.2);
     return false;
   };
 
@@ -411,6 +458,18 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       const fouler = def.on.reduce((b, i) => (def.fouls[i] < def.fouls[b] ? i : b), def.on[0]);
       const res = commonFoul(target, fouler, true);
       if (res === 'inbound') { playSegment(maxSecs - 3, secondChance); return; }
+      if (res === 'ft-miss' && rebound('ft', false)) { playSegment(20, true); return; }
+      swap();
+      return;
+    }
+
+    // Up three with the clock running out (5.08): foul, and they never get to shoot the three.
+    const staffCalls = !(def === mine && ctl && !ctl.autoLate);
+    if (period >= 2 && margin === -3 && timeLeft <= 14 && timeLeft > 2 && ((def === mine && ctl?.foulUp3) || (staffCalls && defCoach.inGame >= 15))) {
+      elapse(Math.min(timeLeft - 0.5, timeLeft > 7 ? timeLeft - rng.range(3.5, 6.5) : rng.range(0.6, 1.8)));
+      const fouler = def.on.reduce((b, i) => (def.fouls[i] < def.fouls[b] ? i : b), def.on[0]);
+      const res = commonFoul(pickWeighted(off, (p) => p.handle), fouler, true);
+      if (res === 'inbound') { playSegment(SHOT, secondChance); return; }
       if (res === 'ft-miss' && rebound('ft', false)) { playSegment(20, true); return; }
       swap();
       return;
@@ -442,7 +501,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     fastBreak = false;
 
     // Foul away from the ball (reach-ins, holds, illegal screens get folded into turnovers).
-    if (!late && rng.chance(0.1 * def.foulMult * dSys.foul * tight)) {
+    if (!late && rng.chance(0.1 * whistle(def) * dSys.foul * tight)) {
       elapse(secs * 0.45);
       const fouled = pickWeighted(off, (p) => p.handle);
       const fouler = pickWeighted(def, (p) => 60 - p.discipline * 0.5);
@@ -466,6 +525,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     if (call === 'quick') pTo += 0.01;
     pTo -= off.t.chemistry * 0.01;
     if (lateClock) pTo += 0.02;
+    pTo += contact(def) === 'careful' ? -0.012 : contact(def) === 'physical' ? 0.01 : 0;
     if (rng.chance(clamp(pTo, 0.08, 0.32))) {
       const lost = rng.chance(0.55) ? handlerIdx : pickWeighted(off, (p) => p.usage);
       off.lines[lost].tov++;
@@ -475,7 +535,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
         const st = pickWeighted(def, (p) => p.steal ** 2);
         def.lines[st].stl++;
         log(def.t.id, 'steal', `${name(def, st)} steals it from ${name(off, lost)}.`, pid(def, st), pid(off, lost));
-        fastBreak = rng.chance(0.55);
+        fastBreak = rng.chance(glass(off) === 'back' ? 0.38 : 0.55);
       } else if (rng.chance(0.25)) {
         off.fouls[lost]++;
         off.lines[lost].pf++;
@@ -498,7 +558,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     let sIdx = pickWeighted(off, (p, i) => (p.usage * off.usageMult[i] * (def.denied.has(i) ? 0.55 : 1) * (def.sagOff === i ? 1.35 : 1) * (0.7 + 0.3 * eff(off, i))) ** 3.2);
     if (late && margin <= 0 && margin >= -3 && timeLeft <= 30 && off.lastShot >= 0 && off.on.includes(off.lastShot) && rng.chance(0.7)) sIdx = off.lastShot;
     const sh = off.t.players[sIdx];
-    const type = forceThree ? 'three' : pickShot(sh, off, def, rng, secondChance, call, def.sagOff === sIdx);
+    const type = forceThree ? 'three' : pickShot(sh, off, def, rng, secondChance, call, def.sagOff === sIdx, guard(def));
     const dIdx = defenderFor(sh, sIdx);
     const dp = def.t.players[dIdx];
     const dEff = eff(def, dIdx);
@@ -521,10 +581,17 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     if (lateClock) p -= 0.04;
     if (clutchy) p += (sh.clutch - 45) * 0.001;
     if (forceThree && late) p -= 0.03;
+    if (contact(def) === 'careful') p += 0.014; else if (contact(def) === 'physical') p -= 0.009;
+    if (guard(def) === 'arc') p += type === 'three' ? -0.04 : type === 'mid' ? 0.01 : 0.045;
+    else if (guard(def) === 'paint') p += type === 'three' ? 0.04 : type === 'mid' ? 0 : -0.04;
+    // Seconds left and the whole floor to go: a drawn-up play helps, and starting past half court helps more.
+    const play = drawn?.side === off ? drawn : null;
+    if (late && !secondChance && timeLeft <= 7 && !play?.up) p -= (7 - timeLeft) * (play ? 0.01 : 0.02);
+    if (play && !secondChance) p += 0.012 + (offCoach.inGame - 10) * 0.0015;
     p = clamp(p, 0.12, 0.88);
 
     const foulBase = type === 'rim' ? 0.215 : type === 'post' ? 0.235 : type === 'mid' ? 0.06 : 0.02;
-    const fouled = rng.chance(foulBase * def.foulMult * dSys.foul * tight * (1 + (55 - dp.discipline) * 0.004));
+    const fouled = rng.chance(foulBase * whistle(def) * dSys.foul * tight * (1 + (55 - dp.discipline) * 0.004));
     // Blocks happen on the attempt, before the make roll.
     let blocked = false;
     if (!fouled && type !== 'three') {
@@ -611,7 +678,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     if (!ctl || !mine) return;
     const opp = mine === home ? away : home;
     // Thrown out: the assistants run the team from here (13.17).
-    if (ctl.ejected) { Object.assign(ctl, { argue: false, challenge: false, timeout: false, foulNow: false, holdForLast: false, play: 'auto', pendingSubs: [], autoSubs: true, autoTimeouts: true, autoLate: true }); return; }
+    if (ctl.ejected) { Object.assign(ctl, { argue: false, challenge: false, timeout: false, foulNow: false, holdForLast: false, glass: 'normal', contact: 'normal', guard: 'normal', foulUp3: false, play: 'auto', pendingSubs: [], autoSubs: true, autoTimeouts: true, autoLate: true }); return; }
     if (ctl.defense && ctl.defense !== mine.defense) { mine.defense = ctl.defense; log(mine.t.id, 'timeout', `${mine.t.short} switches to ${defenseById(mine.defense).name.toLowerCase()}.`); }
     if (ctl.offense && ctl.offense !== mine.t.offense) mine.t.offense = ctl.offense;
     if (ctl.tempo !== undefined) mine.t.tempo = ctl.tempo;
@@ -627,8 +694,9 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
         mine.timeouts--;
         opp.run = 0;
         for (const i of mine.on) mine.energy[i] = Math.min(100, mine.energy[i] + 4);
-        log(mine.t.id, 'timeout', `${mine.t.short} calls timeout.`);
-        say('Timeout called. The players get a breather.');
+        const up = drawUp(mine, ctl.advance);
+        log(mine.t.id, 'timeout', `${mine.t.short} calls timeout${up ? ' and moves the ball to the frontcourt' : ''}.`);
+        say(drawn?.side === mine ? (up ? 'You drew one up, and the ball comes in past half court.' : 'You drew one up. They still have to go the length of the floor.') : 'Timeout called. The players get a breather.');
       } else say('No timeouts left.');
     }
     if (ctl.pendingSubs.length) {
@@ -702,7 +770,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     oppThreeA: s.oppThreeA, oppThreeM: s.oppThreeM, oppRimA: s.oppRimA, oppRimM: s.oppRimM,
   });
   const view = (stage: LiveView['stage']): LiveView => ({
-    stage, period, clock: Math.max(0, clock), possession: off === home ? 'home' : 'away', home: sideView(home), away: sideView(away), plays, neutral, crewChief: `${chief.first} ${chief.last}`,
+    stage, period, clock: Math.max(0, clock), possession: off === home ? 'home' : 'away', home: sideView(home), away: sideView(away), plays, canAdvance: !!opts.advance, neutral, crewChief: `${chief.first} ${chief.last}`,
   });
 
   for (;;) {
@@ -710,9 +778,11 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     while (clock > 0.3) {
       fastBreakFlag = fastBreak;
       off.box.possessions++;
+      if (pbp) { five(off).poss++; five(def).dposs++; }
       const before = off;
       for (const s of [home, away]) s.spark *= 0.97;
       playSegment(SHOT, false);
+      drawn = null;
       if (mediaPending) {
         mediaPending = false;
         for (const s of [home, away]) { for (const i of s.on) s.energy[i] = Math.min(100, s.energy[i] + 7); s.run = Math.floor(s.run / 2); }
@@ -722,6 +792,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       } else if (before !== off) {
         timeoutCheck(off);
       }
+      if (before !== off && period >= 2 && clock <= 20) lateTimeout(off);
       if (liveMode) {
         yield view('live');
         applyControl();
@@ -772,6 +843,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   log(null, 'game-end', `Final${overtimes ? `/${overtimes > 1 ? overtimes : ''}OT` : ''}: ${winner.t.short} wins ${winner.box.score}-${(winner === home ? away : home).box.score}.`);
   home.box.timeoutsLeft = home.timeouts;
   away.box.timeoutsLeft = away.timeouts;
+  if (pbp) for (const s of [home, away]) s.box.lineups = [...s.fives.values()].map((l) => ({ ...l, sec: Math.round(l.sec) })).sort((a, b) => b.sec - a.sec);
   if (liveMode) yield view('final');
   return {
     homeId: home.t.id,
@@ -843,6 +915,7 @@ function makeSide(t: SimTeam, rng: Rng): Side {
     oppThreeM: 0,
     oppRimA: 0,
     oppRimM: 0,
+    fives: new Map(),
   };
 }
 
@@ -865,7 +938,7 @@ export function chooseStarters(players: SimPlayer[]): number[] {
 }
 
 /** Shot selection (4.05, 4.06): the player's strengths, scheme, and what the defense allows. */
-function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: boolean, call: string, open: boolean): ShotType {
+function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: boolean, call: string, open: boolean, guard: string): ShotType {
   if (secondChance && rng.chance(0.45)) return p.big ? 'rim' : rng.chance(0.6) ? 'rim' : 'three';
   const avg = (p.rimO + p.threeO + p.midO) / 3;
   let wRim = 0.36 * (p.rimO / avg) ** 3;
@@ -885,6 +958,8 @@ function pickShot(p: SimPlayer, off: Side, def: Side, rng: Rng, secondChance: bo
   if (call === 'three') wThree *= 2.2;
   if (call === 'pnr') { wRim *= 1.35; wMid *= 1.4; }
   if (open) { wThree *= 1.6; wMid *= 1.3; }
+  if (guard === 'arc') { wThree *= 0.62; wRim *= 1.2; }
+  if (guard === 'paint') { wThree *= 1.35; wRim *= 0.75; wPost *= 0.7; }
   const total = wRim + wPost + wMid + wThree;
   let r = rng.next() * total;
   if ((r -= wRim) < 0) return 'rim';

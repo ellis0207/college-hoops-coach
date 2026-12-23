@@ -39,6 +39,19 @@ export interface TeamBox {
   timeoutsLeft: number;
   /** Largest lead held. */
   bigLead: number;
+  /** Every five that played together, kept when the play-by-play is (15.06). */
+  lineups?: LineupLine[];
+}
+
+/** What happened while one group of five was on the floor. */
+export interface LineupLine {
+  ids: string[];
+  sec: number;
+  /** Points for and against, and trips on offense and defense. */
+  pf: number;
+  pa: number;
+  poss: number;
+  dposs: number;
 }
 
 export type PlayKind =
@@ -88,6 +101,8 @@ export interface GameResult {
 export interface SimOptions {
   /** Seconds on the shot clock, when the rulebook has changed it. */
   shotClock?: number;
+  /** Men's teams cannot move the ball up after a timeout today; a rule change can allow it (1.20, 5.08). */
+  advance?: boolean;
   /** Realism sliders (4.22). Missing means realistic. */
   tune?: import('../core/options').SimTune;
   /** Seed text; the same seed and rosters give the same game. */
@@ -101,6 +116,13 @@ export interface SimOptions {
 
 /** Offensive play call for the next trips (5.05). */
 export type PlayCall = 'auto' | 'rim' | 'post' | 'three' | 'pnr' | 'clock' | 'quick';
+
+/** Where the five go when a shot is up (5.07). */
+export type GlassCall = 'normal' | 'crash' | 'back' | 'defensive';
+/** How hard to play a man with the whistle in mind (5.07). */
+export type ContactCall = 'normal' | 'careful' | 'physical';
+/** What to give up (5.08): run them off the line, or make them shoot over you. */
+export type GuardCall = 'normal' | 'arc' | 'paint';
 
 /**
  * What the coach of one side can do during a live game (5.03-5.10). The screen writes here between
@@ -123,6 +145,13 @@ export interface GameControl {
   deny?: string;
   foulNow: boolean;
   holdForLast: boolean;
+  glass: GlassCall;
+  contact: ContactCall;
+  guard: GuardCall;
+  /** Up three in the last seconds: foul before they can shoot a three. */
+  foulUp3: boolean;
+  /** Under a rule change, take the ball in the frontcourt after a late timeout. */
+  advance: boolean;
   argue: boolean;
   techs?: number;
   /** Two technicals. The staff has the team for the rest of the game. */
@@ -175,6 +204,8 @@ export interface LiveView {
   home: LiveSide;
   away: LiveSide;
   plays: PlayEvent[];
+  /** The rulebook lets a team move the ball up after a late timeout. */
+  canAdvance: boolean;
   neutral: boolean;
   crewChief: string;
 }

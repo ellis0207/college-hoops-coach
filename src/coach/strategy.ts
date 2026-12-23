@@ -5,6 +5,7 @@ import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../sim
 import { prepareTeam, type SimPlayer } from '../sim/prep';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 import { STAT_KEYS } from '../season/stats';
+import { tripWords } from '../season/travel';
 import { filmHelp, learnRate, scoutExtra } from '../career/effects';
 
 /* Team strategy and practice (Part 6). Everything here is hidden math; the screens show words. */
@@ -216,6 +217,10 @@ export function scoutingReport(world: World, state: SeasonState, myTeamId: strin
   const lines: string[] = [];
   lines.push(`${school} runs ${/^[AEIOU]/i.test(offName) ? 'an' : 'a'} ${offName.toLowerCase()} offense and plays ${defName.toLowerCase()} on defense.`);
   lines.push(`Pace: ${tempoWords(misread() ? clamp(opp.tempo + rng.int(-5, 5), 1, 20) : opp.tempo).toLowerCase()}.`);
+
+  // The road, for both sides (2.11).
+  const g = gameId === undefined ? undefined : state.games.find((x) => x.id === gameId);
+  if (g) for (const x of [tripWords(world, myTeamId, g), tripWords(world, oppId, g, school)]) if (x) lines.push(x);
 
   // Team tendencies from this season's numbers if there are any.
   const stats = teamTotals(state, world.teams[oppId].playerIds);

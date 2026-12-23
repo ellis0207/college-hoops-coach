@@ -513,3 +513,29 @@ button.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
 .lesson p { font-family: var(--prose); font-size: 1.05rem; line-height: 1.5; margin: 0.4rem 0 0.8rem; }
 .lesson footer { margin-top: 0.7rem; }
 .lesson-pill { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 30; background: var(--court); color: var(--ink); border: 0; padding: 0.6rem 1.1rem; font-family: var(--display); font-size: 1.15rem; font-weight: 700; box-shadow: 0 6px 20px rgba(16,19,28,0.3); }
+
+/* ---- Shot charts (5.11, 15.06) ---- */
+.shot-figure { margin: 0.75rem 0 1.25rem; max-width: 560px; }
+.shot-chart { display: block; width: 100%; background: var(--panel); border: 1px solid var(--line); }
+.sc-lines * { fill: none; stroke: #c3cad5; stroke-width: 2; }
+.sc-hit { fill: transparent; }
+.sc-made circle:not(.sc-hit) { fill: #2F5FD0; stroke: var(--panel); stroke-width: 2; }
+.sc-miss path { stroke: #C2571A; stroke-width: 2; fill: none; }
+.sc-made:hover circle:not(.sc-hit), .sc-miss:hover path { stroke: var(--ink); }
+.sc-zone circle { stroke: var(--panel); stroke-width: 2; }
+.sc-zone.hot circle, .k-hot { fill: #A9BEEC; background: #A9BEEC; }
+.sc-zone.cold circle, .k-cold { fill: #F2BC9A; background: #F2BC9A; }
+.sc-zone.even circle, .k-even { fill: #DDE1E7; background: #DDE1E7; }
+.sc-zone:hover circle { stroke: var(--ink); }
+.sc-zone text { text-anchor: middle; font: 700 16px var(--display); fill: var(--ink); }
+.sc-zone .sc-count { font-size: 12px; font-weight: 500; }
+.sc-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; margin-top: 0.4rem; }
+.sc-key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; font-style: normal; }
+.k-made { background: #2F5FD0; }
+.sc-key .k-miss { color: #C2571A; font-weight: 700; line-height: 12px; }
+.table.numeric td.five { white-space: normal; min-width: 220px; }
+.sort { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.sort:hover, .sort.on { text-decoration: underline; text-underline-offset: 3px; }
+.table td.sorted { font-weight: 700; }
+.table tr.mine td { background: rgba(30, 70, 168, 0.08); }
+.stats-tabs { margin-top: 0.75rem; }

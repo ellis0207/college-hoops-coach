@@ -3,6 +3,7 @@ import { dayKey } from '../season/calendar';
 import { apRank } from '../season/ratings';
 import { recordOf } from '../season/standings';
 import { STAT_KEYS } from '../season/stats';
+import { playerRates } from '../season/analytics';
 
 /** Data export (14.08): what a stats site would have. Nothing hidden goes in these files. */
 
@@ -21,13 +22,15 @@ const S = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i])) as Record<(typeof 
 const per = (n: number, d: number) => (d ? Math.round((n / d) * 10) / 10 : 0);
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : null);
 
+const more = (w: World, teamId: string, id: string): Cell[] => { const r = playerRates(w.seasonState!, teamId, id); return r ? [r.efg, r.ts, r.usage].map((x) => Math.round(x * 1000) / 10) : [null, null, null]; };
+
 export interface ExportKind { id: string; label: string; text: string; build: (w: World) => string }
 
 export const EXPORTS: ExportKind[] = [
   {
     id: 'players', label: 'Player stats', text: 'Every player who has played this season, at every level.',
     build: (w) => toCsv(
-      ['Player', 'Team', 'Level', 'Conference', 'Class', 'Position', 'Height (in)', 'Games', 'Starts', 'Minutes', 'Points', 'PPG', 'RPG', 'APG', 'SPG', 'BPG', 'TOPG', 'FGM', 'FGA', 'FG%', '3PM', '3PA', '3P%', 'FTM', 'FTA', 'FT%', 'OREB', 'DREB', 'AST', 'STL', 'BLK', 'TOV', 'PF'],
+      ['Player', 'Team', 'Level', 'Conference', 'Class', 'Position', 'Height (in)', 'Games', 'Starts', 'Minutes', 'Points', 'PPG', 'RPG', 'APG', 'SPG', 'BPG', 'TOPG', 'FGM', 'FGA', 'FG%', '3PM', '3PA', '3P%', 'FTM', 'FTA', 'FT%', 'OREB', 'DREB', 'AST', 'STL', 'BLK', 'TOV', 'PF', '+/-', 'eFG%', 'TS%', 'Usage%'],
       Object.entries(w.seasonState?.playerStats ?? {}).flatMap(([id, l]): Cell[][] => {
         const p = w.players[id];
         const t = p?.teamId ? w.teams[p.teamId] : undefined;
@@ -35,7 +38,7 @@ export const EXPORTS: ExportKind[] = [
         const g = l[S.gp];
         return [[`${p.firstName} ${p.lastName}`, w.schools[t.schoolId].short, t.level, w.conferences[t.conferenceId]?.short, p.classYear, p.position, p.heightIn, g, l[S.gs], Math.round(l[S.sec] / 60), l[S.pts],
           per(l[S.pts], g), per(l[S.oreb] + l[S.dreb], g), per(l[S.ast], g), per(l[S.stl], g), per(l[S.blk], g), per(l[S.tov], g),
-          l[S.fgm], l[S.fga], pct(l[S.fgm], l[S.fga]), l[S.tpm], l[S.tpa], pct(l[S.tpm], l[S.tpa]), l[S.ftm], l[S.fta], pct(l[S.ftm], l[S.fta]), l[S.oreb], l[S.dreb], l[S.ast], l[S.stl], l[S.blk], l[S.tov], l[S.pf]]];
+          l[S.fgm], l[S.fga], pct(l[S.fgm], l[S.fga]), l[S.tpm], l[S.tpa], pct(l[S.tpm], l[S.tpa]), l[S.ftm], l[S.fta], pct(l[S.ftm], l[S.fta]), l[S.oreb], l[S.dreb], l[S.ast], l[S.stl], l[S.blk], l[S.tov], l[S.pf], l[S.pm] ?? null, ...more(w, t.id, id)]];
       }).sort((a, b) => Number(b[11]) - Number(a[11])),
     ),
   },

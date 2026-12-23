@@ -31,7 +31,9 @@ import { ejected, mediaDay, mediaGame } from '../media/tick';
  * events a coach would want to see.
  */
 
+import { addAnalytics } from './analytics';
 import { STAT_KEYS } from './stats';
+import { tripToll } from './travel';
 export { STAT_KEYS, notify };
 
 export function createSeasonState(world: World, prevRivalries: SeasonState['rivalries'] = [], followTeamId: string | null = null): SeasonState {
@@ -273,7 +275,8 @@ export const gameSeed = (world: World, state: SeasonState, g: SchedGame) => `${w
 
 /** Both teams ready for a scheduled game, with any gameplans they made for it. */
 export function prepareGame(world: World, g: SchedGame) {
-  return { home: prepareTeam(world, g.homeId, planFor(world, g.homeId, g.id)), away: prepareTeam(world, g.awayId, planFor(world, g.awayId, g.id)) };
+  const ready = (id: string) => ({ ...prepareTeam(world, id, planFor(world, id, g.id)), trip: tripToll(world, id, g) });
+  return { home: ready(g.homeId), away: ready(g.awayId) };
 }
 
 function playGame(world: World, state: SeasonState, g: SchedGame) {
@@ -296,9 +299,10 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
       const s: StatLine = (state.playerStats[l.playerId] ??= new Array(STAT_KEYS.length).fill(0));
       s[0]++; if (l.starter) s[1]++;
       s[2] += Math.round(l.seconds); s[3] += l.pts; s[4] += l.fgm; s[5] += l.fga; s[6] += l.tpm; s[7] += l.tpa; s[8] += l.ftm; s[9] += l.fta;
-      s[10] += l.oreb; s[11] += l.dreb; s[12] += l.ast; s[13] += l.stl; s[14] += l.blk; s[15] += l.tov; s[16] += l.pf;
+      s[10] += l.oreb; s[11] += l.dreb; s[12] += l.ast; s[13] += l.stl; s[14] += l.blk; s[15] += l.tov; s[16] += l.pf; s[17] = (s[17] ?? 0) + l.plusMinus;
     }
   }
+  addAnalytics(state, res, follow);
   // Suspensions count down a game at a time.
   for (const id of [g.homeId, g.awayId]) for (const pid of world.teams[id].playerIds) {
     const p = world.players[pid];

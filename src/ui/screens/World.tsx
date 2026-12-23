@@ -18,7 +18,7 @@ import { comingAndGoing } from '../../league/realign';
 import { openCase, caseWords } from '../../league/ncaa';
 import { bondWith, bondWords, rivalWords, rivalsOf } from '../../media/bonds';
 import { honorsOf } from '../../media/awards';
-import { ConfStandings, SeasonLine, TeamSeason } from './Season';
+import { ConfStandings, SeasonLine, PlayerNumbers, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
 const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning', VIDEO: 'Video coordinator', TRAINER: 'Athletic trainer', ACADEMIC: 'Academic advisor', GA: 'Graduate assistant' };
@@ -368,6 +368,7 @@ export function PlayerPage({ id }: { id: string }) {
         <section>
           <h2>This season</h2>
           <SeasonLine line={w.seasonState.playerStats[id]} />
+          <PlayerNumbers id={id} />
         </section>
       )}
       <article className="report">

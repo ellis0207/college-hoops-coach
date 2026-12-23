@@ -644,11 +644,24 @@ export interface InboxItem {
   read: boolean;
 }
 
+export interface SeasonChart {
+  /** Player ids joined by '|': seconds, points for, points against, trips on offense, trips on defense, games. */
+  lineups: Record<string, number[]>;
+  /** Makes and attempts by spot on the floor, two numbers per zone. */
+  shots: Record<string, number[]>;
+  /** The same for what opponents took. */
+  against: number[];
+}
+
 export interface SeasonState {
   year: number;
   games: SchedGame[];
   tourneys: Record<string, Tourney>;
   playerStats: Record<string, StatLine>;
+  /** Season totals for and against, for the four factors (15.06). Order in season/analytics.ts. */
+  teamTotals?: Record<string, number[]>;
+  /** Fives and shot spots for teams whose play-by-play was kept: your team, in practice (15.06). */
+  charts?: Record<string, SeasonChart>;
   ap: Poll[];
   coaches: Poll[];
   /** NET-style power rating per D-I team (points per 100 possessions above average) and its rank. */
@@ -1012,6 +1025,8 @@ export interface ConfMove {
 
 export interface Rulebook {
   shotClock: number;
+  /** A late timeout moves the ball to the frontcourt. Men's teams cannot do this today. */
+  advance?: boolean;
   capMult: number;
   clearinghouse: 'on' | 'strict' | 'off';
   /** Seasons a Division I player gets if he enrolls now. */
