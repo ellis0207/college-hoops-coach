@@ -379,3 +379,4 @@ button.primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2p
 .candidate .ctl-field { min-width: 110px; }
 .candidate .ctl-field input { width: 8rem; }
 .people .coach-card { margin-top: 0.6rem; align-items: flex-start; }
+.rail li button { padding-top: 0.34rem; padding-bottom: 0.34rem; font-size: 1.18rem; }

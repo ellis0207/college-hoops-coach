@@ -67,7 +67,7 @@ export function ProgramPage({ tab: first }: { tab?: Tab }) {
         <>
           <Note k="donor" />
           <ul className="people">{t.boosterIds.map((id) => w.admins[id]).filter(Boolean).map((b) => (
-            <li key={b.id} className="coach-card"><Face face={b.face} size={64} /><div><h3>{name(b)}</h3><p className="small">{adminWords(b)} {relWords(boosterRel(w, b.id))}</p>
+            <li key={b.id} className="coach-card"><Face face={b.face} size={64} /><div><h3>{name(b)}</h3><p className="small">{adminWords(b)} Between you two: {relWords(boosterRel(w, b.id)).toLowerCase().replace(/\.$/, '')}.</p>
               <p className="row"><button className="ghost" onClick={() => act('donor', (x) => donorEvent(x, 'lunch', b.id))}>Lunch (2 hours)</button>{d.project && !d.project.started && <button className="ghost" onClick={() => act('donor', (x) => askPledge(x, b.id))}>Ask for a building pledge (3 hours)</button>}</p></div></li>
           ))}</ul>
           <h2>Events</h2>

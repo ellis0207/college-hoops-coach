@@ -181,6 +181,19 @@ export function requestBudget(world: World, kind: RequestKind): ActionResult {
 }
 
 /** Where the department's money comes from, for the AD's slide deck (11.01, 11.18). */
+/** Tournament games played by your league this year, split between its members. */
+function leagueUnits(world: World, t: Team): number {
+  if (t.level !== 'D1') return 0;
+  const league = (id: string) => world.teams[id]?.conferenceId === t.conferenceId;
+  const played = (world.seasonState?.games ?? []).filter((g) => g.kind === 'ncaa' && g.result).reduce((a, g) => a + (league(g.homeId) ? 1 : 0) + (league(g.awayId) ? 1 : 0), 0);
+  return played / Math.max(1, Object.values(world.teams).filter((x) => x.conferenceId === t.conferenceId).length);
+}
+/** Bigger schools pay smaller ones to visit. */
+function paidTrips(world: World, t: Team): number {
+  if (t.level !== 'D1') return 0;
+  return (world.seasonState?.games ?? []).filter((g) => g.kind === 'nonconf' && g.awayId === t.id && !g.neutral && world.teams[g.homeId]?.level === 'D1' && world.teams[g.homeId].prestige > t.prestige + 30).length;
+}
+
 export function revenueLines(world: World, t: Team): { label: string; amount: number }[] {
   const s = world.schools[t.schoolId];
   const tier = world.conferences[t.conferenceId]?.tier ?? 'low';
@@ -192,6 +205,8 @@ export function revenueLines(world: World, t: Team): { label: string; amount: nu
     { label: 'Conference media deal', amount: tidyPay(media) },
     { label: 'Football', amount: tidyPay(football) },
     { label: 'Basketball tickets, this season', amount: tidyPay(gate) },
+    { label: 'NCAA tournament money, shared by the league', amount: tidyPay(leagueUnits(world, t) * 2_000_000) },
+    { label: 'Paid road games', amount: tidyPay(paidTrips(world, t) * 95_000) },
     { label: 'Donations to basketball', amount: tidyPay((t.dept?.donations ?? 0) + t.boosterIds.reduce((a, id) => a + (world.admins[id]?.wealth ?? 0) * 0.2, 0)) },
     { label: 'Jerseys and merchandise', amount: merchandise(world, t) },
     { label: 'Student fees and university support', amount: tidyPay(s.enrollment * 1000 * (t.level === 'D1' ? (tier === 'power' ? 60 : 420) : 230)) },

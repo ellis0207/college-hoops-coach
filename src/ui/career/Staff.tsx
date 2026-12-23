@@ -72,7 +72,7 @@ function StaffRow({ w, t, c, open, onOpen }: { w: World; t: Team; c: Coach; open
       </tr>
       {open && (
         <tr><td colSpan={8}>
-          <p className="prose">{read.notes.join(' ')} {personalityNotes(c).join(' ')}</p>
+          <p className="prose">{[...new Set([...read.notes, ...personalityNotes(c)])].join(' ')}</p>
           <div className="row">
             <label className="ctl-field">Salary<input inputMode="numeric" value={pay} onChange={(e) => setPay(e.target.value)} /></label>
             <label className="ctl-field">Seasons<select value={years} onChange={(e) => setYears(Number(e.target.value))}>{[1, 2, 3, 4].map((x) => <option key={x}>{x}</option>)}</select></label>
@@ -113,7 +113,7 @@ function Candidate({ w, t, c, role, left, met, onMeet }: { w: World; t: Team; c:
   return (
     <article className="candidate">
       <div className="talk-head"><Face face={c.face} size={64} /><div><strong>{name(c)}</strong><p className="muted small">{ageOf(w, c)} years old. {c.teamId ? `${ROLE_NAME[c.role]} at ${w.schools[w.teams[c.teamId].schoolId].short}.` : 'Available now.'}{c.hometown.state ? ` From ${c.hometown.city}, ${c.hometown.state}.` : ''}</p></div></div>
-      <p className="small"><strong>{read.grade}.</strong> {read.notes.join(' ')}{met ? ` ${personalityNotes(c).join(' ')}` : ''}</p>
+      <p className="small"><strong>{read.grade}.</strong> {[...new Set([...read.notes, ...(met ? personalityNotes(c) : [])])].join(' ')}</p>
       <p className="small">Wants about {dollars(ask)}.{ask > left ? ' More than your pool has left.' : ''}</p>
       <div className="row">
         <label className="ctl-field">Salary<input inputMode="numeric" value={pay} onChange={(e) => setPay(e.target.value)} /></label>

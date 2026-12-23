@@ -130,10 +130,12 @@ interface Candidate { c: Coach; score: number }
 export function shortList(world: World, t: Team, rng: Rng): Candidate[] {
   const J = jobValue(t);
   const out: Candidate[] = [];
+  // Nobody takes a second new job in the same spring.
+  const moved = new Set(ensureCareer(world).moves.filter((m) => m.season === world.season && m.kind === 'hired').map((m) => m.coachId));
   const taken = new Set(ensureCareer(world).openings.map((o) => o.prevId));
   for (const id in world.coaches) {
     const c = world.coaches[id];
-    if (c.retired || isUser(world, id) || (c.teamId === t.id && c.role !== 'HC') || (c.interim && c.teamId !== t.id)) continue;
+    if (c.retired || moved.has(id) || isUser(world, id) || (c.teamId === t.id && c.role !== 'HC') || (c.interim && c.teamId !== t.id)) continue;
     const cur = c.teamId ? world.teams[c.teamId] : null;
     if (cur ? c.role !== 'HC' && !REAL_ROLES.includes(c.role) : c.careerWins < 25) continue;
     if (taken.has(id) && !cur && world.coaches[id].stops?.at(-1)?.teamId === t.id) continue;

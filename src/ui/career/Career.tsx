@@ -38,7 +38,7 @@ export function CareerPage({ tab: first }: { tab?: Tab }) {
           <h1 className="page-title">{name(c)}</h1>
           <p className="lede">{u.status === 'retired' ? 'Retired' : t ? <>Head coach at <TeamLink id={t.id} /></> : 'Between jobs'}. {ageOf(w, c)} years old, {reputationWords(c)}.</p>
           <p className="muted">{c.careerWins}-{c.careerLosses} as a head coach. {dollars(Math.round(u.earnings))} earned. From {c.hometown.city}, {c.hometown.state}. Went to {c.almaMater}.</p>
-          <p><strong>{an(kind.name).replace(/^./, (x) => x.toUpperCase())}.</strong> {kind.text}</p>
+          <p><strong>{an(/^(X|CEO)/.test(kind.name) ? kind.name : kind.name.toLowerCase()).replace(/^./, (x) => x.toUpperCase())}.</strong> {kind.text}</p>
         </div>
       </header>
       {u.verdict && <Verdict u={u} />}
@@ -94,8 +94,8 @@ function Now({ w, u }: { w: World; u: UserCareer }) {
             </>
           ) : <p className="prose">You do not have one. <button className="link" onClick={() => go({ page: 'jobs' })}>See who is hiring</button></p>}
           <h2>How you coach</h2>
-          <p className="prose">{find(RECRUITING_WAYS, u.philosophy.recruiting)} in recruiting, {find(CULTURES, u.philosophy.culture).toLowerCase()} culture, {find(EMPHASES, u.philosophy.emphasis).toLowerCase()} emphasis. You like {styleWords(c)}.</p>
-          <p className="muted small">{find(BACKGROUNDS, u.background)}. People call you {u.traits.map((x) => find(COACH_TRAITS, x).toLowerCase()).join(' and ')}.</p>
+          <p className="prose">{find(RECRUITING_WAYS, u.philosophy.recruiting)} in recruiting, {find(CULTURES, u.philosophy.culture).toLowerCase()} culture, {find(EMPHASES, u.philosophy.emphasis).toLowerCase()} emphasis. On the floor: {styleWords(c)}.</p>
+          <p className="muted small">{find(BACKGROUNDS, u.background)}. Known as {u.traits.map((x) => find(COACH_TRAITS, x).toLowerCase()).join(', ')}.</p>
           <button className="ghost" disabled={changed} onClick={() => setEdit({ ...u.philosophy })}>{changed ? 'You already changed it this season' : 'Change your philosophy'}</button>
         </div>
       </section>
@@ -129,7 +129,7 @@ function History({ w, u }: { w: World; u: UserCareer }) {
   return (
     <>
       <h2>Trophy case</h2>
-      {won.length ? <ul className="trophies">{won.map(({ x, s }, i) => <li key={i} className={x === 'National champions' ? 'big' : ''} style={{ borderTopColor: w.schools[s.teamId]?.colors.primary }}><strong>{x}</strong><span>{w.schools[s.teamId]?.short}, {label(s.season)}</span></li>)}</ul> : <p className="muted">Empty for now. There is a light in it, though.</p>}
+      {won.length ? <ul className="trophies">{won.map(({ x, s }, i) => <li key={i} className={x === 'National champions' ? 'big' : ''} style={{ borderTopColor: w.schools[s.teamId]?.colors.primary }}><strong>{x}</strong><span>{w.schools[s.teamId]?.short}, {label(s.season)}</span></li>)}</ul> : <p className="muted">{u.status === 'retired' ? 'Empty.' : 'Empty for now. There is a light in it, though.'}</p>}
       <h2>Season by season</h2>
       {u.seasons.length ? (
         <table className="table compact">
@@ -140,7 +140,7 @@ function History({ w, u }: { w: World; u: UserCareer }) {
       <section className="two-col">
         <div>
           <h2>Timeline</h2>
-          <ol className="timeline">{[...u.timeline].reverse().map((x, i) => <li key={i} className={x.big ? 'big' : ''}><span className="muted small">{longDate(x.day)}, {x.day.slice(0, 4)}</span><br />{x.text}</li>)}</ol>
+          <ol className="timeline">{[...u.timeline].reverse().map((x, i) => <li key={i} className={x.big ? 'big' : ''}><span className="muted small">{longDate(x.day)}</span><br />{x.text}</li>)}</ol>
         </div>
         <div>
           {u.status !== 'retired' && <><h2>If it ended today</h2><p className="prose">{scoreWords(legacyParts(w, u).reduce((a, p) => a + p.points, 0))}</p></>}
