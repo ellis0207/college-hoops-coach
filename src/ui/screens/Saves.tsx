@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MAX_SLOTS, autosave, exportWorld, listSaves, saveWorld, type SaveMeta } from '../../save/saves';
 import { EXPORTS, exportName } from '../../save/csv';
+import { hosted, saveFile } from '../download';
 import { useGame } from '../store';
 
 export function SavesPage() {
@@ -8,35 +9,30 @@ export function SavesPage() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [name, setName] = useState(saveName);
   const [msg, setMsg] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
   const refresh = () => listSaves().then(setSaves);
   useEffect(() => { refresh(); }, []);
 
   async function saveTo(target: string) {
     await saveWorld(world!, target, name || saveName);
     setSlot(target, name || saveName);
+    setBad(false);
     setMsg(`Saved to slot ${target.replace('slot', '')}.`);
     refresh();
   }
 
+  const tell = (r: { ok: boolean; text: string }) => { setBad(!r.ok); setMsg(r.text); };
+
   async function download() {
-    const blob = await exportWorld(world!, name || saveName);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${(name || saveName).replace(/[^\w-]+/g, '-')}.hoops`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    setMsg('Save file downloaded.');
+    const packed = await exportWorld(world!, name || saveName);
+    const file = (name || saveName).replace(/[^\w-]+/g, '-');
+    // The claude.ai page only allows common file types, so the save goes out as plain JSON there. Import reads both.
+    tell(hosted() ? await saveFile(`${file}.json`, await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).blob()) : await saveFile(`${file}.hoops`, packed));
   }
 
-  function sheet(id: string) {
-    const x = EXPORTS.find((e) => e.id === id)!;
+  async function sheet(id: string) {
     // The mark at the front tells Excel the file is UTF-8.
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\uFEFF', x.build(world!)], { type: 'text/csv;charset=utf-8' }));
-    a.download = exportName(world!, id);
-    a.click();
-    URL.revokeObjectURL(a.href);
-    setMsg(`${x.label} downloaded.`);
+    tell(await saveFile(exportName(world!, id), new Blob(['\uFEFF', EXPORTS.find((e) => e.id === id)!.build(world!)], { type: 'text/csv;charset=utf-8' })));
   }
 
   const bySlot = Object.fromEntries(saves.map((s) => [s.slot, s]));
@@ -50,9 +46,9 @@ export function SavesPage() {
       <div className="row">
         {slot && <button className="primary" onClick={() => saveTo(slot)}>Save to slot {slot.replace('slot', '')}</button>}
         <button className="ghost" onClick={download}>Download save file</button>
-        <button className="ghost" onClick={async () => { await autosave(world!, saveName); setMsg('Autosaved.'); refresh(); }}>Autosave now</button>
+        <button className="ghost" onClick={async () => { await autosave(world!, saveName); tell({ ok: true, text: 'Autosaved.' }); refresh(); }}>Autosave now</button>
       </div>
-      {msg && <p className="ok" role="status">{msg}</p>}
+      {msg && <p className={bad ? 'error' : 'ok'} role="status">{msg}</p>}
       <h2>Slots</h2>
       <ul className="save-list">
         {Array.from({ length: MAX_SLOTS }, (_, i) => `slot${i + 1}`).map((s) => (
