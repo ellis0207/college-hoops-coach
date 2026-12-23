@@ -9,6 +9,12 @@ import { PortalPage } from './roster/Portal';
 import { MyTeamPage } from './roster/MyTeam';
 import { DraftPage } from './roster/Draft';
 import { TalkBox } from './roster/TalkBox';
+import { SceneBox } from './career/SceneBox';
+import { CreatePage } from './career/Create';
+import { CareerPage } from './career/Career';
+import { JobsPage } from './career/Jobs';
+import { StaffPage } from './career/Staff';
+import { ProgramPage } from './career/Program';
 import { SavesPage } from './screens/Saves';
 import { LivePage } from './screens/Live';
 import { StrategyPage } from './screens/Strategy';
@@ -21,6 +27,10 @@ const NAV: { label: string; route: Route }[] = [
   { label: 'Strategy', route: { page: 'strategy' } },
   { label: 'Recruiting', route: { page: 'recruiting' } },
   { label: 'Transfer portal', route: { page: 'portal' } },
+  { label: 'Staff', route: { page: 'staff' } },
+  { label: 'Program', route: { page: 'program' } },
+  { label: 'Career', route: { page: 'career' } },
+  { label: 'Jobs', route: { page: 'jobs' } },
   { label: 'Scoreboard', route: { page: 'scores' } },
   { label: 'Rankings', route: { page: 'rankings' } },
   { label: 'Tournaments', route: { page: 'tourneys' } },
@@ -39,6 +49,12 @@ export function Shell() {
   useGame((s) => s.tick);
   const unread = unreadCount(world!.seasonState);
   const waiting = world!.seasonState?.followTeamId ? world!.teams[world!.seasonState.followTeamId].program?.pending.length ?? 0 : 0;
+
+  const me = world!.career?.user;
+  // Pages that need a team or a coach only show once you have one.
+  const nav = NAV.filter((n) => (me ? me.status === 'employed' || !['myteam', 'strategy', 'recruiting', 'portal', 'staff', 'program'].includes(n.route.page) : !['staff', 'program', 'career', 'jobs'].includes(n.route.page)));
+  const meetings = me?.scenes.length ?? 0;
+  const talks = me?.jobs.filter((j) => j.stage !== 'waiting').length ?? 0;
 
   // Autosave every few minutes while a world is open.
   useEffect(() => {
@@ -62,10 +78,13 @@ export function Shell() {
         <div className="rail-season">{world!.season}-{String((world!.season + 1) % 100).padStart(2, '0')}</div>
         <ul>
           {live && !live.result && <li><button className={route.page === 'live' ? 'on live-nav' : 'live-nav'} onClick={() => go({ page: 'live' })}>Live game</button></li>}
-          {NAV.map((n) => (
+          {!me && <li><button className={route.page === 'create' ? 'on' : ''} onClick={() => go({ page: 'create' })}>Create your coach</button></li>}
+          {nav.map((n) => (
             <li key={n.label}>
               <button className={route.page === n.route.page ? 'on' : ''} onClick={() => go(n.route)}>
                 {n.label}{n.route.page === 'inbox' && unread ? <span className="rail-count">{unread}</span> : null}
+                {n.route.page === 'career' && meetings ? <span className="rail-count" title="People waiting to meet with you">{meetings}</span> : null}
+                {n.route.page === 'jobs' && talks ? <span className="rail-count" title="Schools waiting on you">{talks}</span> : null}
                 {n.route.page === 'myteam' && waiting ? <span className="rail-count" title="Players waiting to talk">{waiting}</span> : null}
               </button>
             </li>
@@ -80,6 +99,7 @@ export function Shell() {
         <Page route={route} />
       </main>
       <TalkBox />
+      <SceneBox />
     </div>
   );
 }
@@ -104,6 +124,11 @@ function Page({ route }: { route: Route }) {
     case 'portal': return <PortalPage />;
     case 'myteam': return <MyTeamPage key={route.tab ?? 'roster'} tab={route.tab} />;
     case 'draft': return <DraftPage />;
+    case 'create': return <CreatePage />;
+    case 'career': return <CareerPage key={route.tab ?? 'now'} tab={route.tab} />;
+    case 'jobs': return <JobsPage key={route.tab ?? 'talks'} tab={route.tab} />;
+    case 'staff': return <StaffPage />;
+    case 'program': return <ProgramPage key={route.tab ?? 'budget'} tab={route.tab} />;
     case 'media': return <MediaPage />;
     case 'saves': return <SavesPage />;
     case 'game': return <GamePage homeId={route.homeId} />;

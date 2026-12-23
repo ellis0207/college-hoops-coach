@@ -341,7 +341,7 @@ export interface CoachSkills {
   adaptability: number;
 }
 
-export type StaffRole = 'HC' | 'ASSOC' | 'AC' | 'DBO' | 'GM' | 'ANALYST' | 'SC';
+export type StaffRole = 'HC' | 'ASSOC' | 'AC' | 'DBO' | 'GM' | 'ANALYST' | 'SC' | 'VIDEO' | 'TRAINER' | 'ACADEMIC' | 'GA';
 export type StaffSpecialty =
   | 'recruiting' | 'big-men' | 'guards' | 'shooting' | 'defense' | 'offense' | 'analytics'
   | 'strength' | 'player-development' | 'scouting' | 'nil' | 'none';
@@ -367,7 +367,24 @@ export interface Coach {
   salary: number;
   contractYears: number;
   face: FaceParams;
+  /** Hidden 0-100 pressure on a head coach's job, carried from year to year (12.02). */
+  seat?: number;
+  /** Running a program until the school hires someone. */
+  interim?: boolean;
+  /** Where he has been since this world began. */
+  stops?: CoachStop[];
+  honors?: CoachHonors;
+  /** The head coach he learned under (10.11). */
+  mentorId?: string;
+  /** Season he was last on a staff, for coaches between jobs. */
+  lastSeason?: number;
+  retired?: boolean;
+  /** Team he played for, when he is a former player (10.13). */
+  playedFor?: string;
 }
+
+export interface CoachStop { teamId: string; role: StaffRole; from: number; to?: number; w?: number; l?: number; left?: 'fired' | 'left' | 'retired' }
+export interface CoachHonors { tourneys: number; finalFours: number; titles: number; conf: number }
 
 export type AdminRole = 'AD' | 'PRESIDENT' | 'BOOSTER';
 export interface AdminPerson {
@@ -450,6 +467,12 @@ export interface Team {
   strategy?: TeamStrategy;
   /** Recruiting, money and locker room for the team you run (Phase 5). */
   program?: ProgramState;
+  /** Hidden facility quality, 0-10 each, once it differs from what the program's standing implies (11.06). */
+  facilities?: Partial<Record<FacilityKey, number>>;
+  /** Budgets, tickets and building projects for the team you run (Part 11). */
+  dept?: DeptState;
+  /** Day a coaching change opened the door for players and commits (7.16, 8.08). */
+  coachLeft?: string;
 }
 
 /** Per-game plan (6.09, 6.10). Anything left out falls back to the team strategy. */
@@ -527,13 +550,14 @@ export interface World {
   media: Record<string, MediaFigure>;
   highSchools: Record<string, HighSchool>;
   aau: Record<string, AauProgram>;
-  /** The human coach, once created (Phase 6). */
+  /** The human coach, once created. */
   userCoachId: string | null;
   /** The current season: schedule, results, stats, polls, tournaments (Phase 3). */
   seasonState?: SeasonState;
   /** One line per finished season. */
   history?: SeasonHistory[];
   roster?: RosterWorld;
+  career?: CareerWorld;
 }
 
 export type GameKind = 'conf' | 'nonconf' | 'mte' | 'conf-tourney' | 'ncaa' | 'nit' | 'cbi' | 'level-champ' | 'exhibition';
@@ -591,7 +615,7 @@ export interface InboxItem {
   hour: number;
   title: string;
   body: string;
-  kind: 'news' | 'result' | 'poll' | 'injury' | 'event' | 'tournament' | 'recruiting' | 'portal' | 'locker' | 'money' | 'draft';
+  kind: 'news' | 'result' | 'poll' | 'injury' | 'event' | 'tournament' | 'recruiting' | 'portal' | 'locker' | 'money' | 'draft' | 'career' | 'job' | 'staff';
   teamId?: string;
   read: boolean;
 }
@@ -629,4 +653,214 @@ export interface SeasonHistory {
   levelChamps: Record<string, string>;
   apNo1?: string;
   confChamps: Record<string, { regular: string[]; tourney?: string }>;
+}
+
+// ---------------- the coaching career (Phase 6) ----------------
+
+export type FacilityKey = 'arena' | 'practice' | 'locker' | 'training' | 'film' | 'housing';
+export type OpsKey = 'travel' | 'recruiting' | 'nutrition' | 'analytics' | 'equipment';
+
+export interface Project {
+  key: FacilityKey;
+  cost: number;
+  pledged: number;
+  /** Donor money needed before the school breaks ground. */
+  need: number;
+  approved: string;
+  started?: string;
+  done?: string;
+}
+
+export interface DeptState {
+  /** Operating money the athletic director gave you this year. */
+  ops: number;
+  /** 0 bare bones, 1 normal, 2 first class. */
+  spend: Record<OpsKey, 0 | 1 | 2>;
+  staffPool: number;
+  ticket: number;
+  project?: Project;
+  gate: { games: number; fans: number; seats: number; money: number; last: { gameId: number; fans: number }[] };
+  /** Day of the last request, by kind. */
+  asked: Record<string, string>;
+  donations: number;
+}
+
+/** A head coaching vacancy anywhere (12.05). */
+export interface JobOpening {
+  teamId: string;
+  opened: string;
+  fill: string;
+  why: 'fired' | 'retired' | 'left';
+  prevId: string;
+  /** Names the writers are throwing around. */
+  board: string[];
+}
+
+export interface CoachMove {
+  season: number;
+  day: string;
+  coachId: string;
+  name: string;
+  kind: 'fired' | 'retired' | 'hired' | 'interim';
+  teamId: string;
+  fromId?: string;
+}
+
+export interface HcContract {
+  salary: number;
+  years: number;
+  /** What you owe your school if you leave early. */
+  buyout: number;
+  /** Share of the remaining salary the school owes if it fires you, 0-1. */
+  guarantee: number;
+  staffPool: number;
+  /** Extra player money the school or its donors commit each year. */
+  nil: number;
+  facility?: FacilityKey;
+  bonus: { tourney: number; finalFour: number; title: number; conf: number };
+}
+
+export type BackgroundId = 'star-player' | 'career-assistant' | 'hs-legend' | 'nba-assistant' | 'analytics';
+export type RecruitingApproach = 'balanced' | 'stars' | 'fits' | 'local' | 'portal';
+export type CultureApproach = 'balanced' | 'players-first' | 'discipline' | 'family' | 'pros';
+export type EmphasisApproach = 'balanced' | 'defense' | 'offense' | 'development' | 'win-now';
+export interface Philosophy { recruiting: RecruitingApproach; culture: CultureApproach; emphasis: EmphasisApproach }
+
+export interface CareerPromise {
+  by: 'school' | 'you';
+  kind: string;
+  text: string;
+  made: string;
+  /** Season it comes due. */
+  season: number;
+  teamId: string;
+  amount?: number;
+  status: 'open' | 'kept' | 'broken';
+}
+
+export interface CareerSeason {
+  season: number;
+  teamId: string;
+  w: number; l: number; cw: number; cl: number;
+  place: number;
+  ap?: number;
+  post: string;
+  /** 0 none, 1 made it, then one per win; 7 is the title in Division I. */
+  run: number;
+  ncaa: boolean;
+  title: boolean;
+  confTitle: boolean;
+  confTourney: boolean;
+  goal: string;
+  met: 'beat' | 'met' | 'missed' | 'none';
+  salary: number;
+  topRecruits: number;
+  drafted: number;
+  partial?: boolean;
+}
+
+export interface CareerGoal {
+  season: number;
+  /** Rung on the expectations ladder, hidden. */
+  rung: number;
+  text: string;
+  side: 'grades' | 'image' | 'gate' | 'budget' | 'none';
+  met?: boolean;
+}
+
+export interface AgentDeal { id: number; since: string }
+
+export interface JobTalk {
+  id: number;
+  teamId: string;
+  stage: 'interview' | 'waiting' | 'offer';
+  /** Day it lapses if you do nothing, or the day you hear back. */
+  until: string;
+  /** Hidden: how the interview went, and how much they wanted you going in. */
+  score: number;
+  step: number;
+  asked: number[];
+  promises: { kind: string; text: string; season: number }[];
+  offer?: HcContract;
+  /** Hidden goodwill left in the negotiation. */
+  room?: number;
+}
+
+/** A conversation waiting for you: the AD, a booster, an assistant, a reporter, another school. */
+export interface PendingScene { id: number; kind: string; personId?: string; day: string; title: string; data?: Record<string, string | number> }
+
+export interface CareerVerdict {
+  day: string;
+  why: 'retired' | 'forced' | 'unemployed';
+  hallOfFame: boolean;
+  votes: number;
+  voters: number;
+  score: number;
+  parts: { label: string; detail: string; points: number }[];
+  quotes: { name: string; outlet: string; text: string }[];
+}
+
+export interface UserCareer {
+  coachId: string;
+  background: BackgroundId;
+  almaMaterId: string;
+  traits: string[];
+  philosophy: Philosophy;
+  status: 'employed' | 'unemployed' | 'retired';
+  started: number;
+  /** Season you took the job you have now. */
+  hired: number;
+  contract?: HcContract;
+  agent?: AgentDeal;
+  /** All hidden, 0-100. */
+  security: number;
+  ad: number;
+  president: number;
+  loyalty: number;
+  boosters: Record<string, number>;
+  staff: Record<string, number>;
+  /** Hidden skills beyond the ones every coach has (3.05). */
+  extra: { clutch: number; bigs: number; guards: number; adRelations: number; fundraising: number };
+  /** What you have been doing this year, which shapes how you grow (3.06). */
+  worked: Record<string, number>;
+  goal?: CareerGoal;
+  promises: CareerPromise[];
+  earnings: number;
+  seasons: CareerSeason[];
+  timeline: { day: string; text: string; big?: boolean }[];
+  milestones: string[];
+  recruits: { five: number; four: number; classes: number };
+  /** Pro players you sent on: player ids already counted. */
+  tree: { coachId: string; day: string }[];
+  scenes: PendingScene[];
+  jobs: JobTalk[];
+  /** Schools that said no this spring, or that you turned down. */
+  closed: Record<string, string>;
+  /** Schools you or your agent called, by day. */
+  called: Record<string, string>;
+  nextId: number;
+  /** Between jobs (12.17). */
+  out?: { since: string; work: 'none' | 'tv' | 'clinics' | 'consultant'; carousels: number };
+  /** Record when the season started, to split it if you change jobs. */
+  base: { w: number; l: number };
+  ballot?: string[];
+  delegate: { film: boolean; grades: boolean };
+  staffChemistry: number;
+  gaHopefuls: { name: string; first: string; last: string; iq: number; lead: number; home: { city: string; state: string }; face: FaceParams; age: number }[];
+  philosophyChanged?: number;
+  /** Open staff searches: who applied, by role. */
+  search: Partial<Record<StaffRole, { day: string; ids: string[] }>>;
+  interviewed: Record<string, string>;
+  /** Money still owed to staff you let go, against this year's pool. */
+  deadMoney: number;
+  firsts: Record<string, string>;
+  verdict?: CareerVerdict;
+}
+
+export interface CareerWorld {
+  openings: JobOpening[];
+  /** Firings and retirements already decided, waiting for the right day. */
+  due: { teamId: string; day: string; why: 'fired' | 'retired' }[];
+  moves: CoachMove[];
+  user?: UserCareer;
 }

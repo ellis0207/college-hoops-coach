@@ -10,6 +10,7 @@ import { pushTalk } from './program';
 import { listText, nm, type Market } from './recruiting';
 import { ruleSetFor } from './rules';
 import { draftBoard } from './draft';
+import { advisorHelp, troubleOdds } from '../career/effects';
 
 /** The locker room: morale week to week, promises, grades, trouble and leadership (9.04, 9.11-9.18). */
 
@@ -54,7 +55,7 @@ export function gradesPost(m: Market, until: DayKey): void {
   const { world, rng, day } = m;
   const mine = world.seasonState!.followTeamId;
   for (const t of m.ladder) {
-    const tutoring = t.program?.tutoring ?? 1;
+    const tutoring = (t.program?.tutoring ?? 1) + advisorHelp(world, t);
     let good = 0;
     let n = 0;
     for (const id of t.playerIds) {
@@ -152,7 +153,7 @@ export const TROUBLES: Trouble[] = [
 function trouble(world: World, t: Team, m: Market): void {
   const { rng, day } = m;
   const pr = t.program!;
-  if (!rng.chance(0.13)) return;
+  if (!rng.chance(0.13 * troubleOdds(world, t))) return;
   const ps = t.playerIds.map((id) => world.players[id]).filter(Boolean);
   const p = rng.weighted(ps, ps.map(wild));
   const ev = rng.weighted(TROUBLES, TROUBLES.map((e) => Math.max(0.01, e.weight(p)) / (1 + e.severity * 0.8)));
@@ -163,6 +164,7 @@ function trouble(world: World, t: Team, m: Market): void {
   }
   if (ev.id === 'injury') p.injury ??= { description: 'rolled ankle', days: rng.int(3, 14) };
   notify(world.seasonState!, world.date, { kind: 'locker', teamId: t.id, title: `${nm(p)} ${ev.title}`, body: ev.body(nm(p)) });
+  if (ev.severity >= 2 && world.career?.user) world.career.user.worked.trouble = (world.career.user.worked.trouble ?? 0) + 1;
   if (pr.delegate.locker) {
     if (ev.severity >= 2) p.suspension = { games: ev.severity === 3 ? 4 : 1, reason: 'team rules' };
     return;

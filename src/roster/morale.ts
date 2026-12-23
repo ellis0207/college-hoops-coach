@@ -3,6 +3,7 @@ import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { recordNow } from '../season/standings';
 import { askingPrice, hash01 } from './market';
+import { moraleExtra } from '../career/effects';
 
 /** Morale and chemistry (9.12, 9.13). Hidden 0-100 values; screens use the words at the bottom. */
 
@@ -42,7 +43,7 @@ export function moraleTarget(world: World, p: Player): MoraleRead {
     push((pr.trust - 70) * 0.18, 'Players here know your word is good.', 'Word is you do not keep promises.');
     if (pr.captains.includes(p.id)) push(5, 'Being captain means a lot to him.', '');
   }
-  v += (hash01(`mood:${p.id}`) - 0.5) * 8;
+  v += (hash01(`mood:${p.id}`) - 0.5) * 8 + moraleExtra(world, t);
   return { value: clamp(v, 2, 98), reasons: reasons.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight)) };
 }
 

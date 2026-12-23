@@ -8,6 +8,7 @@ import { moraleOf } from './morale';
 import { ensureProgram, pushTalk, type ActionResult } from './program';
 import { isLeaving, nm, openFile, rumor, type Market } from './recruiting';
 import { eligibilityDone, ruleSetFor } from './rules';
+import { stayOdds } from '../career/effects';
 
 /** The transfer portal, retention and disputes (8.08-8.13, 8.15, 8.18, 8.24). */
 
@@ -29,7 +30,9 @@ export function entryOdds(world: World, p: Player, t: Team): number {
   if (p.classYear === 'SR') v += 0.08;
   v -= (p.personality.loyalty - 10) * 0.012;
   if (p.walkOn) v *= 0.5;
-  if (t.program) v -= ((t.program.rel[p.id] ?? 50) - 50) * 0.003;
+  if (t.program) v += ((t.program.rel[p.id] ?? 50) - 50) * -0.003 + stayOdds(world, t);
+  // A new coach means a new look at everything (8.08).
+  if (t.coachLeft && t.coachLeft >= addDays(dayKey(world.date), -45)) v += 0.12;
   return clamp(v, 0.01, 0.92);
 }
 

@@ -16,6 +16,7 @@ import { freshMoney } from '../roster/market';
 import { capAudit, ensurePlayerIdCounter, freeJersey, makeWalkOn } from '../roster/office';
 import { clearanceRisk, isLeaving, listText, nm, openClass, rerate } from '../roster/recruiting';
 import { eligibilityDone } from '../roster/rules';
+import { careerNewYear, careerRollover } from '../career/tick';
 
 /**
  * Season rollover (mechanic 2.20), on July 1: the season goes into the history books, seniors
@@ -32,6 +33,9 @@ export function rolloverSeason(world: World): void {
   const old = world.seasonState!;
   const rng = new Rng(`rollover:${world.seed}:${old.year}`);
   ensurePlayerIdCounter(world);
+  world.roster ??= { portal: { open: false, moves: [] }, drafts: {}, pros: {}, graduates: [] };
+  // Coaches first: bosses judge the year that was, before anyone leaves or grows.
+  const results = careerRollover(world, old);
 
   // ---------- history ----------
   const ncaa = old.tourneys.ncaa;
@@ -72,7 +76,6 @@ export function rolloverSeason(world: World): void {
   }
 
   // ---------- promises come due and the books close ----------
-  world.roster ??= { portal: { open: false, moves: [] }, drafts: {}, pros: {}, graduates: [] };
   const mine = old.followTeamId ? world.teams[old.followTeamId] : null;
   const news: Omit<InboxItem, 'id' | 'day' | 'hour' | 'read'>[] = [];
   let fine = 0;
@@ -182,6 +185,7 @@ export function rolloverSeason(world: World): void {
   openClass(world, dayKey(world.date));
   proYear(world, rng.fork('pros'), old.year);
   if (mine?.program) turnProgram(world, mine, fine, news, growthNotes);
+  careerNewYear(world, results);
   for (const n of news) notify(world.seasonState, world.date, n);
 }
 

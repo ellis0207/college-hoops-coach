@@ -1,6 +1,7 @@
 import type { DevFocus, Player, PlayerRatings, Team, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { RATING_KEYS, overall } from '../gen/player';
+import { growthExtra } from '../career/effects';
 
 /** How players grow (9.05-9.07, 7.27). Runs once a year on July 1, on top of what practice adds in season. */
 
@@ -33,7 +34,8 @@ export function growthInputs(world: World, t: Team, p: Player): GrowthInputs {
   const best = staff.reduce((a, c) => Math.max(a, c.skills.development + (fits(c.specialty, p) ? 2 : 0)), 1);
   const sc = staff.find((c) => c.role === 'SC')?.skills.development ?? hc * 0.7;
   const line = world.seasonState?.playerStats[p.id];
-  return { minutes: line ? clamp(line[2] / 60 / 30 / 28, 0, 1) : 0, teaching: clamp((hc + best) / 40, 0, 1), strength: clamp(sc / 20, 0, 1) };
+  const extra = growthExtra(world, t, p);
+  return { minutes: line ? clamp(line[2] / 60 / 30 / 28, 0, 1) : 0, teaching: clamp((hc + best) / 40 + extra.teaching, 0, 1.15), strength: clamp(sc / 20 + extra.strength, 0, 1.15) };
 }
 
 function fits(specialty: string, p: Player): boolean {

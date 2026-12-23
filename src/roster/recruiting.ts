@@ -7,6 +7,7 @@ import { recordNow } from '../season/standings';
 import { notify } from '../season/inbox';
 import { agentMarkup, agentOf, aiPay, askingPrice, committedMoney, hash01, hashNormal, makeContract, marketValue, publicQuality, teamQuality, tidy, totalBudget } from './market';
 import { eligibilityDone, ruleSetFor, signingOpen } from './rules';
+import { coachPull } from '../career/effects';
 
 /**
  * The recruiting market (Part 7), shared by high school seniors, junior college transfers and the portal.
@@ -235,7 +236,7 @@ export function fitScore(m: Market, id: string, p: Player, s?: Suitor): number {
 export function pull(m: Market, id: string, p: Player, s: Suitor): number {
   const t = m.world.teams[id];
   let v = fitScore(m, id, p, s) * 0.62 + s.i * 0.38 + (s.visited ? 4 : 0);
-  if (t.program) v += (t.program.trust - 70) * 0.12;
+  if (t.program) v += (t.program.trust - 70) * 0.12 + coachPull(m.world, t, p);
   return v;
 }
 

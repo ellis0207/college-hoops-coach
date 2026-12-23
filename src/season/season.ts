@@ -13,6 +13,11 @@ import { notify } from './inbox';
 import { rolloverSeason } from './rollover';
 import { rosterDay, rosterEvening } from '../roster/tick';
 import { ensureRoster } from '../roster/office';
+import { careerDay } from '../career/tick';
+import { ensureCareer } from '../career/people';
+import { countGate } from '../career/dept';
+import { checkMilestones } from '../career/legacy';
+import { healDays } from '../career/effects';
 
 /**
  * The season loop (mechanics 2.01-2.03, 2.20): an hour-by-hour clock that plays every scheduled
@@ -54,6 +59,7 @@ export function ensureSeason(world: World): SeasonState {
   if (!world.seasonState) world.seasonState = createSeasonState(world);
   world.history ??= [];
   ensureRoster(world);
+  ensureCareer(world);
   return world.seasonState;
 }
 
@@ -62,6 +68,8 @@ export interface AdvanceOptions {
   stopOnEvents?: boolean;
   /** Stop right after the followed team's next game. */
   stopAfterFollowedGame?: boolean;
+  /** Stop when something happens to your own career: an offer, a firing, a meeting with a deadline. */
+  stopOnCareer?: boolean;
   onProgress?: (label: string, pct: number) => void;
 }
 
@@ -178,10 +186,22 @@ export function advance(world: World, untilHour: number, opts: AdvanceOptions = 
       if (ev.stop && opts.stopOnEvents) stop ??= ev.title;
     }
     if (opts.stopOnEvents && state.inbox.some((m) => !m.read && m.kind === 'injury' && m.day === day && m.hour === hour)) stop ??= 'Injury news';
+    if (opts.stopOnEvents || opts.stopOnCareer) {
+      const call = world.career?.user && [...state.inbox].reverse().find((m) => !m.read && m.day === day && m.hour === hour && isCareerStop(world, m));
+      if (call) stop ??= call.title;
+    }
     if (stop) return { stopped: stop, gamesPlayed };
   }
   if (ratingsDirty) computeRatings(world, state);
   return { stopped: null, gamesPlayed };
+}
+
+/** News about you that should not scroll past: jobs you are up for, being let go, a staff member on the way out. */
+function isCareerStop(world: World, m: SeasonState['inbox'][number]): boolean {
+  if (m.kind === 'career') return /wants to go over|asked to see you|End-of-season|introduced at|retire|career is over|contract/i.test(m.title);
+  if (m.kind === 'staff') return true;
+  const u = world.career!.user!;
+  return m.kind === 'job' && (/ you\b|your |the job|moves on|goes another way|its offer/i.test(m.title) || (u.status === 'unemployed' && u.jobs.length > 0 && m.title.includes('offers')));
 }
 
 function dailyTasks(world: World, state: SeasonState, day: DayKey) {
@@ -223,6 +243,7 @@ function dailyTasks(world: World, state: SeasonState, day: DayKey) {
       }
     }
   }
+  careerDay(world, day);
   rosterDay(world, day);
   const cal = seasonCalendar(state.year);
   state.phase = day < cal.opening ? 'preseason' : day <= cal.regularEnd ? 'regular' : day <= cal.title ? 'postseason' : 'offseason';
@@ -280,6 +301,7 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
   for (const inj of res.injuries) {
     const p = world.players[inj.playerId];
     if (!p) continue;
+    inj.days = healDays(world, p, inj.days);
     p.injury = { description: inj.description, days: inj.days };
     if (p.teamId === follow) {
       notify(state, world.date, { kind: 'injury', title: `${p.firstName} ${p.lastName} hurt`, body: `He left the game with a ${inj.description}. The trainers expect him to miss about ${weeksText(inj.days)}.`, teamId: p.teamId ?? undefined });
@@ -288,6 +310,12 @@ export function recordResult(world: World, state: SeasonState, g: SchedGame, res
   state.boxScores[g.id] = res;
   advanceTourney(world, state, g);
   if (isFollow) followNews(world, state, g, res);
+  if (isFollow && world.career?.user?.status === 'employed') {
+    countGate(world, g);
+    const me = world.career.user;
+    me.worked.film = (me.worked.film ?? 0) + (world.teams[follow!].strategy?.film[g.id] ?? 0);
+    checkMilestones(world, (g.homeId === follow) === homeWon);
+  }
   if (g.tourneyId) tourneyNews(world, state, g);
 }
 
@@ -412,10 +440,10 @@ export function skipTarget(world: World, kind: SkipKind): { until: number; opts:
       return { until: at(next.day, next.hour) + 3, opts: { stopAfterFollowedGame: true, stopOnEvents: true } };
     }
     case 'next-event': return { until: now + 24 * 120, opts: { stopOnEvents: true, stopAfterFollowedGame: true } };
-    case 'regular-end': return { until: Math.max(now + 1, at(cal.regularEnd, 23)), opts: {} };
-    case 'selection': return { until: Math.max(now + 1, at(cal.selectionSunday, 19)), opts: {} };
-    case 'season-end': return { until: Math.max(now + 1, at(addDays(cal.title, 1), 13)), opts: {} };
-    case 'new-season': return { until: Math.max(now + 1, at(cal.rollover, 1)), opts: {} };
+    case 'regular-end': return { until: Math.max(now + 1, at(cal.regularEnd, 23)), opts: { stopOnCareer: true } };
+    case 'selection': return { until: Math.max(now + 1, at(cal.selectionSunday, 19)), opts: { stopOnCareer: true } };
+    case 'season-end': return { until: Math.max(now + 1, at(addDays(cal.title, 1), 13)), opts: { stopOnCareer: true } };
+    case 'new-season': return { until: Math.max(now + 1, at(cal.rollover, 1)), opts: { stopOnCareer: true } };
   }
 }
 

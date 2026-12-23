@@ -122,7 +122,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     home.foulMult *= 1 - 0.03 * homeTeam.crowd;
     if (homeTeam.altitudeFt >= 4000 && awayTeam.altitudeFt < 3000) away.drainMult *= 1.12;
   }
-  const miles = travelMiles(homeTeam, awayTeam);
+  // Charter flights and good hotels take some of the road out of a road trip.
+  const miles = travelMiles(homeTeam, awayTeam) * (awayTeam.travelEase ?? 1);
   if (miles > 800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
   if (miles > 1800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
 

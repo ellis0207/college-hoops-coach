@@ -3,6 +3,7 @@ import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { distanceMiles } from '../gen/geo';
 import { dayKey } from '../season/calendar';
+import { crowdExtra, travelEase, withStaff } from '../career/effects';
 
 /**
  * Turns world data into the compact numbers the possession engine reads (mechanics 4.02-4.04).
@@ -61,6 +62,8 @@ export interface SimTeam {
   /** Home crowd strength 0-1 (only matters at home). */
   crowd: number;
   altitudeFt: number;
+  /** 1 is ordinary travel; lower is easier on the legs. */
+  travelEase?: number;
   lat: number;
   lon: number;
   /** Hidden 0..1 knowledge of each system (6.04); missing means well learned. */
@@ -173,7 +176,7 @@ export function prepareTeam(world: World, teamId: string, plan?: Gameplan): SimT
   const players = dressed.map((p) => simPlayer(p, t.level));
   // Crowd: fan base, building size relative to the level, and current fan mood.
   const bigGym = t.level === 'D1' ? 12000 : 3000;
-  const crowd = clamp(0.25 + s.fanBase * 0.1 + Math.min(1, s.arena.capacity / bigGym) * 0.15 + (t.fanMood - 50) / 400, 0.1, 1);
+  const crowd = clamp(0.25 + s.fanBase * 0.1 + Math.min(1, s.arena.capacity / bigGym) * 0.15 + (t.fanMood - 50) / 400 + crowdExtra(world, t), 0.1, 1);
   const st = t.strategy;
   const avail = new Set(players.map((p) => p.id));
   return {
@@ -181,7 +184,8 @@ export function prepareTeam(world: World, teamId: string, plan?: Gameplan): SimT
     short: s.short,
     level: t.level,
     players,
-    coach: coachOf(hc),
+    coach: withStaff(coachOf(hc), world, t),
+    travelEase: travelEase(t),
     offense: plan?.offense ?? st?.offense ?? hc?.style.offense ?? 'motion',
     defense: plan?.defense ?? st?.defense ?? hc?.style.defense ?? 'pack-line',
     tempo: plan?.tempo ?? st?.tempo ?? hc?.style.tempo ?? 10,

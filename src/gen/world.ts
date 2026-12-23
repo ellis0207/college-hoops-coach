@@ -8,7 +8,7 @@ import { generateHsWorld } from './highschools';
 import { assignStars, generatePlayer, resetPlayerIds } from './player';
 import { generateAdmin, generateMediaFigure, generateOutlets, generatedCoach, realHeadCoach, resetPeopleIds } from './people';
 
-export const WORLD_VERSION = 3;
+export const WORLD_VERSION = 4;
 
 export interface WorldOptions {
   seed: string;
@@ -183,14 +183,14 @@ export function generateWorld(opts: WorldOptions): World {
   return world;
 }
 
-function assistantSalary(rng: Rng, strength: number, role: Coach['role'], level: Level): number {
-  const roleMult: Record<string, number> = { ASSOC: 1, AC: 0.65, DBO: 0.3, GM: 0.6, ANALYST: 0.25, SC: 0.35 };
+export function assistantSalary(rng: Rng, strength: number, role: Coach['role'], level: Level): number {
+  const roleMult: Record<string, number> = { ASSOC: 1, AC: 0.65, DBO: 0.3, GM: 0.6, ANALYST: 0.25, SC: 0.35, VIDEO: 0.2, TRAINER: 0.28, ACADEMIC: 0.18, GA: 0.04 };
   if (level !== 'D1') {
     const base = (level === 'D2' ? 45_000 : 32_000) * (0.75 + strength / 200) * (roleMult[role] ?? 0.5);
-    return Math.round(clamp(base * rng.range(0.8, 1.2), 8_000, 120_000) / 1000) * 1000;
+    return Math.round(clamp(base * rng.range(0.8, 1.2), role === 'GA' ? 4_000 : 8_000, 120_000) / 1000) * 1000;
   }
   const base = 60_000 * Math.exp(strength / 30) * (roleMult[role] ?? 0.5);
-  return Math.round(clamp(base * rng.range(0.8, 1.2), 30_000, 1_800_000) / 1000) * 1000;
+  return Math.round(clamp(base * rng.range(0.8, 1.2), role === 'GA' ? 6_000 : 30_000, 1_800_000) / 1000) * 1000;
 }
 
 export interface Pickers {

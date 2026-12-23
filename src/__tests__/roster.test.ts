@@ -246,7 +246,7 @@ describe('a full offseason', () => {
     delete old.roster;
     old.version = 2;
     const now = migrate(old);
-    expect(now.version).toBe(3);
+    expect(now.version).toBe(4);
     expect(now.roster).toBeDefined();
     expect(Object.values(now.players).some((p) => p.status === 'hs' && p.gradYear === 2029)).toBe(true);
   }, 60_000);

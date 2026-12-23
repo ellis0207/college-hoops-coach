@@ -9,6 +9,7 @@ import {
 } from './recruiting';
 import { canMessage, canVisitOfficially, contactPeriod, ruleSetFor, type ContactPeriod } from './rules';
 import { distanceMiles } from '../gen/geo';
+import { homeTies, hoursExtra } from '../career/effects';
 
 /**
  * Your side of roster building: weekly hours, the board, contact, visits, offers and the staff who do it
@@ -32,6 +33,7 @@ export function ensureProgram(world: World, teamId: string): ProgramState {
     regions: Object.fromEntries(staff.map((c) => [c.id, regionOfState(c.hometown.state || s.state)])),
     promises: [], heat: 0, trust: 70, money, captains: [], chemistry: 50, tutoring: 1, seen: {}, talks: {}, pending: [], nextTalkId: 1, apr: 0.75,
   };
+  for (const [k, v] of Object.entries(homeTies(world, t))) t.program.pipelines[k] = Math.min(100, (t.program.pipelines[k] ?? 0) + v);
   for (const id of t.playerIds) if (world.players[id]) t.program.rel[id] = 45 + Math.round(hash01(`rel:${id}`) * 25);
   return t.program;
 }
@@ -44,11 +46,12 @@ export function mondayOf(day: DayKey): DayKey { return addDays(day, -((weekday(d
 
 // ---------------- hours (7.06) ----------------
 
-const ROLE_HOURS: Partial<Record<Coach['role'], number>> = { ASSOC: 10, AC: 8, DBO: 3, GM: 5, ANALYST: 3 };
+const ROLE_HOURS: Partial<Record<Coach['role'], number>> = { ASSOC: 10, AC: 8, DBO: 3, GM: 5, ANALYST: 3, VIDEO: 2, GA: 2 };
 
 export function weeklyHours(world: World, t: Team): number {
   const pr = t.program;
   let h = 14 + t.staffIds.reduce((a, id) => a + (ROLE_HOURS[world.coaches[id]?.role] ?? 0), 0);
+  h += hoursExtra(world, t);
   h -= (pr?.tutoring ?? 0) * 2;
   if (pr?.sanction && pr.sanction.until >= dayKey(world.date)) h *= 0.6;
   return Math.round(h);

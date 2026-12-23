@@ -175,6 +175,12 @@ export function runPoll(world: World, state: SeasonState, kind: 'ap' | 'coaches'
     ballot.forEach((b, i) => points.set(b.id, (points.get(b.id) ?? 0) + 25 - i));
     firsts.set(ballot[0].id, (firsts.get(ballot[0].id) ?? 0) + 1);
   }
+  // Your own ballot counts like any other coach's (13.09).
+  const mine = kind === 'coaches' && world.career?.user?.status === 'employed' ? world.career.user.ballot : undefined;
+  if (mine?.length && world.teams[world.seasonState?.followTeamId ?? '']?.level === 'D1') {
+    mine.slice(0, 25).forEach((id, i) => points.set(id, (points.get(id) ?? 0) + 25 - i));
+    firsts.set(mine[0], (firsts.get(mine[0]) ?? 0) + 1);
+  }
   const ranked = [...points.entries()].sort((a, b) => b[1] - a[1]);
   const entries: PollEntry[] = ranked.slice(0, 25).map(([teamId, pts]) => ({ teamId, points: pts, firstPlace: firsts.get(teamId) ?? 0, prev: prev.get(teamId) ?? null }));
   return { day, week: list.length, entries, others: ranked.slice(25, 40).map(([teamId, pts]) => ({ teamId, points: pts })) };

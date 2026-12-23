@@ -5,6 +5,7 @@ import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../sim
 import { prepareTeam, type SimPlayer } from '../sim/prep';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 import { STAT_KEYS } from '../season/stats';
+import { filmHelp, learnRate, scoutExtra } from '../career/effects';
 
 /* Team strategy and practice (Part 6). Everything here is hidden math; the screens show words. */
 
@@ -149,7 +150,7 @@ export function practiceDay(world: World, state: SeasonState, teamId: string, da
   const learn = (mins('install') / 60) * 0.03 + (mins('scrimmage') / 60) * 0.012;
   for (const id of Object.keys(st.familiarity)) {
     const current = id === st.offense || id === st.defense;
-    st.familiarity[id] = clamp(st.familiarity[id] + (current ? learn * teach * (1 - st.familiarity[id] * 0.6) : -0.0015), 0.05, 1);
+    st.familiarity[id] = clamp(st.familiarity[id] + (current ? learn * learnRate(world, t, id === st.offense ? 'offense' : 'defense') * teach * (1 - st.familiarity[id] * 0.6) : -0.0015), 0.05, 1);
   }
 
   // Playing together builds chemistry; running a group into the ground wears on it (6.13).
@@ -197,7 +198,7 @@ export function scoutingQuality(world: World, teamId: string, filmHours = 0): nu
   const t = world.teams[teamId];
   const staff = [t.headCoachId, ...t.staffIds].map((id) => world.coaches[id]).filter(Boolean);
   const best = staff.reduce((m, c) => Math.max(m, c.skills.scouting ?? 10), 0);
-  return clamp(best / 20 * 0.75 + Math.min(filmHours, 8) * 0.03, 0.1, 1);
+  return clamp(best / 20 * 0.75 + Math.min(filmHours + filmHelp(world, t), 8) * 0.03 + scoutExtra(world, t), 0.1, 1);
 }
 
 export interface ScoutingReport { lines: string[]; keyPlayers: { id: string; note: string }[] }

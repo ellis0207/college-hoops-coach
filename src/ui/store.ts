@@ -9,6 +9,8 @@ import { gameSeed, prepareGame, recordResult } from '../season/season';
 import { hourIndex, parseKey } from '../season/calendar';
 import { GAME_HOURS } from '../season/schedule';
 import { prepareTeam } from '../sim/prep';
+import type { PendingScene } from '../core/types';
+import { answerScene, buildScene, type Scene } from '../career/scenes';
 import { answerTalk, startTalk, type Talk } from '../roster/talks';
 
 /** A game being shown live (5.01-5.15). */
@@ -44,6 +46,11 @@ export type Route =
   | { page: 'myteam'; tab?: 'roster' | 'locker' | 'money' }
   | { page: 'draft' }
   | { page: 'media' }
+  | { page: 'create' }
+  | { page: 'career'; tab?: 'now' | 'history' | 'tree' | 'records' }
+  | { page: 'jobs'; tab?: 'talks' | 'market' | 'coaches' }
+  | { page: 'staff' }
+  | { page: 'program'; tab?: 'budget' | 'facilities' | 'donors' | 'tickets' }
   | { page: 'saves' }
   | { page: 'game'; homeId?: string };
 
@@ -77,6 +84,13 @@ interface GameState {
   note: { key: string; ok: boolean; text: string } | null;
   /** Do something in the world and show the result next to whatever you clicked. */
   attempt: (key: string, fn: (w: World, teamId: string) => { ok: boolean; text: string }) => void;
+  /** The same, for things about your own career. Works between jobs too. */
+  act: (key: string, fn: (w: World) => { ok: boolean; text: string }) => void;
+  /** A meeting with your AD, a donor, an assistant or a reporter, and what came of it (15.08). */
+  scene: { scene: Scene; reply: string | null } | null;
+  openScene: (p: PendingScene) => void;
+  answerScene: (optionId: string) => void;
+  closeScene: () => void;
   live: LiveSession | null;
   /** Start a live game: a scheduled one (moves the clock to tip first) or an exhibition. */
   startLive: (o: { gameId?: number; homeId?: string; awayId?: string; neutral?: boolean; coach: 'home' | 'away' | null }) => Promise<string | null>;
@@ -145,6 +159,26 @@ export const useGame = create<GameState>((set, get) => ({
     const r = fn(w, me);
     set((s) => ({ note: { key, ...r }, tick: s.tick + 1 }));
   },
+  act: (key, fn) => {
+    const w = get().world;
+    if (!w || get().busy) return;
+    const r = fn(w);
+    set((s) => ({ note: { key, ...r }, tick: s.tick + 1 }));
+  },
+  scene: null,
+  openScene: (p) => {
+    const w = get().world;
+    if (!w || get().busy) return;
+    set({ scene: { scene: buildScene(w, p), reply: null } });
+  },
+  answerScene: (optionId) => {
+    const w = get().world;
+    const cur = get().scene;
+    if (!w || !cur || cur.reply !== null) return;
+    const reply = answerScene(w, cur.scene.pending, optionId);
+    set((s) => ({ scene: { scene: cur.scene, reply }, tick: s.tick + 1 }));
+  },
+  closeScene: () => set({ scene: null }),
   live: null,
   startLive: async ({ gameId, homeId, awayId, neutral, coach }) => {
     let w = get().world;
@@ -202,7 +236,12 @@ export const useGame = create<GameState>((set, get) => ({
       const w = get().world!;
       const st = w.seasonState!;
       const g = st.games.find((x) => x.id === live.gameId);
-      if (g && !g.result) recordResult(w, st, g, result);
+      if (g && !g.result) {
+        recordResult(w, st, g, result);
+        // Being on the bench for it is how you get better at it (3.06).
+        const me = w.career?.user;
+        if (me && live.ctl) me.worked.live = (me.worked.live ?? 0) + 1;
+      }
       recorded = true;
     }
     set((s) => ({ live: { ...live, view, result, recorded }, tick: s.tick + 1 }));
@@ -220,7 +259,7 @@ export const useGame = create<GameState>((set, get) => ({
       }
     }
   },
-  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: { page: 'office' }, history: [] }),
+  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: world && !world.career?.user && !world.seasonState?.followTeamId ? { page: 'create' } : { page: 'office' }, history: [], note: null, scene: null, talk: null }),
   setSlot: (slot, saveName) => set({ slot, saveName }),
   go: (route) => set((s) => ({ route, note: null, history: [...s.history.slice(-30), s.route] })),
   back: () => set((s) => (s.history.length ? { route: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s)),
