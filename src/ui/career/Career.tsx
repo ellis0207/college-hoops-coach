@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CareerSeason, Philosophy, UserCareer, World } from '../../core/types';
 import { BACKGROUNDS, COACH_TRAITS, CULTURES, EMPHASES, RECRUITING_WAYS, styleWords } from '../../career/create';
+import { FEATS, FEAT_GROUPS, challengeById, challengeWords } from '../../career/feats';
 import { resign, retire } from '../../career/jobs';
 import { legacyParts, programRecord, scoreWords, winsList } from '../../career/legacy';
 import { ageOf, an, last, name, userCoach, userTeam } from '../../career/people';
@@ -10,15 +11,15 @@ import { coachingTree } from '../../career/staff';
 import { dayKey, shortDate, longDate } from '../../season/calendar';
 import { recordNow } from '../../season/standings';
 import { Face } from '../Face';
-import { TeamBadge, TeamLink } from '../bits';
+import { RowFace, TeamBadge, TeamLink } from '../bits';
 import { Note, dollars } from '../roster/shared';
 import { useGame } from '../store';
 import { PhilosophyPicker } from './Create';
 import { Meetings } from './SceneBox';
 
 const label = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
-type Tab = 'now' | 'history' | 'tree' | 'records';
-const TABS: { id: Tab; label: string }[] = [{ id: 'now', label: 'Right now' }, { id: 'history', label: 'Career history' }, { id: 'tree', label: 'Coaching tree and players' }, { id: 'records', label: 'All-time lists' }];
+type Tab = 'now' | 'history' | 'tree' | 'records' | 'feats';
+const TABS: { id: Tab; label: string }[] = [{ id: 'now', label: 'Right now' }, { id: 'history', label: 'Career history' }, { id: 'tree', label: 'Coaching tree and players' }, { id: 'records', label: 'All-time lists' }, { id: 'feats', label: 'Achievements' }];
 
 export function CareerPage({ tab: first }: { tab?: Tab }) {
   const { world, go } = useGame();
@@ -47,6 +48,7 @@ export function CareerPage({ tab: first }: { tab?: Tab }) {
       {tab === 'history' && <History w={w} u={u} />}
       {tab === 'tree' && <Tree w={w} />}
       {tab === 'records' && <Records w={w} />}
+      {tab === 'feats' && <Achievements w={w} />}
     </div>
   );
 }
@@ -185,6 +187,30 @@ function Tree({ w }: { w: World }) {
   );
 }
 
+function Achievements({ w }: { w: World }) {
+  const got = w.feats?.earned ?? {};
+  const ch = w.feats?.challenge;
+  const def = ch && challengeById(ch.id);
+  return (
+    <>
+      {ch && def && (
+        <section className={`report challenge ${ch.status}`}>
+          <h2>{ch.status === 'won' ? 'Challenge complete' : ch.status === 'lost' ? 'Challenge over' : 'Your challenge'}: {def.name}</h2>
+          <p>{def.goal}</p>
+          <p><strong>{challengeWords(w)}</strong></p>
+        </section>
+      )}
+      <p className="lede">{Object.keys(got).length} of {FEATS.length} earned.</p>
+      {FEAT_GROUPS.map((g) => (
+        <section key={g.id}>
+          <h2>{g.label}</h2>
+          <ul className="feats">{FEATS.filter((f) => f.group === g.id).map((f) => <li key={f.id} className={got[f.id] ? 'got' : ''}><strong>{f.name}</strong><span>{f.text}</span>{got[f.id] && <em>{longDate(got[f.id])}</em>}</li>)}</ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
 function Records({ w }: { w: World }) {
   const go = useGame((s) => s.go);
   const me = w.userCoachId;
@@ -192,7 +218,7 @@ function Records({ w }: { w: World }) {
   const t = userTeam(w);
   const list = winsList(w, all ? undefined : t?.level ?? 'D1');
   const mine = list.findIndex((c) => c.id === me);
-  const row = (i: number) => { const c = list[i]; return <tr key={c.id} className={c.id === me ? 'current' : ''}><td>{i + 1}</td><td><button className="link" onClick={() => go({ page: 'coach', id: c.id })}>{name(c)}</button></td><td>{c.teamId ? <span className="team-cell"><TeamBadge school={w.schools[c.teamId]} size={20} />{w.schools[c.teamId].short}</span> : c.retired ? 'Retired' : ''}</td><td>{c.careerWins}-{c.careerLosses}</td></tr>; };
+  const row = (i: number) => { const c = list[i]; return <tr key={c.id} className={c.id === me ? 'current' : ''}><td>{i + 1}</td><td><button className="link with-face" onClick={() => go({ page: 'coach', id: c.id })}><RowFace p={c} />{name(c)}</button></td><td>{c.teamId ? <span className="team-cell"><TeamBadge school={w.schools[c.teamId]} size={20} />{w.schools[c.teamId].short}</span> : c.retired ? 'Retired' : ''}</td><td>{c.careerWins}-{c.careerLosses}</td></tr>; };
   return (
     <>
       <h2>Most career wins</h2>

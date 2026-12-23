@@ -7,6 +7,7 @@ import { recordNow } from '../season/standings';
 import { notify } from '../season/inbox';
 import { agentMarkup, agentOf, aiPay, askingPrice, committedMoney, hash01, hashNormal, makeContract, marketValue, publicQuality, teamQuality, tidy, totalBudget } from './market';
 import { eligibilityDone, ruleSetFor, signingOpen } from './rules';
+import { opt } from '../core/options';
 import { coachPull } from '../career/effects';
 
 /**
@@ -264,6 +265,9 @@ export function addSuitors(m: Market, p: Player, n: number, lower: number, needR
   const { world, rng, ladder } = m;
   const file = p.recruit!;
   const center = nearIndex(m, file.expects - lower);
+  // Harder rivals: more schools on every player, and more work on each one (14.02).
+  const push = opt(world, 'rivals');
+  if (push !== 1) n = Math.max(2, Math.round(n * push));
   const spread = 28 + ladder.length * 0.02 + lower * 14;
   const home = homeOf(p);
   let added = 0;
@@ -279,7 +283,7 @@ export function addSuitors(m: Market, p: Player, n: number, lower: number, needR
     const reach = t.level === 'D1' ? 900 + t.prestige * 14 : 420;
     if (!rng.chance(clamp(1.1 - miles / (reach * 2), 0.12, 1))) continue;
     const skill = view(m, t.id).recruiting;
-    const su: Suitor = { i: Math.round(clamp(22 + skill * 1.7 + rng.normal(0, 9), 5, 80)) };
+    const su: Suitor = { i: Math.round(clamp((22 + skill * 1.7) * push + rng.normal(0, 9), 5, 80)) };
     if (needRoom || rng.chance(0.75)) su.offer = 'firm';
     if (value > 8000) { const pay = aiPay(world, p, t, rng); if (pay >= 1000) su.pay = pay; }
     file.suitors[t.id] = su;
@@ -325,6 +329,7 @@ export function weeklyMarket(m: Market): void {
   const { world, day, rng } = m;
   const st = world.seasonState!;
   const mine = st.followTeamId;
+  const push = opt(world, 'rivals');
   for (const p of m.files) {
     const f = p.recruit;
     if (!f || f.withdrew) continue;
@@ -334,8 +339,8 @@ export function weeklyMarket(m: Market): void {
       const t = world.teams[id];
       if (t.program && !t.program.delegate.recruiting) { s.i = Math.max(0, s.i - 0.8); continue; }
       const skill = view(m, id).recruiting;
-      const cap = 38 + skill * 2.4;
-      if (s.i < cap) s.i = Math.min(cap, s.i + rng.range(0, 1.2) + skill / 14);
+      const cap = (38 + skill * 2.4) * push;
+      if (s.i < cap) s.i = Math.min(cap, s.i + (rng.range(0, 1.2) + skill / 14) * push);
       if (!s.offer && rng.chance(0.25)) s.offer = 'firm';
     }
     if (f.kind === 'portal') continue;

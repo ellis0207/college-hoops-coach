@@ -70,6 +70,7 @@ function Headlines({ w }: { w: World }) {
           {([['all', 'Everything'], ['national', 'National'], ...(mine ? [['conference', 'Our conference'], ['local', 'Local'], ['you', 'About us']] : [])] as [typeof scope, string][]).map(([k, l]) => <button key={k} className={scope === k ? 'on' : ''} aria-pressed={scope === k} onClick={() => pick(k)}>{l}</button>)}
         </div>
       </div>
+      <Masthead w={w} local={scope === 'local' || scope === 'you'} />
       {!list.length && <p className="muted">Nothing here yet. Move the clock and the writers will find something.</p>}
       <div className="paper">
         <div className="paper-main">{list.slice(0, n).map((x, i) => <Story key={x.id} n={x} lead={i === 0} />)}
@@ -82,6 +83,24 @@ function Headlines({ w }: { w: World }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function localPaper(w: World, teamId: string): string | undefined {
+  const s = w.schools[teamId];
+  const papers = Object.values(w.mediaOutlets).filter((o) => (o.kind === 'local' || o.kind === 'regional') && o.region === s.state);
+  return (papers.find((o) => o.name.startsWith(s.city)) ?? papers.find((o) => o.kind === 'regional') ?? papers[0])?.name;
+}
+
+/** The top of the front page (15.02). Your local paper when you have one, the national desk otherwise. */
+function Masthead({ w, local }: { w: World; local: boolean }) {
+  const mine = w.seasonState?.followTeamId;
+  const paper = local && mine ? localPaper(w, mine) : undefined;
+  return (
+    <header className="masthead">
+      <h2>{paper ?? 'The National Hoops Desk'}</h2>
+      <p><span>{longDate(dayKey(w.date))}</span><span>{paper ? `Covering ${w.schools[mine!].short} ${w.schools[mine!].nickname}` : 'All of college basketball, every morning'}</span></p>
+    </header>
   );
 }
 

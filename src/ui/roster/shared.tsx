@@ -3,6 +3,7 @@ import type { Player, Team, World } from '../../core/types';
 import { ruleSetFor } from '../../roster/rules';
 import type { ContractTerms } from '../../roster/market';
 import { SchoolPicker } from '../SchoolPicker';
+import { RowFace } from '../bits';
 import { useGame } from '../store';
 
 /** The world, the team you run and its program file. Redraws on every change. */
@@ -40,9 +41,9 @@ export function Note({ k }: { k: string }) {
   return <p className={note.ok ? 'ctl-msg' : 'ctl-msg bad'} role="status">{note.text}</p>;
 }
 
-export function PlayerLink({ p, children }: { p: Player; children?: React.ReactNode }) {
+export function PlayerLink({ p, children, face = false }: { p: Player; children?: React.ReactNode; face?: boolean }) {
   const go = useGame((s) => s.go);
-  return <button className="link-plain" onClick={() => go({ page: 'player', id: p.id })}><strong>{p.firstName} {p.lastName}</strong>{children}</button>;
+  return <button className={face ? 'link-plain with-face' : 'link-plain'} onClick={() => go({ page: 'player', id: p.id })}>{face && <RowFace p={p} />}<strong>{p.firstName} {p.lastName}</strong>{children}</button>;
 }
 
 export const dollars = (n: number) => `$${n.toLocaleString()}`;

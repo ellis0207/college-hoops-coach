@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { Player, PlayerPromise, ProgramState, PromiseKind, Team, World } from '../core/types';
 import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
@@ -156,7 +157,7 @@ export const TROUBLES: Trouble[] = [
 function trouble(world: World, t: Team, m: Market): void {
   const { rng, day } = m;
   const pr = t.program!;
-  if (!rng.chance(0.13 * troubleOdds(world, t))) return;
+  if (!rng.chance(0.13 * troubleOdds(world, t) * opt(world, 'scandals'))) return;
   const ps = t.playerIds.map((id) => world.players[id]).filter(Boolean);
   const p = rng.weighted(ps, ps.map(wild));
   const ev = rng.weighted(TROUBLES, TROUBLES.map((e) => Math.max(0.01, e.weight(p)) / (1 + e.severity * 0.8)));
@@ -178,7 +179,7 @@ function trouble(world: World, t: Team, m: Market): void {
 /** Around the country: now and then a good player elsewhere sits. */
 function troubleElsewhere(world: World, m: Market): void {
   const { rng } = m;
-  if (!rng.chance(0.35)) return;
+  if (!rng.chance(Math.min(0.9, 0.35 * opt(world, 'scandals')))) return;
   const t = m.ladder[m.ladder.length - 1 - rng.int(0, 120)];
   if (t.program) return;
   const best = t.playerIds.map((id) => world.players[id]).filter((p) => p && !p.injury && !p.suspension).sort((a, b) => overall(b.ratings, b.position) - overall(a.ratings, a.position)).slice(0, 7);

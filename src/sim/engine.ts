@@ -93,7 +93,8 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const injuries: InjuryReport[] = [];
 
   // Officials (4.13): how tight the crew calls it, and a crew chief for the box score.
-  const tight = clamp(rng.normal(1, 0.08), 0.8, 1.2);
+  const tune = opts.tune;
+  const tight = clamp(rng.normal(1, 0.08), 0.8, 1.2) * (tune?.fouls ?? 1);
   const chief = adultName(rng);
 
   const home = makeSide(homeTeam, rng);
@@ -119,15 +120,26 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
 
   // Home court (4.11), travel and altitude (4.12).
   if (!neutral) {
-    home.shotAdj += 0.02 * (0.5 + homeTeam.crowd);
-    away.foulMult *= 1 + 0.07 * homeTeam.crowd;
-    home.foulMult *= 1 - 0.03 * homeTeam.crowd;
+    const loud = tune?.homeCourt ?? 1;
+    home.shotAdj += 0.02 * (0.5 + homeTeam.crowd) * loud;
+    away.foulMult *= 1 + 0.07 * homeTeam.crowd * loud;
+    home.foulMult *= 1 - 0.03 * homeTeam.crowd * loud;
     if (homeTeam.altitudeFt >= 4000 && awayTeam.altitudeFt < 3000) away.drainMult *= 1.12;
   }
   // Charter flights and good hotels take some of the road out of a road trip.
   const miles = travelMiles(homeTeam, awayTeam) * (awayTeam.travelEase ?? 1);
   if (miles > 800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
   if (miles > 1800) { away.shotAdj -= 0.004; away.drainMult *= 1.02; }
+
+  if (tune) {
+    home.drainMult *= tune.fatigue;
+    away.drainMult *= tune.fatigue;
+    // The upset slider stretches or shrinks the gap between two rosters.
+    const best8 = (t: SimTeam) => { const v = t.players.map((p) => p.value).sort((a, b) => b - a).slice(0, 8); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); };
+    const gap = clamp((best8(homeTeam) - best8(awayTeam)) * 0.0022 * (1 - tune.upsets), -0.06, 0.06);
+    home.shotAdj += gap;
+    away.shotAdj -= gap;
+  }
 
   let period = 1;
   let clock = HALF;
@@ -136,9 +148,10 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   let fastBreak = false;
 
   const scoreOf = (s: Side) => s.box.score;
-  const log = (teamId: string | null, kind: PlayKind, text: string) => {
-    if (pbp) plays.push({ period, clock: Math.max(0, Math.round(clock)), teamId, kind, text, home: home.box.score, away: away.box.score });
+  const log = (teamId: string | null, kind: PlayKind, text: string, who?: string, other?: string, shot?: PlayEvent['shot']) => {
+    if (pbp) plays.push({ period, clock: Math.max(0, Math.round(clock)), teamId, kind, text, home: home.box.score, away: away.box.score, ...(who ? { who } : {}), ...(other ? { other } : {}), ...(shot ? { shot } : {}) });
   };
+  const pid = (s: Side, i: number) => s.t.players[i].id;
   const name = (s: Side, i: number) => s.t.players[i].name;
 
   // Opening tip: the tallest, bounciest big on each side.
@@ -148,7 +161,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   let off = rng.chance(0.5 + (home.t.players[hj].heightIn - away.t.players[aj].heightIn) * 0.04) ? home : away;
   let def = off === home ? away : home;
   const secondHalfFirst = def;
-  log(off.t.id, 'tip', `${name(off, off === home ? hj : aj)} wins the opening tip for ${off.t.short}.`);
+  log(off.t.id, 'tip', `${name(off, off === home ? hj : aj)} wins the opening tip for ${off.t.short}.`, pid(off, off === home ? hj : aj), pid(def, off === home ? aj : hj));
 
   const swap = () => { const t = off; off = def; def = t; };
 
@@ -229,13 +242,13 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const injuryCheck = (s: Side) => {
     for (const i of s.on) {
       const p = s.t.players[i];
-      if (rng.chance(0.00006 * (1.6 - p.durability / 100))) {
+      if (rng.chance(0.00006 * (1.6 - p.durability / 100) * (tune?.injuries ?? 1))) {
         const roll = rng.next();
         const [desc, days] = roll < 0.55 ? ['ankle sprain', rng.int(3, 14)] : roll < 0.8 ? ['knee injury', rng.int(10, 45)] : roll < 0.92 ? ['hamstring strain', rng.int(7, 21)] : ['broken hand', rng.int(30, 60)];
         s.out[i] = true;
         s.lines[i].injured = true;
         injuries.push({ playerId: p.id, teamId: s.t.id, description: desc as string, days: days as number });
-        log(s.t.id, 'injury', `${p.name} goes down with an apparent ${desc} and heads to the locker room.`);
+        log(s.t.id, 'injury', `${p.name} goes down with an apparent ${desc} and heads to the locker room.`, p.id);
         subs(s, true);
         return;
       }
@@ -328,11 +341,11 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
         line.pts++;
         addPoints(off, 1);
         lastMade = true;
-        log(off.t.id, 'ft-made', `${p.name} makes free throw ${k + 1} of ${oneAndOne && k === 0 ? 'a one-and-one' : n}.`);
+        log(off.t.id, 'ft-made', `${p.name} makes free throw ${k + 1} of ${oneAndOne && k === 0 ? 'a one-and-one' : n}.`, p.id, undefined, 'ft');
         if (oneAndOne && k === 0) n = 2;
       } else {
         lastMade = false;
-        log(off.t.id, 'ft-miss', `${p.name} misses free throw ${k + 1}.`);
+        log(off.t.id, 'ft-miss', `${p.name} misses free throw ${k + 1}.`, p.id, undefined, 'ft');
         if (oneAndOne && k === 0) break;
       }
     }
@@ -344,7 +357,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     def.fouls[fouler]++;
     def.lines[fouler].pf++;
     def.teamFouls++;
-    log(def.t.id, 'foul', `${intentional ? 'Intentional foul' : 'Foul'} on ${name(def, fouler)}${def.fouls[fouler] >= 3 ? ` (${def.fouls[fouler]})` : ''}.`);
+    log(def.t.id, 'foul', `${intentional ? 'Intentional foul' : 'Foul'} on ${name(def, fouler)}${def.fouls[fouler] >= 3 ? ` (${def.fouls[fouler]})` : ''}.`, pid(def, fouler), pid(off, shooterIdx));
     checkFoulOut(def, fouler);
     subs(def);
     subs(off);
@@ -356,7 +369,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
   const checkFoulOut = (s: Side, i: number) => {
     if (s.fouls[i] >= 5) {
       s.lines[i].fouledOut = true;
-      log(s.t.id, 'foul-out', `${name(s, i)} has fouled out.`);
+      log(s.t.id, 'foul-out', `${name(s, i)} has fouled out.`, pid(s, i));
       subs(s, true);
     }
   };
@@ -369,12 +382,12 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     if (rng.chance(clamp(pOrb, 0.08, 0.55))) {
       const r = pickWeighted(off, (p, i) => (p.orb * eff(off, i)) ** 2);
       off.lines[r].oreb++;
-      log(off.t.id, 'oreb', `Offensive rebound, ${name(off, r)}.`);
+      log(off.t.id, 'oreb', `Offensive rebound, ${name(off, r)}.`, pid(off, r));
       return true;
     }
     const r = pickWeighted(def, (p, i) => (p.drb * eff(def, i)) ** 2);
     def.lines[r].dreb++;
-    log(def.t.id, 'dreb', `Rebound ${name(def, r)}.`);
+    log(def.t.id, 'dreb', `Rebound ${name(def, r)}.`, pid(def, r));
     return false;
   };
 
@@ -461,19 +474,19 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       if (rng.chance(clamp(stealOdds, 0.3, 0.75))) {
         const st = pickWeighted(def, (p) => p.steal ** 2);
         def.lines[st].stl++;
-        log(def.t.id, 'steal', `${name(def, st)} steals it from ${name(off, lost)}.`);
+        log(def.t.id, 'steal', `${name(def, st)} steals it from ${name(off, lost)}.`, pid(def, st), pid(off, lost));
         fastBreak = rng.chance(0.55);
       } else if (rng.chance(0.25)) {
         off.fouls[lost]++;
         off.lines[lost].pf++;
-        log(off.t.id, 'turnover', `Offensive foul on ${name(off, lost)}.`);
+        log(off.t.id, 'turnover', `Offensive foul on ${name(off, lost)}.`, pid(off, lost));
         checkFoulOut(off, lost);
         subs(off);
         subs(def);
       } else {
         const oob = rng.chance(0.5);
         lastTurnover.oob = oob;
-        log(off.t.id, 'turnover', `Turnover by ${name(off, lost)}${oob ? ', stepped out of bounds' : ', traveling'}.`);
+        log(off.t.id, 'turnover', `Turnover by ${name(off, lost)}${oob ? ', stepped out of bounds' : ', traveling'}.`, pid(off, lost));
         subs(off);
         subs(def);
       }
@@ -532,18 +545,19 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       line.pts += pts;
       addPoints(off, pts);
       let assist = '';
+      let helper: string | undefined;
       const astOdds = ({ rim: 0.47, post: 0.3, mid: 0.42, three: 0.82 } as const)[type] * (1 + off.t.chemistry * 0.1) * oSys.ast;
       if (!secondChance && rng.chance(astOdds)) {
         const a = pickWeighted(off, (x) => x.pass ** 3, sIdx);
-        if (a !== sIdx) { off.lines[a].ast++; assist = ` (${off.t.players[a].short} assists)`; }
+        if (a !== sIdx) { off.lines[a].ast++; helper = pid(off, a); assist = ` (${off.t.players[a].short} assists)`; }
       }
-      log(off.t.id, 'made', `${sh.name} ${shotText(type, true, rng)}${assist}.`);
+      log(off.t.id, 'made', `${sh.name} ${shotText(type, true, rng)}${assist}.`, sh.id, helper, type);
       if (fouled) {
         const fouler = dIdx;
         def.fouls[fouler]++;
         def.lines[fouler].pf++;
         def.teamFouls++;
-        log(def.t.id, 'foul', `And one! Foul on ${dp.name}.`);
+        log(def.t.id, 'foul', `And one! Foul on ${dp.name}.`, dp.id, sh.id);
         checkFoulOut(def, fouler);
         const ftMade = freeThrows(sIdx, 1, false);
         if (!ftMade && rebound('ft', false)) { playSegment(20, true); return; }
@@ -558,9 +572,9 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
     // Missed or blocked.
     if (blocked) {
       def.lines[dIdx].blk++;
-      log(def.t.id, 'block', `${dp.name} blocks ${sh.name}'s shot.`);
+      log(def.t.id, 'block', `${dp.name} blocks ${sh.name}'s shot.`, dp.id, sh.id, type);
     }
-    if (!blocked) log(off.t.id, 'miss', `${sh.name} ${shotText(type, false, rng)}.`);
+    if (!blocked) log(off.t.id, 'miss', `${sh.name} ${shotText(type, false, rng)}.`, sh.id, undefined, type);
     if (fouled) {
       def.fouls[dIdx]++;
       def.lines[dIdx].pf++;
@@ -568,7 +582,7 @@ export function* runGame(homeTeam: SimTeam, awayTeam: SimTeam, opts: SimOptions,
       line.fga--;
       if (type === 'three') { line.tpa--; def.oppThreeA--; }
       if (type === 'rim') def.oppRimA--;
-      log(def.t.id, 'foul', `Shooting foul on ${dp.name}.`);
+      log(def.t.id, 'foul', `Shooting foul on ${dp.name}.`, dp.id, sh.id);
       checkFoulOut(def, dIdx);
       subs(def);
       subs(off);

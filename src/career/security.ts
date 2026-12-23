@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { AdminPerson, CareerGoal, Team, UserCareer, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { gpaOf } from '../roster/locker';
@@ -52,7 +53,8 @@ export function pressureWeek(world: World, day: string): void {
   const gp = r.w + r.l;
   if (gp < 8) return;
   const gap = r.w / gp - RUNG_PCT[clamp(u.goal.rung, 0, 8)];
-  u.security = nudge(u.security, clamp(gap * 9, -2.4, 0.9));
+  const heat = opt(world, 'security');
+  u.security = nudge(u.security, clamp(gap * 9, -2.4, 0.9) * (gap < 0 ? heat : 1));
   u.ad = nudge(u.ad, clamp(gap * 5, -1.2, 0.9));
   const st = world.seasonState!;
   const n = Math.round((Date.parse(day) - Date.parse(`${world.season}-12-07`)) / 604_800_000);
@@ -67,7 +69,7 @@ export function pressureWeek(world: World, day: string): void {
     notify(st, world.date, { kind: 'career', teamId: t.id, title: 'People are noticing', body: rng.pick([`"Whatever they are paying, it is not enough," ${pressVoice(world, t, rng)} wrote.`, 'The student section has your face on a stick.', `${last(world.admins[t.adId])} stopped by practice just to watch.`]) });
   }
   // The rare change before March (12.03).
-  if (weekday(day) === 1 && day > `${world.season + 1}-01-20` && u.security < 7 && gap < -0.25 && world.season > u.hired && rng.chance(0.12)) fireUser(world, 'midseason');
+  if (weekday(day) === 1 && day > `${world.season + 1}-01-20` && u.security < 7 && gap < -0.25 && world.season > u.hired && rng.chance(0.12 * heat)) fireUser(world, 'midseason');
 }
 
 function pressVoice(world: World, t: Team, rng: Rng): string {
@@ -102,7 +104,8 @@ export function reviewSeason(world: World): void {
   const tenure = world.season - u.hired;
   const patience = ad?.personality.patience ?? 10;
   const near = v === 'missed' && rec.w / Math.max(1, rec.w + rec.l) > RUNG_PCT[g.rung];
-  u.security = nudge(u.security, v === 'missed' ? -miss * (15 - patience * 0.35) * (tenure <= 0 ? 0.45 : tenure === 1 ? 0.75 : 1) * (near ? 0.55 : 1) : 9 + (r.rung - g.rung) * 7 + (r.champion ? 25 : 0));
+  const heat = opt(world, 'security');
+  u.security = nudge(u.security, v === 'missed' ? -heat * miss * (15 - patience * 0.35) * (tenure <= 0 ? 0.45 : tenure === 1 ? 0.75 : 1) * (near ? 0.55 : 1) : 9 + (r.rung - g.rung) * 7 + (r.champion ? 25 : 0));
   u.ad = nudge(u.ad, v === 'missed' ? -miss * 3 : 5 + (r.rung - g.rung) * 2);
   u.president = nudge(u.president, v === 'missed' ? -miss : 3);
   const side = sideMet(world, t, u, g);
@@ -111,9 +114,9 @@ export function reviewSeason(world: World): void {
   recordSeason(world, v);
   const donors = donorPressure(world, t);
   const owed = u.contract ? u.contract.salary * u.contract.years * u.contract.guarantee : 0;
-  const line = 21 - (patience - 10) * 0.7 + donors - (tenure <= 0 ? 16 : tenure === 1 ? 6 : 0) - clamp(owed / Math.max(1, (t.dept?.ops ?? 1) * 14), 0, 6);
+  const line = (heat - 1) * 9 + 21 - (patience - 10) * 0.7 + donors - (tenure <= 0 ? 16 : tenure === 1 ? 6 : 0) - clamp(owed / Math.max(1, (t.dept?.ops ?? 1) * 14), 0, 6);
   const c2 = coachTrait(ad ?? c, 'temper');
-  if (u.security < line || ((u.contract?.years ?? 1) <= 0 && u.security < 40)) { fireUser(world, 'season'); return; }
+  if (heat && (u.security < line || ((u.contract?.years ?? 1) <= 0 && u.security < 40))) { fireUser(world, 'season'); return; }
   pushScene(world, { kind: 'review', personId: t.adId, title: `End-of-season meeting with ${last(ad)}`, data: { verdict: v, mood: u.security > 68 ? 'happy' : u.security > 40 ? 'fine' : c2 > 12 ? 'angry' : 'cold' } });
 }
 

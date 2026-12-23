@@ -91,6 +91,8 @@ export function projectDay(world: World, t: Team, day: string): void {
   if (p.key === 'arena') { const a = world.schools[t.schoolId].arena; a.capacity = Math.round((a.capacity * 1.08) / 10) * 10; }
   t.fanMood = Math.min(95, t.fanMood + 5);
   delete d.project;
+  const u = userOf(world);
+  if (u && !u.milestones.includes('built')) u.milestones.push('built');
   notify(st, world.date, { kind: 'career', teamId: t.id, title: `The new ${f.name.toLowerCase()} opens`, body: `Ribbon, scissors, photographs. ${f.blurb}` });
 }
 

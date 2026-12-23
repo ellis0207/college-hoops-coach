@@ -568,6 +568,20 @@ export interface World {
   press?: MediaWorld;
   /** Realignment, rule changes, NCAA cases and programs coming and going (Phase 7). */
   life?: LeagueLife;
+  /** Difficulty and realism sliders, by step. Missing means realistic (Phase 8). */
+  options?: WorldOptionsState;
+  /** Career achievements and the challenge this world was started for (Phase 8). */
+  feats?: Feats;
+  /** A practice world: which lesson it was built for. Never saved (Phase 8). */
+  tutorial?: string;
+}
+
+export interface WorldOptionsState { sliders: Partial<Record<import('./options').SliderId, number>> }
+
+export interface Feats {
+  /** Achievement id to the day it was earned. */
+  earned: Record<string, string>;
+  challenge?: { id: string; teamId: string; started: number; status: 'open' | 'won' | 'lost'; ended?: string; text?: string };
 }
 
 export type GameKind = 'conf' | 'nonconf' | 'mte' | 'conf-tourney' | 'ncaa' | 'nit' | 'cbi' | 'level-champ' | 'exhibition';

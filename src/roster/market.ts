@@ -2,6 +2,7 @@ import type { Contract, Player, ProgramState, Team, World } from '../core/types'
 import { Rng, clamp, hashString } from '../core/rng';
 import { overall } from '../gen/player';
 import { strengthToQuality } from '../gen/world';
+import { opt } from '../core/options';
 import { ruleSetFor, revenueCap } from './rules';
 import { stateEdge } from '../league/state';
 import { nilExtra } from '../career/effects';
@@ -36,8 +37,9 @@ export function publicQuality(world: World, p: Player): number {
 
 /** His public price in dollars a year (8.16), at a school that can pay the going rate. */
 export function marketValue(world: World, p: Player): number {
+  if (opt(world, 'nilEra') === 0) return 0;
   const q = publicQuality(world, p);
-  const inflation = 1.06 ** Math.max(0, world.season - 2026);
+  const inflation = opt(world, 'inflation') ** Math.max(0, world.season - 2026);
   const raw = 4000 * Math.exp((q - 38) / 5.6) * inflation;
   const capped = raw > 3_500_000 ? 3_500_000 + (raw - 3_500_000) * 0.15 : raw;
   return tidy(Math.min(capped, 6_000_000 * inflation));
@@ -65,17 +67,18 @@ export function shareBudget(world: World, t: Team): number {
   const s = world.schools[t.schoolId];
   const football = rules.id === 'd1-power';
   const slice = football ? 0.1 + s.basketballPriority * 0.035 + (t.fanMood - 50) / 1500 : 0.02 + (t.prestige / 100) * 0.1 + s.basketballPriority * 0.006;
-  return tidy(revenueCap(world.season) * (world.life?.rules.capMult ?? 1) * clamp(slice, 0.01, 0.4));
+  return tidy(revenueCap(world.season, opt(world, 'capGrowth')) * (world.life?.rules.capMult ?? 1) * clamp(slice, 0.01, 0.4));
 }
 
 /** What boosters put in through the collective: donors, fan base, winning and the coach's pull. */
 export function collectiveBudget(world: World, t: Team): number {
   const rules = ruleSetFor(world, t);
+  if (opt(world, 'nilEra') === 0) return 0;
   if (t.level !== 'D1') return tidy(6_000_000 * Math.exp((0.3 * (t.prestige - 90)) / 9) * rules.outside * 0.4);
   const s = world.schools[t.schoolId];
   const hc = world.coaches[t.headCoachId];
   const wealth = t.boosterIds.reduce((a, id) => a + (world.admins[id]?.wealth ?? 0), 0);
-  const base = 13_500_000 * Math.exp((0.3 * (t.prestige - 90)) / 5.6) * 1.06 ** Math.max(0, world.season - 2026);
+  const base = 13_500_000 * Math.exp((0.3 * (t.prestige - 90)) / 5.6) * opt(world, 'inflation') ** Math.max(0, world.season - 2026);
   return tidy(base * (0.7 + s.fanBase * 0.08) * (0.75 + t.fanMood / 200) * (0.85 + ((hc?.skills.networking ?? 10) / 20) * 0.3) + Math.min(wealth, base) * 0.15) * stateEdge(world, t) + nilExtra(world, t);
 }
 
@@ -170,7 +173,9 @@ export function clearinghouseOdds(world: World, p: Player, t: Team, amount: numb
   if (!ruleSetFor(world, t).clearinghouse || amount < 15_000) return 1;
   const ratio = amount / Math.max(5000, marketValue(world, p));
   const strict = world.life?.rules.clearinghouse === 'strict';
-  return clamp((strict ? 0.96 : 1.02) - Math.max(0, ratio - (strict ? 0.9 : 1)) * (strict ? 1.15 : 0.75) - heat / 400, 0.05, 0.98);
+  const slider = opt(world, 'clearinghouse');
+  if (slider === 0) return 1;
+  return clamp((strict ? 0.96 : 1.02) - (Math.max(0, ratio - (strict ? 0.9 : 1)) * (strict ? 1.15 : 0.75) + heat / 400) * slider, 0.05, 0.98);
 }
 
 export function makeContract(world: World, p: Player, t: Team, terms: ContractTerms, day: string, rng: Rng, addDays: (d: string, n: number) => string): Contract {
@@ -185,7 +190,7 @@ export function makeContract(world: World, p: Player, t: Team, terms: ContractTe
 export function aiPay(world: World, p: Player, t: Team, rng: Rng): number {
   const ask = askingPrice(world, p, t);
   const cap = totalBudget(world, t) * 0.24;
-  return tidy(Math.min(ask * clamp(rng.normal(0.98, 0.14), 0.6, 1.5), cap));
+  return tidy(Math.min(ask * opt(world, 'rivals') * clamp(rng.normal(0.98, 0.14), 0.6, 1.5), cap));
 }
 
 /** Give a program its pay sheet: every rotation player at a paying school is on a deal. */

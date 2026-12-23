@@ -18,13 +18,15 @@ npm run build    # production build into dist/
 | --- | --- |
 | `data/real/` | Real-world data (schools, conferences, arenas, head coaches, coach face presets) as pipe-separated files. Swap or strip these to remove real references. |
 | `data/names/` | Name pools for generated people. |
-| `src/core/` | World types, seeded RNG, and `describe.ts`, which turns hidden values into words. |
+| `src/core/` | World types, seeded RNG, and `describe.ts`, which turns hidden values into words, and `options.ts`, the difficulty presets and sliders. |
 | `src/gen/` | Generators: players, coaches, staff, admins, media, high schools, faces, the whole world. |
 | `src/roster/` | Roster building: recruiting, transfer portal, contracts and pay, morale and promises, player talks, development, the NBA Draft. `tick.ts` runs it all day by day. |
-| `src/career/` | Coaching career: creating your coach, the coaching carousel, contracts and offers, staff, the athletic department, meetings, legacy and the Hall of Fame. `tick.ts` runs it day by day; `effects.ts` is where it touches games and recruiting. |
+| `src/career/` | Coaching career: creating your coach, the coaching carousel, contracts and offers, staff, the athletic department, meetings, legacy and the Hall of Fame, achievements and challenges (`feats.ts`). `tick.ts` runs it day by day; `effects.ts` is where it touches games and recruiting. |
 | `src/media/` | Headlines, press conferences, the social feed, awards, rivalries, coach relationships, storylines and reputations. `tick.ts` runs it day by day; `lines.ts` and `questions.ts` hold the writing. |
 | `src/league/` | The changing sport: realignment, the rulebook, programs coming and going, NCAA cases and penalties. |
-| `src/save/` | IndexedDB save slots, autosave, file export and import. |
+| `src/court3d/` | The 3D telecast: `script.ts` turns play-by-play into movement, `pose.ts` and `figure.ts` are the players, `scene.ts` the arena and cameras, `sound.ts` the crowd. It only reads what the sim did, and loads the first time a game needs it. |
+| `src/tutorial/` | Tutorial lessons. Each one builds a throwaway world. |
+| `src/save/` | IndexedDB save slots, autosave, file export and import, CSV export. |
 | `src/worker/` | World generation in a Web Worker. |
 | `src/ui/` | React screens. |
 

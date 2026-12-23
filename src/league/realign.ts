@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { ConfMove, ConferenceData, ConferenceTier, Team, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { addDays, weekday } from '../season/calendar';
@@ -124,7 +125,9 @@ export function realignDay(world: World, day: string): void {
   if (weekday(day) !== 3 || life.moves.some((m) => m.status === 'rumor')) return;
   const quiet = world.season - life.lastWave;
   if (life.lastWave && quiet < 2) return;
-  const r = rng.next();
+  const pace = opt(world, 'realignment');
+  if (!pace) return;
+  const r = rng.next() / pace;
   if (r < 0.0021) startWave(world, day, true, rng); else if (r < 0.0062) startWave(world, day, false, rng);
 }
 

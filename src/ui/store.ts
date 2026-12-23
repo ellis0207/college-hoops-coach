@@ -1,3 +1,5 @@
+import { simOptionsFor } from '../core/options';
+import { usePrefs } from './prefs';
 import { create } from 'zustand';
 import type { World } from '../core/types';
 import type { GameResult } from '../sim/types';
@@ -47,11 +49,12 @@ export type Route =
   | { page: 'draft' }
   | { page: 'media'; tab?: 'headlines' | 'social' | 'boards' | 'press' | 'rivals' | 'sport' | 'awards' | 'people' }
   | { page: 'create' }
-  | { page: 'career'; tab?: 'now' | 'history' | 'tree' | 'records' }
+  | { page: 'career'; tab?: 'now' | 'history' | 'tree' | 'records' | 'feats' }
   | { page: 'jobs'; tab?: 'talks' | 'market' | 'coaches' }
   | { page: 'staff' }
   | { page: 'program'; tab?: 'budget' | 'facilities' | 'donors' | 'tickets' | 'compliance' }
   | { page: 'saves' }
+  | { page: 'settings' }
   | { page: 'game'; homeId?: string };
 
 interface GameState {
@@ -99,6 +102,8 @@ interface GameState {
   startLive: (o: { gameId?: number; homeId?: string; awayId?: string; neutral?: boolean; coach: 'home' | 'away' | null }) => Promise<string | null>;
   /** Run the live game forward. `until` stops at halftime or the end; otherwise one possession. */
   stepLive: (until?: 'possession' | 'halftime' | 'final') => void;
+  /** Put an exhibition on screen near the end, close, for the tutorial. */
+  startLesson: () => void;
   closeLive: () => void;
 }
 
@@ -120,7 +125,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (!w || get().busy) return;
     set({ busy: { label: 'Moving the clock', pct: 0 } });
     try {
-      const { world, result } = await runSkip(w, kind, (label, pct) => set({ busy: { label, pct } }));
+      const p = usePrefs.getState();
+      const { world, result } = await runSkip(w, kind, (label, pct) => set({ busy: { label, pct } }), { injuries: !p.stopInjuries, calendar: !p.stopCalendar, career: !p.stopCareer });
       set((s) => ({ world, busy: null, lastStop: result.stopped, tick: s.tick + 1 }));
     } catch (e) {
       set({ busy: null, lastStop: `The clock stopped: ${e instanceof Error ? e.message : String(e)}` });
@@ -217,10 +223,33 @@ export const useGame = create<GameState>((set, get) => ({
       away = prepareTeam(w, awayId);
     }
     const ctl = coach ? newControl(coach) : null;
-    const gen = runGame(home, away, { seed, neutral, playByPlay: true, live: true, shotClock: w.life?.rules.shotClock }, ctl ?? undefined);
+    const gen = runGame(home, away, { seed, neutral, playByPlay: true, live: true, ...simOptionsFor(w) }, ctl ?? undefined);
     const first = gen.next();
     set({ live: { gen, ctl, view: first.done ? null : first.value, result: first.done ? first.value : null, gameId: gid, homeId: homeId!, awayId: awayId!, seed, recorded: false }, route: { page: 'live' } });
     return null;
+  },
+  startLesson: () => {
+    const w = get().world;
+    const me = w?.seasonState?.followTeamId;
+    if (!w || !me) return;
+    const league = Object.values(w.teams).filter((t) => t.conferenceId === w.teams[me].conferenceId && t.id !== me).map((t) => t.id).sort();
+    // Try games until one is tight with four minutes left.
+    for (let i = 0; i < 60; i++) {
+      const awayId = league[i % league.length];
+      const seed = `lesson:${me}:${awayId}:${i}`;
+      const ctl = newControl('home');
+      const gen = runGame(prepareTeam(w, me), prepareTeam(w, awayId), { seed, playByPlay: true, live: true, ...simOptionsFor(w) }, ctl);
+      let view: LiveView | null = null;
+      for (;;) {
+        const n = gen.next();
+        if (n.done) break;
+        if (n.value) view = n.value;
+        if (view?.stage === 'live' && view.period === 2 && view.clock <= 245) break;
+      }
+      if (!view || view.stage !== 'live' || (Math.abs(view.home.score - view.away.score) > 4 && i < 59)) continue;
+      set({ live: { gen, ctl, view, result: null, gameId: null, homeId: me, awayId, seed, recorded: false }, route: { page: 'live' }, history: [] });
+      return;
+    }
   },
   stepLive: (until = 'possession') => {
     const live = get().live;
@@ -264,7 +293,7 @@ export const useGame = create<GameState>((set, get) => ({
       }
     }
   },
-  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: world && !world.career?.user && !world.seasonState?.followTeamId ? { page: 'create' } : { page: 'office' }, history: [], note: null, scene: null, talk: null, presser: null }),
+  setWorld: (world, name = '', slot = null) => set({ world, saveName: name, slot, route: world && !world.career?.user && !world.seasonState?.followTeamId ? { page: 'create' } : { page: 'office' }, history: [], note: null, scene: null, talk: null, presser: null, live: null, lastStop: null }),
   setSlot: (slot, saveName) => set({ slot, saveName }),
   go: (route) => set((s) => ({ route, note: null, history: [...s.history.slice(-30), s.route] })),
   back: () => set((s) => (s.history.length ? { route: s.history[s.history.length - 1], history: s.history.slice(0, -1) } : s)),

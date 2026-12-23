@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { Coach, NcaaCase, NcaaPenalties, PendingScene, Player, Team, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { fireUser } from '../career/jobs';
@@ -305,16 +306,17 @@ export function ncaaDay(world: World, day: string): void {
   if (life.cases.length > 60) life.cases = life.cases.filter((c) => c.stage !== 'closed' || c.yours).slice(-60);
   if (weekday(day) !== 1) return;
   const mine = userTeam(world);
+  const scandals = opt(world, 'scandals');
   for (const t of Object.values(world.teams)) {
     const hc = world.coaches[t.headCoachId];
     // Real head coaches are never written into a scandal, and neither are the schools they coach.
     if (t === mine || !hc || hc.real || hc.interim || t.level === 'JUCO' || openCase(world, t.id)) continue;
     const loose = Math.max(0, 8 - hc.skills.ethics);
-    if (loose && rng.chance(loose * (t.level === 'D1' ? 0.0009 : 0.00012))) startCase(world, t, rng.chance(0.24) ? 'academic' : 'recruiting', rng.range(18, 95), rng);
+    if (loose && rng.chance(loose * (t.level === 'D1' ? 0.0009 : 0.00012) * scandals)) startCase(world, t, rng.chance(0.24) ? 'academic' : 'recruiting', rng.range(18, 95), rng);
   }
   // The grade nobody was supposed to talk about.
   const pr = mine?.program;
-  if (mine && pr?.talks['fixed-grade'] && !openCase(world, mine.id) && rng.chance(0.008)) { delete pr.talks['fixed-grade']; startCase(world, mine, 'academic', 48 + rng.range(0, 35), rng); }
+  if (mine && pr?.talks['fixed-grade'] && !openCase(world, mine.id) && rng.chance(0.008 * scandals)) { delete pr.talks['fixed-grade']; startCase(world, mine, 'academic', 48 + rng.range(0, 35), rng); }
 }
 
 /** Your week: a chance that somebody comes looking (called with the roster week). True when the NCAA opened a case. */
@@ -322,7 +324,7 @@ export function caseWeek(world: World, t: Team, rng: Rng): boolean {
   const pr = t.program!;
   complianceWeek(world, t, rng.fork('office'));
   if (openCase(world, t.id) || pr.heat <= 30) return false;
-  if (!rng.chance((pr.heat / 100) ** 1.5 * 0.05 * [1.25, 1, 0.8][complianceLevel(t)])) return false;
+  if (!rng.chance((pr.heat / 100) ** 1.5 * 0.05 * [1.25, 1, 0.8][complianceLevel(t)] * opt(world, 'scandals'))) return false;
   startCase(world, t, 'recruiting', pr.heat * 0.85 + rng.range(-6, 14), rng);
   return true;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MAX_SLOTS, autosave, exportWorld, listSaves, saveWorld, type SaveMeta } from '../../save/saves';
+import { EXPORTS, exportName } from '../../save/csv';
 import { useGame } from '../store';
 
 export function SavesPage() {
@@ -25,6 +26,17 @@ export function SavesPage() {
     a.click();
     URL.revokeObjectURL(a.href);
     setMsg('Save file downloaded.');
+  }
+
+  function sheet(id: string) {
+    const x = EXPORTS.find((e) => e.id === id)!;
+    // The mark at the front tells Excel the file is UTF-8.
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF', x.build(world!)], { type: 'text/csv;charset=utf-8' }));
+    a.download = exportName(world!, id);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setMsg(`${x.label} downloaded.`);
   }
 
   const bySlot = Object.fromEntries(saves.map((s) => [s.slot, s]));
@@ -53,6 +65,9 @@ export function SavesPage() {
           </li>
         ))}
       </ul>
+      <h2>Spreadsheets</h2>
+      <p className="muted">CSV files that open in Excel, Google Sheets or anything else.</p>
+      <ul className="save-list">{EXPORTS.filter((x) => x.id !== 'career' || world!.career?.user).map((x) => <li key={x.id}><span className="save-open static"><strong>{x.label}</strong><span>{x.text}</span></span><button className="ghost" onClick={() => sheet(x.id)}>Download</button></li>)}</ul>
       <button className="ghost" onClick={() => setWorld(null)}>Quit to main menu</button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { RuleChange, World } from '../core/types';
 import { Rng } from '../core/rng';
 import { STATES } from '../gen/geo';
@@ -74,9 +75,10 @@ export function rulesDay(world: World, day: string): void {
     tell(world, { scope: 'national', topic: 'league', big: ok, inbox: ok, title: idea.kind === 'state' ? (ok ? c.title : `${c.data?.name}'s NIL bill dies`) : ok ? `It passed: ${inline(c)}` : `${c.title}: the answer is no`, body: ok ? `${idea.passed} It starts with the ${c.season}-${String((c.season + 1) % 100).padStart(2, '0')} season.` : idea.failed, teamIds: [] });
   }
   if (Number(day.slice(8)) !== 1 || life.changes.some((c) => c.status === 'proposed')) return;
+  const pace = opt(world, 'ruleChanges');
   const rate: Record<RuleIdea['kind'], number> = { game: 0.007, roster: 0.009, legal: 0.013, state: 0.018 };
   for (const kind of rng.shuffle(['game', 'roster', 'legal', 'state'] as RuleIdea['kind'][])) {
-    if (!rng.chance(rate[kind])) continue;
+    if (!rng.chance(rate[kind] * pace)) continue;
     // Something settled in the last few years is left alone.
     const recent = new Set(life.changes.filter((c) => c.proposed > addDays(day, -1100) && c.rule !== 'state').map((c) => c.rule));
     const ideas = RULE_IDEAS.filter((x) => x.kind === kind && !recent.has(x.id) && x.when(world));

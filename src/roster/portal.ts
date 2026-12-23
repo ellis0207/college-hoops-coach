@@ -1,3 +1,4 @@
+import { opt } from '../core/options';
 import type { Contract, Player, Team, World } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { overall } from '../gen/player';
@@ -27,7 +28,7 @@ export function entryOdds(world: World, p: Player, t: Team): number {
     const pay = deal && !deal.rejected ? deal.amount : 0;
     v += clamp(0.2 - (pay / Math.max(1, Math.max(ask, marketValue(world, p) * 0.6))) * 0.25, -0.08, 0.2) * (p.motivations.money / 6);
   }
-  if (deal) v -= 0.12 + clamp(deal.buyout / Math.max(1, deal.amount), 0, 1) * 0.12;
+  if (deal) v -= 0.12 + clamp(deal.buyout / Math.max(1, deal.amount), 0, 1) * 0.12 * opt(world, 'buyouts');
   if (p.classYear === 'SR') v += 0.08;
   v -= (p.personality.loyalty - 10) * 0.012;
   if (p.walkOn) v *= 0.5;
@@ -250,12 +251,13 @@ export function resolveDispute(world: World, t: Team, p: Player, buyout: number,
     return `You let ${name} go without a fight. Agents noticed, and so did recruits.`;
   }
   if (how === 'settle') {
-    const got = tidy(buyout * rng.range(0.35, 0.7));
+    const got = tidy(buyout * Math.min(1, rng.range(0.35, 0.7) * opt(world, 'buyouts')));
+    if (!got) return 'They offered nothing, and no court would make them. The program let it go.';
     pr.money.collective += got;
     return `Both sides settled. The program gets back $${got.toLocaleString()} to spend, and nobody ends up in court.`;
   }
   pr.trust = clamp(pr.trust - 9, 0, 100);
-  if (rng.chance(0.5)) { pr.money.collective += buyout; return `A judge sided with the school, and the full $${buyout.toLocaleString()} came back. The headlines were ugly, and other players' agents are asking questions.`; }
+  if (rng.chance(0.5 * opt(world, 'buyouts'))) { pr.money.collective += buyout; return `A judge sided with the school, and the full $${buyout.toLocaleString()} came back. The headlines were ugly, and other players' agents are asking questions.`; }
   return `The case fell apart. You recovered nothing, and "School sues its own player" ran for a week.`;
 }
 

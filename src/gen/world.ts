@@ -1,5 +1,5 @@
 import type {
-  AdminPerson, ClassYear, Coach, HighSchool, Level, MediaFigure, MediaOutlet, Player, Position, SchoolData, Team, World,
+  AdminPerson, ClassYear, Coach, HighSchool, Level, MediaFigure, MediaOutlet, Player, Position, SchoolData, Team, World, WorldOptionsState,
 } from '../core/types';
 import { Rng, clamp } from '../core/rng';
 import { LEVEL_LIMITS } from '../league/state';
@@ -19,6 +19,8 @@ export interface WorldOptions {
   randomness?: number;
   /** Generate this many future high school classes (seniors first). */
   recruitClasses?: number;
+  /** Difficulty and realism sliders, set before budgets are drawn up. */
+  options?: WorldOptionsState;
   onProgress?: (step: string, pct: number) => void;
   data?: RealDataSet;
 }
@@ -58,6 +60,7 @@ export function generateWorld(opts: WorldOptions): World {
   const world: World = {
     version: WORLD_VERSION,
     seed: opts.seed,
+    ...(opts.options && Object.keys(opts.options.sliders).length ? { options: opts.options } : {}),
     createdAt: new Date().toISOString(),
     season,
     date: { year: season, month: 8, day: 1, hour: 9 },
