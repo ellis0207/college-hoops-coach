@@ -5,6 +5,7 @@ import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../sim
 import { prepareTeam, type SimPlayer } from '../sim/prep';
 import { addDays, seasonCalendar, weekday, type DayKey } from '../season/calendar';
 import { STAT_KEYS } from '../season/stats';
+import { tripWords } from '../season/travel';
 import { filmHelp, learnRate, scoutExtra } from '../career/effects';
 
 /* Team strategy and practice (Part 6). Everything here is hidden math; the screens show words. */
@@ -157,7 +158,7 @@ export function practiceDay(world: World, state: SeasonState, teamId: string, da
   if (t.program) t.program.chemistry = clamp(t.program.chemistry + (mins('scrimmage') / 60) * 0.35 + (mins('rest') / 60) * 0.1 - (intensity >= 3 ? 0.12 : 0), 0, 100);
 
   // Development: small nudges to the ratings each block trains.
-  const players = t.playerIds.map((id) => world.players[id]).filter((p) => p && !(p.injury && p.injury.days > 0));
+  const players = t.playerIds.map((id) => world.players[id]).filter((p) => p && !p.visa && !(p.injury && p.injury.days > 0));
   for (const [kind, keys] of Object.entries(BUMP) as [PracticeBlockKind, (keyof Player['ratings'])[]][]) {
     const m = mins(kind);
     if (!m) continue;
@@ -183,6 +184,24 @@ export function practiceDay(world: World, state: SeasonState, teamId: string, da
   if (!hasGame && players.length && rng.chance(0.35)) {
     const p = rng.pick([...players].sort((a, b) => b.personality.workEthic - a.personality.workEthic).slice(0, 5));
     notes.push(rng.pick([`${p.firstName} ${p.lastName} had a strong day.`, `${p.firstName} ${p.lastName} is putting in extra work after practice.`, `The staff liked what they saw from ${p.firstName} ${p.lastName}.`]));
+  }
+
+  // How the day felt (6.13). Small, but it adds up over a season. Kept on its own dice so nothing above moves.
+  if (t.program) {
+    const mood = new Rng(`practice-mood:${teamId}:${day}`);
+    const worked = Math.min(total, PRACTICE_DAY_LIMIT) * scale;
+    const grind = Math.max(0, intensity - 2) * 0.16 + Math.max(0, worked - 135) * 0.003 + Math.max(0, mins('film') - 45) * 0.004;
+    // An ordinary balanced day comes out even.
+    const fun = -0.15 * scale + (mins('scrimmage') / 60) * 0.2 + (mins('rest') / 60) * 0.35 + (intensity <= 1 ? 0.08 : 0);
+    for (const p of players) {
+      if (p.morale === undefined) continue;
+      // Gym rats like the hard days. Others do not.
+      const taste = clamp(1 - (p.personality.workEthic - 10) * 0.09, 0.1, 1.8);
+      p.morale = clamp(p.morale + fun - grind * taste, 0, 100);
+    }
+    const say = (yes: string[]) => { if (!hasGame && mood.chance(0.12)) notes.push(mood.pick(yes)); };
+    if (grind - fun > 0.2) say(['The players are dragging, and the locker room was quiet after practice.', 'A couple of veterans asked an assistant when the next light day is.', 'Practice got chippy. The long days are wearing on them.']);
+    else if (fun - grind > 0.12) say(['Practice was loud in a good way.', 'The group stayed late to shoot and talk trash.', 'Legs looked fresh, and so did the mood.']);
   }
   return notes;
 }
@@ -216,6 +235,10 @@ export function scoutingReport(world: World, state: SeasonState, myTeamId: strin
   const lines: string[] = [];
   lines.push(`${school} runs ${/^[AEIOU]/i.test(offName) ? 'an' : 'a'} ${offName.toLowerCase()} offense and plays ${defName.toLowerCase()} on defense.`);
   lines.push(`Pace: ${tempoWords(misread() ? clamp(opp.tempo + rng.int(-5, 5), 1, 20) : opp.tempo).toLowerCase()}.`);
+
+  // The road, for both sides (2.11).
+  const g = gameId === undefined ? undefined : state.games.find((x) => x.id === gameId);
+  if (g) for (const x of [tripWords(world, myTeamId, g), tripWords(world, oppId, g, school)]) if (x) lines.push(x);
 
   // Team tendencies from this season's numbers if there are any.
   const stats = teamTotals(state, world.teams[oppId].playerIds);

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LiveSide, LiveView, PlayCall, PlayEvent } from '../../sim/types';
+import type { ContactCall, GlassCall, GuardCall, LiveSide, LiveView, PlayCall, PlayEvent } from '../../sim/types';
 import { DEFENSES, OFFENSES, defenseById, offenseById, tempoWords } from '../../sim/systems';
 import { benchAdvice, energyWords, formWords, foulWords } from '../../coach/advice';
 import { scoutingReport } from '../../coach/strategy';
@@ -10,6 +10,7 @@ import { Face } from '../Face';
 import { usePrefs } from '../prefs';
 import { readableOn } from '../bits';
 import { useGame } from '../store';
+import { LiveShots } from '../Charts';
 import { GameView } from './Game';
 
 // The 3D engine is big, so it loads the first time a game needs it.
@@ -34,6 +35,10 @@ const PLAY_CALLS: { id: PlayCall; label: string }[] = [
   { id: 'clock', label: 'Milk the clock' },
   { id: 'quick', label: 'Quick shot' },
 ];
+
+const GLASS: [GlassCall, string][] = [['normal', 'Play it straight'], ['crash', 'Crash the offensive glass'], ['back', 'Get back on defense'], ['defensive', 'All five on the defensive glass']];
+const CONTACT: [ContactCall, string][] = [['normal', 'Play it straight'], ['careful', 'No fouls, hands back'], ['physical', 'Get physical']];
+const GUARD: [GuardCall, string][] = [['normal', 'Take what comes'], ['arc', 'No threes, give up the two'], ['paint', 'Protect the rim, let them shoot']];
 
 export const clockText = (secs: number) => {
   const s = Math.max(0, Math.ceil(secs));
@@ -165,7 +170,7 @@ export function LivePage() {
         </div>
         <div className="live-right">
           {ctl?.ejected && <p className="ctl-msg bad">You were ejected. Your assistants are coaching the rest of this one, and you are watching from the locker room.</p>}
-          {ctl && !ctl.ejected && me && opp ? <Controls v={v} me={me} opp={opp} rerender={rerender} /> : <WatchPanel v={v} />}
+          {ctl && !ctl.ejected && me && opp ? <Controls v={v} plays={heard} me={me} opp={opp} rerender={rerender} /> : <WatchPanel v={v} plays={heard} />}
         </div>
       </div>
       {stage === 'halftime' && caughtUp && <Halftime v={v} onContinue={() => { stepLive('possession'); }} rerender={rerender} />}
@@ -315,10 +320,12 @@ function Feed({ plays }: { plays: PlayEvent[] }) {
   );
 }
 
-function Controls({ v, me, opp, rerender }: { v: LiveView; me: LiveSide; opp: LiveSide; rerender: () => void }) {
+const sideName = (v: LiveView, id: string) => [...v.home.players, ...v.away.players].find((p) => p.id === id)?.name ?? '';
+
+function Controls({ v, plays, me, opp, rerender }: { v: LiveView; plays: PlayEvent[]; me: LiveSide; opp: LiveSide; rerender: () => void }) {
   const { world, live } = useGame();
   const ctl = live!.ctl!;
-  const [tab, setTab] = useState<'lineup' | 'box' | 'staff' | 'scout'>('lineup');
+  const [tab, setTab] = useState<'lineup' | 'box' | 'shots' | 'staff' | 'scout'>('lineup');
   const [pickOut, setPickOut] = useState<string | null>(null);
   const set = (f: () => void) => { f(); rerender(); };
   const w = world!;
@@ -365,13 +372,24 @@ function Controls({ v, me, opp, rerender }: { v: LiveView; me: LiveSide; opp: Li
           {opp.on.map((i) => opp.players[i]).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
+      <label className="ctl-field">Rebounding
+        <select value={ctl.glass} onChange={(e) => set(() => { ctl.glass = e.target.value as GlassCall; })}>{GLASS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </label>
+      <label className="ctl-field">Fouling
+        <select value={ctl.contact} onChange={(e) => set(() => { ctl.contact = e.target.value as ContactCall; })}>{CONTACT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </label>
+      <label className="ctl-field">Guard against
+        <select value={ctl.guard} onChange={(e) => set(() => { ctl.guard = e.target.value as GuardCall; })}>{GUARD.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </label>
       <div className="ctl-checks">
         <label><input type="checkbox" checked={ctl.autoSubs} onChange={(e) => set(() => { ctl.autoSubs = e.target.checked; })} /> Staff handles subs</label>
         <label><input type="checkbox" checked={ctl.autoTimeouts} onChange={(e) => set(() => { ctl.autoTimeouts = e.target.checked; })} /> Staff calls timeouts</label>
         <label><input type="checkbox" checked={ctl.autoLate} onChange={(e) => set(() => { ctl.autoLate = e.target.checked; })} /> Staff handles late-game fouling</label>
+        {late && v.canAdvance && <label><input type="checkbox" checked={ctl.advance} onChange={(e) => set(() => { ctl.advance = e.target.checked; })} /> Move the ball up after a timeout</label>}
       </div>
       <div className="ctl-row">
         {late && me.score < opp.score && <button className={ctl.foulNow ? 'seg on' : 'seg'} onClick={() => set(() => { ctl.foulNow = !ctl.foulNow; })}>{ctl.foulNow ? 'Fouling' : 'Foul now'}</button>}
+        {late && me.score > opp.score && <button className={ctl.foulUp3 ? 'seg on' : 'seg'} aria-pressed={ctl.foulUp3} onClick={() => set(() => { ctl.foulUp3 = !ctl.foulUp3; })}>{ctl.foulUp3 ? 'Will foul if up three' : 'Foul if up three'}</button>}
         {late && <button className={ctl.holdForLast ? 'seg on' : 'seg'} onClick={() => set(() => { ctl.holdForLast = !ctl.holdForLast; })}>{ctl.holdForLast ? 'Holding for last shot' : 'Hold for last shot'}</button>}
         <button className="ghost" onClick={() => set(() => { ctl.argue = true; })}>Work the officials</button>{ctl.techs ? <span className="tag">One technical</span> : null}
         {late && <button className="ghost" onClick={() => set(() => { ctl.challenge = true; })}>Challenge the call</button>}
@@ -379,7 +397,7 @@ function Controls({ v, me, opp, rerender }: { v: LiveView; me: LiveSide; opp: Li
       {ctl.messages.length > 0 && <p className="ctl-msg" role="status">{ctl.messages[ctl.messages.length - 1]}</p>}
 
       <div className="level-tabs" role="tablist">
-        {([['lineup', 'Lineup'], ['box', 'Box'], ['staff', 'Bench talk'], ['scout', 'Scouting']] as const).map(([k, l]) => (
+        {([['lineup', 'Lineup'], ['box', 'Box'], ['shots', 'Shots'], ['staff', 'Bench talk'], ['scout', 'Scouting']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'level-tab on' : 'level-tab'} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -414,6 +432,7 @@ function Controls({ v, me, opp, rerender }: { v: LiveView; me: LiveSide; opp: Li
         </>
       )}
       {tab === 'box' && <LiveBox side={me} />}
+      {tab === 'shots' && <LiveShots plays={plays} home={v.home} away={v.away} start={ctl.side} names={(id) => sideName(v, id)} />}
       {tab === 'staff' && (
         <>
           {assistant && <p className="muted small">{assistant.firstName} {assistant.lastName} has your ear on the bench.</p>}
@@ -446,16 +465,17 @@ function LiveBox({ side }: { side: LiveSide }) {
   );
 }
 
-function WatchPanel({ v }: { v: LiveView }) {
-  const [tab, setTab] = useState<'away' | 'home'>('away');
+function WatchPanel({ v, plays }: { v: LiveView; plays: PlayEvent[] }) {
+  const [tab, setTab] = useState<'away' | 'home' | 'shots'>('away');
   return (
     <div className="controls">
       <h2>Watching</h2>
       <p className="muted small">{v.away.short} coached by {v.away.coach}; {v.home.short} coached by {v.home.coach}. Officials led by {v.crewChief}.</p>
       <div className="level-tabs" role="tablist">
         {(['away', 'home'] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'level-tab on' : 'level-tab'} onClick={() => setTab(k)}>{v[k].short}</button>)}
+        <button role="tab" aria-selected={tab === 'shots'} className={tab === 'shots' ? 'level-tab on' : 'level-tab'} onClick={() => setTab('shots')}>Shots</button>
       </div>
-      <LiveBox side={v[tab]} />
+      {tab === 'shots' ? <LiveShots plays={plays} home={v.home} away={v.away} start="away" names={(id) => sideName(v, id)} /> : <LiveBox side={v[tab]} />}
     </div>
   );
 }

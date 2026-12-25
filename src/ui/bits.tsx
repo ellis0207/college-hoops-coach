@@ -54,7 +54,7 @@ export function RowFace({ p, size = 28 }: { p: Player | Coach | undefined; size?
   const on = usePrefs((x) => x.faces);
   const world = useGame((s) => s.world);
   if (!on || !p) return null;
-  return <Face face={p.face} size={size} jersey={p.teamId ? world!.schools[p.teamId]?.colors.primary : undefined} />;
+  return <Face of={'role' in p ? p : undefined} face={p.face} size={size} jersey={p.teamId ? world!.schools[p.teamId]?.colors.primary : undefined} />;
 }
 
 export const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : `$${Math.round(n / 1000)}K`);

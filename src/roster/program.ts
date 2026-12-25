@@ -4,7 +4,7 @@ import { overall } from '../gen/player';
 import { addDays, dayKey, daysBetween, longDate, shortDate, weekday, type DayKey } from '../season/calendar';
 import { notify } from '../season/inbox';
 import { addHeat, caseWeek } from '../league/ncaa';
-import { askingPrice, freshMoney, hash01, teamQuality, type ContractTerms } from './market';
+import { askingPrice, canHaveBonuses, freshMoney, hash01, teamQuality, type ContractTerms } from './market';
 import {
   homeOf, influencerOf, isInternational, nationalRanks, nm, openFile, openMarket, pull, regionOf, returningPlayers, uncommit, type Market,
 } from './recruiting';
@@ -307,7 +307,7 @@ export function makeOffer(world: World, teamId: string, playerId: string, kind: 
   delete s.out;
   if (kind !== 'walk-on' && terms && terms.amount > 0) {
     s.pay = Math.round(terms.amount);
-    s.terms = { years: terms.years, buyout: terms.buyout, clawback: terms.clawback, source: rules.schoolPay ? terms.source : 'collective' };
+    s.terms = { years: terms.years, buyout: terms.buyout, clawback: terms.clawback, ...(terms.exit ? { exit: terms.exit } : {}), ...(terms.bonuses?.length && canHaveBonuses(p) ? { bonuses: terms.bonuses } : {}), source: rules.schoolPay ? terms.source : 'collective' };
   } else { delete s.pay; delete s.terms; }
   if (first) { s.i = clamp(s.i + (kind === 'firm' ? 9 : kind === 'soft' ? 3 : 1), 0, 100); pr.rel[p.id] = clamp((pr.rel[p.id] ?? 10) + (kind === 'firm' ? 7 : 2), 0, 100); }
   if (!first && (s.pay ?? 0) < before) { s.i = Math.max(0, s.i - 6); }

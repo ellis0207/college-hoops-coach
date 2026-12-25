@@ -91,11 +91,12 @@ export function presetOf(o: WorldOptionsState | undefined): PresetId | null {
 export interface SimTune { injuries: number; upsets: number; fouls: number; homeCourt: number; fatigue: number }
 
 /** Everything a game in this world needs to know about its rules and sliders. */
-export function simOptionsFor(world: World): { shotClock?: number; tune?: SimTune } {
+export function simOptionsFor(world: World): { shotClock?: number; advance?: boolean; tune?: SimTune } {
   const o = world.options?.sliders;
   const touched = o && SLIDERS.some((d) => d.group === 'games' && o[d.id] !== undefined);
   return {
     shotClock: world.life?.rules.shotClock,
+    ...(world.life?.rules.advance ? { advance: true } : {}),
     ...(touched ? { tune: { injuries: opt(world, 'injuries'), upsets: opt(world, 'upsets'), fouls: opt(world, 'fouls'), homeCourt: opt(world, 'homeCourt'), fatigue: opt(world, 'fatigue') } } : {}),
   };
 }

@@ -5,7 +5,7 @@ import { overall } from '../gen/player';
 import { addDays, dayKey, seasonCalendar } from '../season/calendar';
 import { notify } from '../season/inbox';
 import { addHeat } from '../league/ncaa';
-import { agentOf, askingPrice, commitsOf, makeContract, marketValue, publicQuality, teamQuality, termsAppeal, tidy, totalBudget, type ContractTerms } from './market';
+import { agentOf, askingPrice, commitsOf, endorsements, makeContract, marketValue, publicQuality, teamQuality, termsAppeal, tidy, totalBudget, type ContractTerms } from './market';
 import { moraleOf } from './morale';
 import { ensureProgram, pushTalk, type ActionResult } from './program';
 import { isLeaving, nm, openFile, rumor, type Market } from './recruiting';
@@ -25,10 +25,13 @@ export function entryOdds(world: World, p: Player, t: Team): number {
   const ask = askingPrice(world, p, t);
   const deal = p.nextContract ?? (p.contract && p.contract.years > 1 ? p.contract : undefined);
   if (marketValue(world, p) > 60_000) {
-    const pay = deal && !deal.rejected ? deal.amount : 0;
+    const pay = (deal && !deal.rejected ? deal.amount : 0) + (endorsements(world, p) - 8_000) * 0.5;
     v += clamp(0.2 - (pay / Math.max(1, Math.max(ask, marketValue(world, p) * 0.6))) * 0.25, -0.08, 0.2) * (p.motivations.money / 6);
   }
   if (deal) v -= 0.12 + clamp(deal.buyout / Math.max(1, deal.amount), 0, 1) * 0.12 * opt(world, 'buyouts');
+  // Money he would leave on the table just for putting his name in (8.04).
+  const held = p.nextContract ?? p.contract;
+  if (held?.exit) v -= clamp(held.exit / Math.max(1, held.amount), 0, 1) * 0.16 * opt(world, 'buyouts');
   if (p.classYear === 'SR') v += 0.08;
   v -= (p.personality.loyalty - 10) * 0.012;
   if (p.walkOn) v *= 0.5;
@@ -55,6 +58,7 @@ export function settleSeniors(world: World, rng: Rng): void {
 export function enterPortal(m: Market, p: Player): void {
   const { world, day, rng } = m;
   const t = world.teams[p.teamId!];
+  const held = p.contract?.exit ?? 0;
   delete p.nextContract;
   const q = publicQuality(world, p);
   openFile(m, p, 'portal', q + (t.level === 'D1' || q > 42 ? 2.2 : -0.5), addDays(day, rng.int(4, p.stars >= 4 || q > 58 ? 16 : 32)));
@@ -62,7 +66,8 @@ export function enterPortal(m: Market, p: Player): void {
   if (t.level === 'D1' || q > 46) world.roster!.portal.moves.push({ id: p.id, name: nm(p), position: p.position, from: t.id, day, value: marketValue(world, p), stars: p.stars });
   if (t.program) {
     const deal = p.contract && p.contract.years > 1 ? p.contract : null;
-    notify(world.seasonState!, world.date, { kind: 'portal', teamId: t.id, title: `${nm(p)} enters the transfer portal`, body: `${reasonForLeaving(world, p, t)}${deal ? ' He has time left on his contract, so there is a buyout to deal with.' : ''}` });
+    notify(world.seasonState!, world.date, { kind: 'portal', teamId: t.id, title: `${nm(p)} enters the transfer portal`, body: `${reasonForLeaving(world, p, t)}${deal ? ' He has time left on his contract, so there is a buyout to deal with.' : ''}${held ? ` The portal penalty in his deal keeps $${held.toLocaleString()} in the program.` : ''}` });
+    if (held) { t.program.money.collective += held; delete p.contract!.exit; }
     if (deal && deal.buyout > 0) pushTalk(t.program, { topic: 'buyout', playerId: p.id, day, data: { buyout: deal.buyout } });
   }
 }

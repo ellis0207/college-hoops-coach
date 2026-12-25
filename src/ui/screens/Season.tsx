@@ -16,6 +16,8 @@ import { OfficeNews } from '../media/News';
 import { PressWaiting } from '../media/PressBox';
 import { Note } from '../roster/shared';
 import { LiveButton } from './Live';
+import { onOff, playerRates, seasonLineups, seasonZones, teamRates, type PlayerRates, type TeamRates } from '../../season/analytics';
+import { LineupTable, ShotZones, ZoneTable, minutes, pct1, signed } from '../Charts';
 
 /* Season screens (Phase 3): office hub, inbox, scoreboard, rankings, brackets, stats, box scores. */
 
@@ -737,10 +739,30 @@ const LEADER_CATS: { label: string; value: (l: number[]) => number; fmt: (v: num
   { label: 'Free throw percentage', value: (l) => l[S.ftm] / l[S.fta], fmt: (v) => (v * 100).toFixed(1), min: (l) => l[S.ftm] >= l[S.gp] * 2.5 },
 ];
 
+type StatsTab = 'leaders' | 'players' | 'teams' | 'mine';
 export function StatsPage() {
   const { w, st } = useSeason();
+  const [tab, setTab] = useState<StatsTab>('leaders');
+  const [level, setLevel] = useState<Level>(() => (st.followTeamId ? w.teams[st.followTeamId].level : 'D1'));
+  const f = st.followTeamId;
+  return (
+    <div className="page">
+      <h1 className="page-title">Stats</h1>
+      <div className="row stats-tabs" role="tablist">
+        {([['leaders', 'National leaders'], ['players', 'Advanced: players'], ['teams', 'Advanced: teams'], ...(f ? [['mine', `Inside ${w.schools[f].short}`]] : [])] as [StatsTab, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'seg on' : 'seg'} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+      {tab !== 'mine' && <LevelTabs level={level} setLevel={setLevel} />}
+      {tab === 'leaders' && <Leaders level={level} />}
+      {tab === 'players' && <AdvancedPlayers level={level} />}
+      {tab === 'teams' && <AdvancedTeams level={level} />}
+      {tab === 'mine' && f && <InsideTeam teamId={f} />}
+    </div>
+  );
+}
+
+function Leaders({ level }: { level: Level }) {
+  const { w, st } = useSeason();
   const { go } = useGame();
-  const [level, setLevel] = useState<Level>('D1');
   const boards = useMemo(() => {
     const maxGp = Math.max(1, ...Object.values(st.playerStats).map((l) => l[S.gp]));
     const pool = Object.entries(st.playerStats).filter(([pid, l]) => {
@@ -753,9 +775,7 @@ export function StatsPage() {
     }));
   }, [st, w, level]);
   return (
-    <div className="page">
-      <h1 className="page-title">National leaders</h1>
-      <LevelTabs level={level} setLevel={setLevel} />
+    <>
       {boards[0].rows.length === 0 && <p className="muted">Leaders show up once teams have played a few games.</p>}
       <div className="leader-grid">
         {boards.map(({ c, rows }) => rows.length ? (
@@ -778,7 +798,116 @@ export function StatsPage() {
           </section>
         ) : null)}
       </div>
-    </div>
+    </>
+  );
+}
+
+/** Click a heading to sort by it. */
+function SortHead<K extends string>({ cols, by, setBy }: { cols: [K, string, string][]; by: K; setBy: (k: K) => void }) {
+  return <>{cols.map(([k, l, tip]) => <th key={k} aria-sort={by === k ? 'descending' : undefined}><button className={by === k ? 'sort on' : 'sort'} title={tip} onClick={() => setBy(k)}>{l}</button></th>)}</>;
+}
+
+const PLAYER_COLS: [keyof PlayerRates, string, string][] = [
+  ['min', 'Min', 'Minutes this season'], ['usage', 'Usage', 'Share of the team\'s trips he finishes while on the floor'], ['ts', 'TS%', 'True shooting: twos, threes and free throws in one number'], ['efg', 'eFG%', 'Effective field goal percentage: a three counts for one and a half twos'],
+  ['ast', 'AST%', 'Share of teammates\' baskets he set up'], ['tov', 'TO%', 'Turnovers per 100 trips he finishes'], ['orb', 'OR%', 'Share of available offensive rebounds'], ['drb', 'DR%', 'Share of available defensive rebounds'], ['per40', 'Pts/40', 'Points per 40 minutes'], ['gameScore', 'Game score', 'A box score boiled down to one number, per game'], ['pm', '+/-', 'Points better than the other team with him on the floor, all season'],
+];
+const LOW_IS_GOOD = new Set<string>(['tov', 'def', 'dEfg', 'dFtr']);
+const playerCell = (k: keyof PlayerRates, v: number) => (k === 'min' ? Math.round(v).toLocaleString() : k === 'per40' || k === 'gameScore' ? v.toFixed(1) : k === 'pm' ? signed(v) : pct1(v));
+
+function AdvancedPlayers({ level }: { level: Level }) {
+  const { w, st } = useSeason();
+  const { go } = useGame();
+  const [by, setBy] = useState<keyof PlayerRates>('gameScore');
+  const all = useMemo(() => Object.keys(st.playerStats).flatMap((id) => {
+    const p = w.players[id];
+    const g = p?.teamId ? st.teamTotals?.[p.teamId]?.[0] ?? 0 : 0;
+    // Enough minutes that a rate means something.
+    if (!p?.teamId || w.teams[p.teamId]?.level !== level || st.playerStats[id][S.sec] < g * 60 * 14) return [];
+    const r = playerRates(st, p.teamId, id);
+    return r ? [{ p, r }] : [];
+  }), [w, st, level, st.games]);
+  const rows = [...all].sort((a, b) => (LOW_IS_GOOD.has(by) ? a.r[by] - b.r[by] : b.r[by] - a.r[by])).slice(0, 50);
+  if (!rows.length) return <p className="muted">These fill in once teams have played a few games.</p>;
+  return (
+    <>
+      <p className="muted small">Regulars only, about 14 minutes a game or more. Top 50 by whichever column you pick. Hover over a heading for what it means.</p>
+      <div className="scroll"><table className="table compact numeric">
+        <thead><tr><th>Player</th><SortHead cols={PLAYER_COLS} by={by} setBy={setBy} /></tr></thead>
+        <tbody>{rows.map(({ p, r }) => <tr key={p.id} className="clickable" onClick={() => go({ page: 'player', id: p.id })}><td><span className="with-face"><RowFace p={p} />{p.firstName} {p.lastName}</span> <span className="muted small">{name(w, p.teamId!)}</span></td>{PLAYER_COLS.map(([k]) => <td key={k} className={k === by ? 'sorted' : ''}>{playerCell(k, r[k])}</td>)}</tr>)}</tbody>
+      </table></div>
+    </>
+  );
+}
+
+const TEAM_COLS: [keyof TeamRates, string, string][] = [
+  ['net', 'Net', 'Offensive rating minus defensive rating'], ['off', 'Off.', 'Points scored per 100 trips'], ['def', 'Def.', 'Points allowed per 100 trips'], ['pace', 'Pace', 'Trips per 40 minutes'],
+  ['efg', 'eFG%', 'Effective field goal percentage'], ['tov', 'TO%', 'Turnovers per 100 trips'], ['orb', 'OR%', 'Share of its own misses it gets back'], ['ftr', 'FTA/FGA', 'Free throws per shot'],
+  ['dEfg', 'Opp. eFG%', 'Effective field goal percentage allowed'], ['dTov', 'Opp. TO%', 'Turnovers forced per 100 trips'], ['drb', 'DR%', 'Share of opponents\' misses it rebounds'], ['dFtr', 'Opp. FTA/FGA', 'Free throws allowed per shot'],
+];
+const teamCell = (k: keyof TeamRates, v: number) => (k === 'net' ? signed(v, 1) : k === 'off' || k === 'def' || k === 'pace' ? v.toFixed(1) : k === 'ftr' || k === 'dFtr' ? v.toFixed(2) : pct1(v));
+
+function AdvancedTeams({ level }: { level: Level }) {
+  const { w, st } = useSeason();
+  const { go } = useGame();
+  const [by, setBy] = useState<keyof TeamRates>('net');
+  const [conf, setConf] = useState('');
+  const rows = Object.values(w.teams).filter((t) => t.level === level && (!conf || t.conferenceId === conf)).flatMap((t) => { const r = teamRates(st, t.id); return r ? [{ t, r }] : []; }).sort((a, b) => (LOW_IS_GOOD.has(by) ? a.r[by] - b.r[by] : b.r[by] - a.r[by]));
+  const confs = Object.values(w.conferences).filter((c) => c.level === level).sort((a, b) => a.short.localeCompare(b.short));
+  return (
+    <>
+      <div className="row"><label className="inline">Conference <select value={confs.some((c) => c.id === conf) ? conf : ''} onChange={(e) => setConf(e.target.value)}><option value="">All of them</option>{confs.map((c) => <option key={c.id} value={c.id}>{c.short}</option>)}</select></label><span className="muted small">Not adjusted for schedule. The NET on the rankings page is.</span></div>
+      {rows.length ? <div className="scroll"><table className="table compact numeric">
+        <thead><tr><th>Team</th><SortHead cols={TEAM_COLS} by={by} setBy={setBy} /></tr></thead>
+        <tbody>{rows.slice(0, 100).map(({ t, r }, i) => <tr key={t.id} className={`clickable${t.id === st.followTeamId ? ' mine' : ''}`} onClick={() => go({ page: 'team', id: t.id })}><td>{i + 1}. {name(w, t.id)}</td>{TEAM_COLS.map(([k]) => <td key={k} className={k === by ? 'sorted' : ''}>{teamCell(k, r[k])}</td>)}</tr>)}</tbody>
+      </table></div> : <p className="muted">These fill in once teams have played.</p>}
+    </>
+  );
+}
+
+/** Lineups, on and off numbers, and the season shot chart for the team you follow. */
+function InsideTeam({ teamId }: { teamId: string }) {
+  const { w, st } = useSeason();
+  const [who, setWho] = useState<string>('team');
+  const five = seasonLineups(st, teamId);
+  const nm = (id: string) => { const p = w.players[id]; return p ? `${p.firstName} ${p.lastName}` : 'Former player'; };
+  if (!five.length) return <p className="muted">Nothing here yet. It starts with the next game {name(w, teamId)} plays.</p>;
+  const zones = seasonZones(st, teamId, who);
+  const shooters = Object.keys(st.charts![teamId].shots).filter((id) => w.players[id]);
+  const mates = w.teams[teamId].playerIds.map((id) => onOff(five, id)).filter((x) => x.onSec >= 1200).sort((a, b) => (b.on - b.off) - (a.on - a.off));
+  return (
+    <>
+      <section className="two-col">
+        <div>
+          <h2>Shot chart</h2>
+          <label className="inline">Show <select value={who} onChange={(e) => setWho(e.target.value)}><option value="team">The whole team</option><option value="against">What opponents shoot against you</option>{shooters.map((id) => <option key={id} value={id}>{nm(id)}</option>)}</select></label>
+          <ShotZones zones={zones} title="Season shot chart by zone" />
+        </div>
+        <div><h2>By spot</h2><ZoneTable zones={zones} /></div>
+      </section>
+      <h2>Lineups</h2>
+      <LineupTable rows={five} name={nm} limit={12} />
+      <p className="muted small">A few minutes together does not prove much. Look for fives with 40 or more.</p>
+      <h2>On and off the floor</h2>
+      <p className="prose">How the team does per 100 trips with each player in the game, and with him sitting.</p>
+      <table className="table compact numeric"><thead><tr><th>Player</th><th>Min</th><th>On</th><th>Off</th><th>Difference</th></tr></thead>
+        <tbody>{mates.map((x) => <tr key={x.id}><td>{nm(x.id)}</td><td>{minutes(x.onSec)}</td><td>{signed(x.on, 1)}</td><td>{x.offSec >= 1200 ? signed(x.off, 1) : '-'}</td><td>{x.offSec >= 1200 ? signed(x.on - x.off, 1) : '-'}</td></tr>)}</tbody></table>
+    </>
+  );
+}
+
+/** One player's advanced numbers, with his shot chart when he plays for the team you follow. */
+export function PlayerNumbers({ id }: { id: string }) {
+  const { w, st } = useSeason();
+  const teamId = w.players[id]?.teamId;
+  const r = teamId ? playerRates(st, teamId, id) : null;
+  if (!r || !teamId) return null;
+  const zones = seasonZones(st, teamId, id);
+  return (
+    <>
+      <h3>Advanced</h3>
+      <div className="scroll"><table className="table compact numeric"><thead><tr>{PLAYER_COLS.map(([k, l, tip]) => <th key={k} title={tip}>{l}</th>)}</tr></thead><tbody><tr>{PLAYER_COLS.map(([k]) => <td key={k}>{playerCell(k, r[k])}</td>)}</tr></tbody></table></div>
+      {zones.some((x) => x > 0) && <ShotZones zones={zones} title="Shot chart this season" />}
+    </>
   );
 }
 
@@ -828,6 +957,14 @@ export function RosterStats({ teamId }: { teamId: string }) {
   );
 }
 
+/** Team page: how it plays, in one line of numbers. */
+function TeamNumbers({ teamId }: { teamId: string }) {
+  const { st } = useSeason();
+  const r = teamRates(st, teamId);
+  if (!r) return null;
+  return <div className="scroll"><table className="table compact numeric"><thead><tr>{TEAM_COLS.map(([k, l, tip]) => <th key={k} title={tip}>{l}</th>)}</tr></thead><tbody><tr>{TEAM_COLS.map(([k]) => <td key={k}>{teamCell(k, r[k])}</td>)}</tr></tbody></table></div>;
+}
+
 /** Team page: record line, schedule and results. */
 export function TeamSeason({ teamId }: { teamId: string }) {
   const { w, st } = useSeason();
@@ -852,6 +989,7 @@ export function TeamSeason({ teamId }: { teamId: string }) {
         <tbody>{games.map((g) => <TeamGameRow key={g.id} g={g} id={teamId} />)}</tbody>
       </table>
       <h2>Season stats</h2>
+      <TeamNumbers teamId={teamId} />
       <RosterStats teamId={teamId} />
     </>
   );

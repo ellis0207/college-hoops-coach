@@ -1,4 +1,5 @@
 import { Rng, clamp } from '../core/rng';
+import { shotSpot } from '../sim/shots';
 import { isZone } from '../sim/systems';
 import type { LiveSide, LiveView, PlayEvent } from '../sim/types';
 
@@ -223,23 +224,10 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
     t = end;
   };
 
+  // The same spots the shot charts use, so what you saw is what gets charted.
   const spotFor = (e: PlayEvent): { at: Pt; drive: boolean } => {
-    const side = rng.chance(0.5) ? -1 : 1;
-    const txt = e.text;
-    if (e.shot === 'three') {
-      if (/corner/.test(txt)) return { at: spot(rng.range(-0.5, 2), side * 22.6), drive: false };
-      if (/deep/.test(txt)) return { at: spot(rng.range(25, 27.5), rng.range(-6, 6)), drive: false };
-      const a = /wing/.test(txt) ? side * rng.range(0.75, 0.95) : rng.range(-1, 1);
-      return { at: spot(Math.cos(a) * 23.4, Math.sin(a) * 23.4), drive: false };
-    }
-    if (e.shot === 'mid') {
-      if (/elbow/.test(txt)) return { at: spot(13.5, side * 7), drive: false };
-      const a = rng.range(-1.1, 1.1);
-      const r = rng.range(12, 17);
-      return { at: spot(Math.cos(a) * r, Math.sin(a) * r), drive: false };
-    }
-    if (e.shot === 'post') return { at: spot(rng.range(4.5, 6.5), side * rng.range(4, 6)), drive: false };
-    return { at: spot(/dunk/.test(txt) ? 2 : /floater/.test(txt) ? 7 : 2.8, side * (/dunk/.test(txt) ? 0.6 : 2.2)), drive: true };
+    const { out, across } = shotSpot(e);
+    return { at: spot(out, across), drive: e.shot === 'rim' };
   };
   const shotAct = (e: PlayEvent): Act => (e.shot === 'rim' ? (/dunk/.test(e.text) ? 'dunk' : /floater/.test(e.text) ? 'jumper' : 'layup') : e.shot === 'post' ? 'hook' : 'jumper');
 

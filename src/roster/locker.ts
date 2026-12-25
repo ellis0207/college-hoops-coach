@@ -112,7 +112,7 @@ export function promiseOnTrack(world: World, t: Team, x: PlayerPromise): boolean
   if (x.kind === 'stay-put') return !Object.values(world.players).some((q) => q.recruit?.to === t.id && q.position === p.position && q.recruit.kind !== 'hs' && overall(q.ratings, q.position) > overall(p.ratings, p.position) + 1);
   return true;
 }
-const askedToSit = (p: Player) => !!p.injury || !!p.suspension || !!p.ineligibleUntil || !!p.redshirting;
+const askedToSit = (p: Player) => !!p.injury || !!p.suspension || !!p.ineligibleUntil || !!p.redshirting || !!p.visa;
 
 /** After the season (or on July 1 for money): keep your word or pay for it. */
 export function judgePromises(world: World, t: Team, final: boolean): void {

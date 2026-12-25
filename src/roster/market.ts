@@ -1,4 +1,4 @@
-import type { Contract, Player, ProgramState, Team, World } from '../core/types';
+import type { BonusKind, Contract, ContractBonus, Player, ProgramState, Suitor, Team, World } from '../core/types';
 import { Rng, clamp, hashString } from '../core/rng';
 import { overall } from '../gen/player';
 import { strengthToQuality } from '../gen/world';
@@ -90,7 +90,7 @@ export function totalBudget(world: World, t: Team): number {
 /** Money promised for this season or the next. */
 export function committedMoney(world: World, t: Team, when: 'now' | 'next', source?: Contract['source'], promised?: number): number {
   let sum = 0;
-  const add = (c?: Contract) => { if (c && c.teamId === t.id && !c.rejected && (!source || c.source === source)) sum += c.amount; };
+  const add = (c?: Contract) => { if (c && c.teamId === t.id && !c.rejected && (!source || c.source === source)) sum += c.amount + (when === 'now' ? c.paid ?? 0 : 0); };
   if (when === 'now') { for (const id of t.playerIds) add(world.players[id]?.contract); return sum; }
   for (const id of t.playerIds) {
     const p = world.players[id];
@@ -155,7 +155,26 @@ export function agentMarkup(a: Agent | null): number {
 
 // ---------------- contracts and the clearinghouse (8.04, 8.06, 8.20) ----------------
 
-export interface ContractTerms { amount: number; years: number; buyout: number; clawback: boolean; source: Contract['source'] }
+export interface ContractTerms { amount: number; years: number; buyout: number; clawback: boolean; exit?: number; bonuses?: ContractBonus[]; source: Contract['source'] }
+
+export const BONUSES: Record<BonusKind, { label: string; text: string }> = {
+  starts: { label: 'Starts 20 games', text: 'starting 20 games' },
+  points: { label: 'Averages 12 points', text: 'averaging 12 points' },
+  league: { label: 'Makes an all-league team', text: 'making an all-league team' },
+  tourney: { label: 'Team makes the national tournament', text: 'the team making the national tournament' },
+  grades: { label: 'Keeps a 3.0 GPA', text: 'keeping a 3.0 GPA' },
+};
+/** Most schools write bonuses out of deals for players on student visas, who can't be paid for performance. */
+export const canHaveBonuses = (p: Player) => p.hometown.country === 'USA';
+
+/** What a player thinks his incentives are worth. He believes in himself a little more than he should. */
+function bonusValue(p: Player, t: Team, bonuses: ContractBonus[] | undefined): number {
+  const odds: Record<BonusKind, number> = { starts: 0.5, points: 0.35, league: 0.15, tourney: clamp(t.prestige / 130, 0.1, 0.7), grades: clamp(0.95 - p.academicRisk * 0.045, 0.1, 0.9) };
+  return (bonuses ?? []).reduce((a, b) => a + b.amount * Math.min(0.95, odds[b.kind] * (1 + p.personality.ego * 0.02)), 0) * 0.85;
+}
+/** A recruit's view of an offer in one yearly number. */
+export const offerWorth = (p: Player, t: Team, pay: number, terms: Suitor['terms']): number =>
+  !terms ? pay : Math.max(0, pay + bonusValue(p, t, terms.bonuses) - Math.max(0, terms.buyout - pay * 0.25) * 0.12 - (terms.exit ?? 0) * 0.2);
 
 /** How likely he says yes to these terms, before how he feels about you. 1 is a fair deal. */
 export function termsAppeal(world: World, p: Player, t: Team, c: ContractTerms): number {
@@ -163,6 +182,8 @@ export function termsAppeal(world: World, p: Player, t: Team, c: ContractTerms):
   let v = c.amount / ask;
   v -= clamp(c.buyout / Math.max(1, c.amount) - 0.25, 0, 1.5) * 0.25;
   if (c.clawback) v -= 0.05;
+  v -= clamp((c.exit ?? 0) / Math.max(1, c.amount), 0, 1) * 0.22;
+  if (canHaveBonuses(p)) v += bonusValue(p, t, c.bonuses) / ask;
   // A second year is security for a role player and a trap for a rising one.
   if (c.years > 1) v += p.potential - overall(p.ratings, p.position) > 10 ? -0.06 * (c.years - 1) : 0.04 * (c.years - 1);
   return v;
@@ -181,8 +202,10 @@ export function clearinghouseOdds(world: World, p: Player, t: Team, amount: numb
 export function makeContract(world: World, p: Player, t: Team, terms: ContractTerms, day: string, rng: Rng, addDays: (d: string, n: number) => string): Contract {
   const c: Contract = { teamId: t.id, amount: tidy(terms.amount), years: terms.years, buyout: tidy(terms.buyout), source: terms.source };
   if (terms.clawback) c.clawback = true;
+  if (terms.exit) c.exit = tidy(terms.exit);
+  const bonuses = canHaveBonuses(p) ? (terms.bonuses ?? []).filter((b) => b.amount > 0) : [];
+  if (bonuses.length) c.bonuses = bonuses.map((b) => ({ ...b, amount: tidy(b.amount) }));
   if (terms.source === 'collective' && ruleSetFor(world, t).clearinghouse && c.amount >= 15_000) c.review = { until: addDays(day, rng.int(1, 9)) };
-  void p;
   return c;
 }
 
@@ -213,7 +236,10 @@ export function initContracts(world: World, t: Team, rng: Rng): void {
 /** Real endorsements (8.05): fame, market and production. Small for most, silly for a few. */
 export function endorsements(world: World, p: Player): number {
   const t = p.teamId ? world.teams[p.teamId] : null;
-  if (!t) return 0;
+  return t ? endorsementsAt(world, p, t) : 0;
+}
+/** What local and national companies would pay him in this town. A big fan base is worth real money. */
+export function endorsementsAt(world: World, p: Player, t: Team): number {
   const s = world.schools[t.schoolId];
   const pts = world.seasonState?.playerStats[p.id];
   const ppg = pts && pts[0] ? pts[3] / pts[0] : 0;

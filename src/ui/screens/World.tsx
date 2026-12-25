@@ -5,6 +5,7 @@ import {
 } from '../../core/describe';
 import { Face } from '../Face';
 import { Stars, TeamBadge, TeamLink, money, readableOn } from '../bits';
+import { usePhotos, shrinkPhoto } from '../photos';
 import { useGame } from '../store';
 import { courtFor, describeAtmosphere, uniformsFor, type Uniform } from '../../data/branding';
 import type { SchoolData } from '../../core/types';
@@ -18,7 +19,7 @@ import { comingAndGoing } from '../../league/realign';
 import { openCase, caseWords } from '../../league/ncaa';
 import { bondWith, bondWords, rivalWords, rivalsOf } from '../../media/bonds';
 import { honorsOf } from '../../media/awards';
-import { ConfStandings, SeasonLine, TeamSeason } from './Season';
+import { ConfStandings, SeasonLine, PlayerNumbers, TeamSeason } from './Season';
 
 const TIER_LABEL: Record<ConferenceTier, string> = { power: 'Power conferences', high: 'Upper mid-majors', mid: 'Mid-majors', low: 'Low-majors' };
 const ROLE_LABEL: Record<string, string> = { HC: 'Head coach', ASSOC: 'Associate head coach', AC: 'Assistant coach', DBO: 'Director of basketball operations', GM: 'General manager', ANALYST: 'Video and analytics', SC: 'Strength and conditioning', VIDEO: 'Video coordinator', TRAINER: 'Athletic trainer', ACADEMIC: 'Academic advisor', GA: 'Graduate assistant' };
@@ -177,7 +178,7 @@ export function TeamPage({ id }: { id: string }) {
           </p>
         </div>
         <div className="coach-card clickable" onClick={() => go({ page: 'coach', id: hc.id })}>
-          <Face face={hc.face} size={88} jersey={s.colors.primary} />
+          <Face of={hc} face={hc.face} size={88} jersey={s.colors.primary} />
           <div>
             <h3>{fullName(hc)}</h3>
             <p className="muted">Head coach, {w.season - hc.birthYear} years old{hc.almaMater !== 'Unknown' ? `, played or studied at ${hc.almaMater}` : ''}</p>
@@ -236,7 +237,7 @@ export function TeamPage({ id }: { id: string }) {
           <ul className="people">
             {staff.map((c2) => (
               <li key={c2.id} className="clickable" onClick={() => go({ page: 'coach', id: c2.id })}>
-                <Face face={c2.face} size={40} jersey={s.colors.primary} />
+                <Face of={c2} face={c2.face} size={40} jersey={s.colors.primary} />
                 <span><strong>{fullName(c2)}</strong><br /><span className="muted">{ROLE_LABEL[c2.role]}{c2.specialty !== 'none' && c2.role !== 'SC' && c2.role !== 'GM' && c2.role !== 'ANALYST' ? `, ${c2.specialty.replace('-', ' ')}` : ''}</span></span>
               </li>
             ))}
@@ -368,6 +369,7 @@ export function PlayerPage({ id }: { id: string }) {
         <section>
           <h2>This season</h2>
           <SeasonLine line={w.seasonState.playerStats[id]} />
+          <PlayerNumbers id={id} />
         </section>
       )}
       <article className="report">
@@ -385,6 +387,23 @@ export function PlayerPage({ id }: { id: string }) {
   );
 }
 
+/** Use your own picture for a coach (1.17). It never leaves this browser. */
+function PhotoSwap({ name }: { name: string }) {
+  const { byName, put } = usePhotos();
+  const [msg, setMsg] = useState<string | null>(null);
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    try { setMsg(put(name, await shrinkPhoto(f)) ? null : 'This browser is out of room, so the picture lasts until you close the page.'); } catch (e) { setMsg((e as Error).message); }
+  };
+  return (
+    <p className="photo-swap small">
+      <label className="link">{byName[name] ? 'Change the photo' : 'Use your own photo'}<input type="file" accept="image/*" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      {byName[name] && <button className="link" onClick={() => { put(name, null); setMsg(null); }}>Go back to the drawing</button>}
+      <span className="muted">{msg ?? 'Pictures stay in this browser.'}</span>
+    </p>
+  );
+}
+
 export function CoachPage({ id }: { id: string }) {
   const { world } = useGame();
   const w = world!;
@@ -393,13 +412,14 @@ export function CoachPage({ id }: { id: string }) {
   return (
     <div className="page narrow">
       <header className="player-head">
-        <Face face={c.face} size={132} jersey={school?.colors.primary} />
+        <Face of={c} face={c.face} size={132} jersey={school?.colors.primary} />
         <div>
           <h1 className="page-title">{fullName(c)}</h1>
           <p className="lede">{c.retired ? 'Retired' : c.teamId ? `${c.interim ? 'Interim head coach' : ROLE_LABEL[c.role]}` : 'Between jobs'}{school && <> at <TeamLink id={school.id} /></>}. {w.season - c.birthYear} years old.</p>
           {c.almaMater !== 'Unknown' && <p className="muted">Alma mater: {c.almaMater}.</p>}
           {c.careerWins + c.careerLosses > 0 && <p className="muted">Career record about {c.careerWins}-{c.careerLosses}.</p>}
           {c.salary > 0 && <p className="muted">Reported salary around {money(c.salary)}.</p>}
+          <PhotoSwap name={fullName(c)} />
         </div>
       </header>
       <article className="report">

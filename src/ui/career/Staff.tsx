@@ -64,7 +64,7 @@ function StaffRow({ w, t, c, open, onOpen }: { w: World; t: Team; c: Coach; open
   return (
     <>
       <tr className={open ? 'current' : ''}>
-        <td className="face-cell"><Face face={c.face} size={34} jersey={w.schools[t.schoolId].colors.primary} /></td>
+        <td className="face-cell"><Face of={c} face={c.face} size={34} jersey={w.schools[t.schoolId].colors.primary} /></td>
         <td><button className="link-plain" onClick={() => go({ page: 'coach', id: c.id })}><strong>{name(c)}</strong></button> <span className="muted small">{ageOf(w, c)}</span></td>
         <td>{ROLE_NAME[c.role]}{floor(c.role) && c.specialty !== 'none' ? <span className="muted small">, {specialtyName(c.specialty).toLowerCase()}</span> : null}</td>
         <td className="small">{read.grade}</td><td className="small">{relWords(staffRel(w, c.id))}</td><td>{dollars(c.salary)}</td><td>{c.contractYears}</td>
@@ -112,7 +112,7 @@ function Candidate({ w, t, c, role, left, met, onMeet }: { w: World; t: Team; c:
   const n = Math.round(Number(pay.replace(/[^0-9]/g, '')) || 0);
   return (
     <article className="candidate">
-      <div className="talk-head"><Face face={c.face} size={64} /><div><strong>{name(c)}</strong><p className="muted small">{ageOf(w, c)} years old. {c.teamId ? `${ROLE_NAME[c.role]} at ${w.schools[w.teams[c.teamId].schoolId].short}.` : 'Available now.'}{c.hometown.state ? ` From ${c.hometown.city}, ${c.hometown.state}.` : ''}</p></div></div>
+      <div className="talk-head"><Face of={c} face={c.face} size={64} /><div><strong>{name(c)}</strong><p className="muted small">{ageOf(w, c)} years old. {c.teamId ? `${ROLE_NAME[c.role]} at ${w.schools[w.teams[c.teamId].schoolId].short}.` : 'Available now.'}{c.hometown.state ? ` From ${c.hometown.city}, ${c.hometown.state}.` : ''}</p></div></div>
       <p className="small"><strong>{read.grade}.</strong> {[...new Set([...read.notes, ...(met ? personalityNotes(c) : [])])].join(' ')}</p>
       <p className="small">Wants about {dollars(ask)}.{ask > left ? ' More than your pool has left.' : ''}</p>
       <div className="row">

@@ -2,7 +2,7 @@ import type { Player, Team, World } from '../core/types';
 import { clamp } from '../core/rng';
 import { overall } from '../gen/player';
 import { recordNow } from '../season/standings';
-import { askingPrice, hash01 } from './market';
+import { askingPrice, endorsements, hash01 } from './market';
 import { moraleExtra } from '../career/effects';
 
 /** Morale and chemistry (9.12, 9.13). Hidden 0-100 values; screens use the words at the bottom. */
@@ -33,7 +33,9 @@ export function moraleTarget(world: World, p: Player): MoraleRead {
   const ask = askingPrice(world, p, t);
   if (ask > 15_000 && !p.walkOn) {
     const pay = p.contract?.teamId === t.id && !p.contract.rejected ? p.contract.amount : 0;
-    push(clamp(Math.log2(Math.max(0.12, (pay + ask * 0.05) / ask)) * 7, -16, 7) * (p.motivations.money / 6), 'He feels well paid.', 'He knows what players like him make, and it is more than this.');
+    // Endorsement money spends the same (8.05), though he does not thank the school for all of it.
+    const income = pay + endorsements(world, p) * 0.5;
+    push(clamp(Math.log2(Math.max(0.12, (income + ask * 0.02) / ask)) * 7, -16, 7) * (p.motivations.money / 6), 'He feels well paid.', 'He knows what players like him make, and it is more than this.');
     const top = t.playerIds.map((id) => world.players[id]).filter((q) => q && q.id !== p.id && overall(q.ratings, q.position) < overall(p.ratings, p.position) - 2 && (q.contract?.amount ?? 0) > pay * 1.3 && (q.contract?.amount ?? 0) > 20_000);
     if (top.length) push(-3 - p.personality.ego * 0.35, '', 'A teammate he outplays is making more.');
   }

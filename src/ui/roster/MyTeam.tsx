@@ -146,11 +146,11 @@ function Money({ w, t, roster }: { w: World; t: Team; roster: Player[] }) {
       </section>
       <h2>Payroll</h2>
       <table className="table compact">
-        <thead><tr><th>Player</th><th>Yr</th><th>This season</th><th>Years left</th><th>Buyout</th><th>Next season</th><th>Going rate</th><th></th></tr></thead>
+        <thead><tr><th>Player</th><th>Yr</th><th>This season</th><th>Years left</th><th>Buyout</th><th>Portal penalty</th><th>Bonuses</th><th>Next season</th><th>Going rate</th><th></th></tr></thead>
         <tbody>{order.map((p) => (
           <tr key={p.id}>
             <td><PlayerLink p={p} face /></td><td>{p.classYear}</td>
-            <td>{deal(p.contract)}{flag(p.contract)}</td><td>{p.contract ? p.contract.years : ''}</td><td>{p.contract?.buyout ? dollars(p.contract.buyout) : ''}</td>
+            <td>{deal(p.contract)}{flag(p.contract)}</td><td>{p.contract ? p.contract.years : ''}</td><td>{p.contract?.buyout ? dollars(p.contract.buyout) : ''}</td><td>{p.contract?.exit ? dollars(p.contract.exit) : ''}</td><td className="small">{p.contract?.paid ? `${dollars(p.contract.paid)} earned` : p.contract?.bonuses?.length ? `Up to ${dollars(p.contract.bonuses.reduce((a, b) => a + b.amount, 0))}` : ''}</td>
             <td>{p.nextContract ? <>{deal(p.nextContract)}{flag(p.nextContract)}</> : p.contract && p.contract.years > 1 && !isLeaving(p, t) ? 'Under contract' : p.recruit?.kind === 'portal' && !p.recruit.withdrew ? 'In the portal' : back.includes(p) ? <span className="muted">Not signed</span> : <span className="muted">Out of eligibility</span>}</td>
             <td className="small">{askingPrice(w, p, t) >= 3000 ? rumor(askingPrice(w, p, t), `ask:${p.id}`) : 'Little or none'}</td>
             <td>{back.includes(p) && <button className="ghost tiny" onClick={() => go({ page: 'player', id: p.id })}>Negotiate</button>}</td>

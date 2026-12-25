@@ -34,7 +34,7 @@ export function CareerPage({ tab: first }: { tab?: Tab }) {
   return (
     <div className="page">
       <header className="player-head">
-        <Face face={c.face} size={132} jersey={t ? w.schools[t.schoolId].colors.primary : undefined} />
+        <Face of={c} face={c.face} size={132} jersey={t ? w.schools[t.schoolId].colors.primary : undefined} />
         <div>
           <h1 className="page-title">{name(c)}</h1>
           <p className="lede">{u.status === 'retired' ? 'Retired' : t ? <>Head coach at <TeamLink id={t.id} /></> : 'Between jobs'}. {ageOf(w, c)} years old, {reputationWords(c)}.</p>
