@@ -137,7 +137,7 @@ export function paintStripes(): HTMLCanvasElement {
 
 export interface FloorLook extends CourtDesign { conference: string; primary: string; secondary: string; arena: string }
 
-const PX = 20; // per foot
+const PX = 36; // per foot
 export const FLOOR = { l: 114, w: 74 };
 
 /** The whole playing surface, apron included. */
@@ -149,15 +149,25 @@ export function paintFloor(d: FloorLook, logo: HTMLImageElement | null): HTMLCan
   // Planks: long, thin, and never quite the same color.
   let h = hashString(`${d.woodColor}${d.centerText}`) || 1;
   const r = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
-  for (let y = 0; y < c.height; y += 5) for (let x = -r() * 160; x < c.width;) { const len = 60 + r() * 150; const a = (r() - 0.5) * 0.15; g.fillStyle = a > 0 ? `rgba(255,240,215,${a})` : `rgba(60,28,8,${-a})`; g.fillRect(x, y, len, 5); x += len; }
+  // Maple strips two and a quarter inches wide, each its own shade, with a dark seam and a little grain.
+  const strip = 7;
+  for (let y = 0; y < c.height; y += strip) for (let x = -r() * 220; x < c.width;) {
+    const len = 90 + r() * 260; const a = (r() - 0.5) * 0.26;
+    g.fillStyle = a > 0 ? `rgba(255,238,208,${a})` : `rgba(74,34,10,${-a})`; g.fillRect(x, y, len, strip);
+    g.fillStyle = 'rgba(70,34,12,0.1)'; for (let k = 0; k < 2; k++) g.fillRect(x + r() * len * 0.5, y + 1 + r() * (strip - 2), len * (0.2 + r() * 0.4), 1);
+    g.fillStyle = 'rgba(50,24,8,0.2)'; g.fillRect(x, y, 1.4, strip); x += len;
+  }
+  g.fillStyle = 'rgba(50,24,8,0.13)'; for (let y = 0; y < c.height; y += strip) g.fillRect(0, y, c.width, 1);
+  // Paint goes on thin enough that the boards still show.
+  const thin = 0.9;
   const border = d.border;
-  if (border !== d.woodColor) { g.fillStyle = border; g.beginPath(); g.rect(X(-55), Z(-32), 110 * PX, 64 * PX); g.rect(X(47), Z(-25), -94 * PX, 50 * PX); g.fill('evenodd'); }
+  if (border !== d.woodColor) { g.globalAlpha = thin; g.fillStyle = border; g.beginPath(); g.rect(X(-55), Z(-32), 110 * PX, 64 * PX); g.rect(X(47), Z(-25), -94 * PX, 50 * PX); g.fill('evenodd'); g.globalAlpha = 1; }
   const paintInk = inkOn(d.paint, '#FFFFFF');
   const line = (w = 2 / 12) => { g.strokeStyle = '#FFFFFF'; g.lineWidth = w * PX; };
   for (const s of [-1, 1]) {
     g.save(); g.translate(X(0), Z(0)); g.scale(s * PX, PX);
     // Everything here is in feet, with the baseline at x = 47.
-    g.fillStyle = d.paint; g.fillRect(47 - 19, -6, 19, 12);
+    g.globalAlpha = thin; g.fillStyle = d.paint; g.fillRect(47 - 19, -6, 19, 12);
     g.globalAlpha = 0.16; g.beginPath(); g.arc(28, 0, 6, Math.PI / 2, -Math.PI / 2); g.fill(); g.globalAlpha = 1;
     g.strokeStyle = '#FFFFFF'; g.lineWidth = 2 / 12;
     g.strokeRect(28, -6, 19, 12);
