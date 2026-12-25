@@ -1,16 +1,21 @@
 """
 Cuts the arena's sounds from free recordings. Run by hand, in the background, when they need to change:
 
-  blender -b --python-exit-code 1 --python scripts/sound/build_crowd.py -- <folder of recordings> src/court3d/audio
+  blender -b --python-exit-code 1 --python scripts/sound/build_crowd.py -- <folder of recordings> src/court3d/audio [names]
+
+With names (defense, boo ...) only those files are written, and the rest stay exactly as they are.
 
 Blender is only here because it reads and writes sound and comes with numpy. The recordings are CC0 files from
 freesound.org, named <id>.mp3; every id is in the code below and credited in the README. Small groups are layered into
-big ones and set in the echo of an arena. The chants are built from a crowd holding single vowels.
+big ones and set in the echo of an arena. "Air ball" is built from a crowd holding single vowels;
+"de-fense" is shouted by a hundred made-up voices over a real crowd shaped to the same word.
 """
 import aud, json, os, sys
 import numpy as np
 
-SRC, OUT = [os.path.abspath(p) for p in sys.argv[sys.argv.index('--') + 1:][:2]]
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+SRC, OUT = [os.path.abspath(p) for p in ARGS[:2]]
+ONLY = ARGS[2:]
 R = 44100
 rng = np.random.default_rng(11)
 seen = {}
@@ -71,6 +76,7 @@ CUT = [(20, -40), (90, -18), (170, 0), (20000, 0)]
 files = {}
 def save(name, x, db, loop=False, rate=96):
     """Loops get a little of their own start and end on each side, because MP3 pads silence onto files."""
+    if ONLY and name not in ONLY: return
     x = level(x, db); x = np.tanh(x * 1.05) / 1.05; pad = int(.15 * R)
     y = np.concatenate([x[-pad:], x, x[:pad]]) if loop else x
     p = os.path.join(OUT, name + '.mp3')
@@ -107,7 +113,7 @@ save('applause', swell([(many(start(763815, 5, 9.5), 7, .4, .8), 0, -18), (many(
 # ---- chants: one loop each, cut to the beats in mood.ts and fans.ts ----
 T = 2.4
 hold = lambda i, a, b: eq(take(i, a, b), [(20, -40), (120, -6), (400, 0), (900, 3), (3500, 5), (9000, 0), (20000, -8)])
-EE, EH, AH, OH = hold(763889, 1.6, 5.4), hold(763911, 2.2, 6.3), hold(763909, 1.9, 6.3), hold(763891, 1.9, 6.3)
+EH, AH, OH = hold(763911, 2.2, 6.3), hold(763909, 1.9, 6.3), hold(763891, 1.9, 6.3)
 def band(n, lo, hi): w = np.fft.rfft(rng.normal(size=(n, 2)), axis=0); f = np.fft.rfftfreq(n, 1 / R); w *= (np.clip((f - lo) / (lo * .25), 0, 1) * np.clip((hi - f) / (hi * .2), 0, 1))[:, None]; y = np.fft.irfft(w, n, axis=0); return y / rms(y)
 def said(vowel, sec, semis, slide=0.0, a=.03, b=.09):
     """One group says a vowel: a slice of the held note, moved to its own pitch, falling a little as shouts do."""
@@ -115,16 +121,6 @@ def said(vowel, sec, semis, slide=0.0, a=.03, b=.09):
     y = np.stack([np.interp(t, np.arange(len(vowel)), vowel[:, c]) for c in (0, 1)], 1); y /= rms(y); return env(y, (0, 0), (a, 1), (sec - b, .85), (sec, 0))
 def noise(sec, lo, hi, a, b): return env(band(int(sec * R), lo, hi), (0, 0), (a, 1), (max(a, sec - b), .8), (sec, 0))
 low = lambda x, hz: eq(x, [(20, -10), (150, 0), (hz, 0), (hz * 2, -26), (20000, -60)])
-def defense():
-    x = np.zeros((int(T * 2 * R), 2)); beat = T / 4
-    for _ in range(46):
-        d, p, g = max(0, rng.normal(.03, .024)), rng.uniform(-.85, .85), rng.uniform(.5, 1)
-        # DEE
-        place(x, noise(.03, 2200, 6500, .003, .02), d, g * .5, p); place(x, said(EE, .47, 3.2, -.8, .015, .08), d + .018, g, p)
-        # FENSE
-        q = beat + d
-        place(x, noise(.11, 1500, 9000, .05, .03), q - .085, g * .34, p); place(x, said(EH, .30, .4, -1.2, .02, .05), q, g * 1.15, p); place(x, low(said(EH, .11, -.4, -.4, .02, .04), 330), q + .27, g * .9, p); place(x, noise(.17, 4200, 9800, .03, .08), q + .35, g * .42, p)
-    return x
 def airball():
     x = np.zeros((int(T * 2 * R), 2))
     for _ in range(46):
@@ -138,13 +134,53 @@ def stomp(x, at, g=1.0):
     n = int(.3 * R); t = np.arange(n) / R
     for _ in range(14): f = rng.uniform(55, 88); y = np.sin(2 * np.pi * (f * t + 9 * (1 - np.exp(-t * 28)))) * np.exp(-t * 17); place(x, np.stack([y, y], 1), max(0, at + abs(rng.normal(0, .014))), g * .5, rng.uniform(-.8, .8))
 def wrap(x): n = int(T * R); return x[:n] + x[n:2 * n]
-x = level(defense(), -15); c = np.zeros_like(x)
-for k in (2, 3): clap(c, k * T / 4, 170, .015); stomp(c, k * T / 4, 2.2)
-save('defense', room(wrap(x + level(c, -17)), .42, True), -15, True)
 save('airball', room(wrap(level(airball(), -15)), .45, True), -15, True)
 c = np.zeros((int(T * 2 * R), 2))
 for k in (0, .25, .5, .625, .75): clap(c, k * T, 220, .013); stomp(c, k * T, 1.3)
 save('claps', room(wrap(level(c, -16)), .35, True), -17, True)
+
+# "DE-FENSE" is shouted, not sung: everyone at their own rough pitch, sliding down, never holding a note.
+SHAPES = {  # where a mouth rings (Hz), and how loud the sound is
+    'd': ((300, 1750, 2700, 3500), .25), 'ee': ((430, 2300, 2950, 3650), 1.1), 'ee2': ((450, 2200, 2850, 3600), .9),
+    'f': ((500, 1500, 2500, 3500), 0), 'eh': ((690, 1780, 2550, 3550), 1.15), 'eh2': ((640, 1700, 2500, 3500), .9), 'n': ((300, 1450, 2450, 3400), .42), 's': ((350, 1700, 2600, 3500), 0),
+}
+WORD = [(0, 'd'), (.035, 'ee'), (.36, 'ee2'), (.43, 'f'), (.575, 'f'), (.615, 'eh'), (.82, 'eh2'), (.9, 'n'), (.975, 'n'), (1.01, 's'), (1.2, 's')]
+WIDE = (110, 150, 210, 300)
+def mouth(t):
+    k = [w[0] for w in WORD]; return np.stack([np.interp(t, k, [SHAPES[w[1]][0][j] for w in WORD]) for j in range(4)]), np.interp(t, k, [SHAPES[w[1]][1] for w in WORD])
+def rings(f, F, size=1.0):
+    """How much a mouth of this shape passes at f."""
+    g = 1.0
+    for j in range(4): c = F[j] * size; g = g * c * c / np.sqrt((c * c - f * f) ** 2 + (WIDE[j] * 1.25 * f) ** 2)
+    return g * (1 + .9 * np.clip((F[1] - 1800) / 400, 0, 1) * np.clip((f - 1300) / 500, 0, 1))
+def shouter(sec=1.24):
+    n = int(sec * R); t = np.arange(n) / R; q = np.arange(0, sec, .005); F, A = mouth(q)
+    man = rng.random() < .8; size = rng.normal(.98, .05) if man else rng.normal(1.14, .05); f0 = 152 * 2 ** (rng.normal(0, 3.6) / 12) if man else 255 * 2 ** (rng.normal(0, 3) / 12)
+    # Each syllable is thrown out high and falls away; the voice shakes and cracks.
+    fall = rng.uniform(3, 7); tune = np.interp(q, [0, .08, .45, .58, .66, 1.0, 1.24], [0, rng.uniform(1.5, 4), -fall * .5, 0, rng.uniform(-1, 1.5), -fall, -fall])
+    shake = np.convolve(rng.normal(size=len(q) + 8), np.ones(9) / 3, 'valid') * rng.uniform(.25, .6); hz = np.interp(t, q, f0 * 2 ** ((tune + shake) / 12)); ph = 2 * np.pi * np.cumsum(hz) / R; y = np.zeros(n)
+    for k in range(1, int(5200 / f0) + 1): fk = np.interp(q, t[::220], hz[::220]) * k; y += np.interp(t, q, rings(fk, F, size) * k ** -.4) * np.sin(ph * k + rng.uniform(0, 6.28))
+    # A strained throat: every other pulse is weaker, and there is breath in it.
+    y *= 1 + rng.uniform(.2, .6) * np.sin(ph / 2 + 1) + .35 * np.convolve(rng.normal(size=n), np.ones(90) / 9.5, 'same')
+    y = np.tanh(1.6 * y / rms(y)) * np.interp(t, q, A); return y / rms(y)
+def shaped(x, sec=1.24):
+    """Real crowd noise pushed through the same mouth shapes, a moment at a time."""
+    n = int(sec * R); N = 1024; h = N // 4; w = np.hanning(N); f = np.fft.rfftfreq(N, 1 / R) + 1; pad = np.concatenate([x[:n + N]]); S = [np.fft.rfft(pad[i:i + N] * w[:, None], axis=0) for i in range(0, n, h)]
+    flat = np.sqrt(np.mean([np.abs(z) ** 2 for z in S], 0)).mean(1); flat = np.convolve(flat, np.ones(9) / 9, 'same') + 1e-9; out = np.zeros((n + N, 2)); hiss = np.clip((f - 3500) / 1500, 0, 1) * np.clip((11000 - f) / 2500, 0, 1); puff = np.clip((f - 900) / 900, 0, 1) * np.clip((9000 - f) / 3000, 0, 1)
+    for i, z in zip(range(0, n, h), S):
+        t = i / R; F, A = mouth(np.array([t])); g = rings(f, F[:, 0]) * f ** -.05 * 1.6 * A[0]
+        g = g + hiss * .55 * np.interp(t, [.93, 1.02, 1.12, 1.22], [0, 1, .8, 0]) + puff * .3 * np.interp(t, [.42, .47, .57, .61], [0, 1, 1, 0]) + puff * 1.1 * np.interp(t, [0, .012, .04], [1, 1, 0])
+        out[i:i + N] += np.fft.irfft(z / flat[:, None] * g[:, None], N, axis=0) * w[:, None]
+    return out[:n]
+rng = np.random.default_rng(23)
+x = np.zeros((int(T * 2 * R), 2)); voices = np.zeros_like(x); real = np.zeros_like(x)
+for _ in range(110): y = shouter(); d = np.clip(rng.normal(.03, .02), 0, .09); place(voices, np.stack([y, y], 1), d, rng.lognormal(0, .45), rng.uniform(-.9, .9))
+for i, a, b in ((763807, 1.6, 9.5), (763829, 1.4, 11.8), (763816, 2, 14), (264378, .5, 14)):
+    src = fit(take(i, a, b), 12)
+    for _ in range(5): j = int(rng.uniform(0, 9) * R); place(real, level(shaped(src[j:j + 2 * R]), -15), np.clip(rng.normal(.03, .02), 0, .09), 1, rng.uniform(-.6, .6))
+x = level(voices, -16) + level(real, -17); c = np.zeros_like(x)
+for k in (2, 3): clap(c, k * T / 4, 170, .015); stomp(c, k * T / 4, 2.2)
+save('defense', room(wrap(level(eq(x, [(20, -40), (110, -8), (220, 0), (5000, 0), (12000, -4)]), -15) + level(c, -17)), .3, True), -15, True)
 
 # ---- the floor ----
 save('swish', fade(eq(take(518048, 5.02, 5.42), [(20, -30), (200, -10), (700, 0), (20000, 2)]), .004, .15), -14, rate=80)
@@ -153,4 +189,5 @@ while i < len(sq) - R // 2 and len(spots) < 6:
     if e[i] > .09: a = max(0, i - 500); spots.append(level(fade(eq(sq[a:a + int(.26 * R)], [(20, -60), (700, -20), (1500, 0), (20000, 0)]), .004, .1), -15)); i += int(.4 * R)
     else: i += 200
 save('squeaks', np.concatenate([np.concatenate([s, np.zeros((int(.3 * R) - len(s), 2))]) for s in spots]), -15, rate=80); print('squeaks', len(spots))
+if ONLY: files = {**json.load(open(os.path.join(OUT, 'sounds.json'))), **files}
 json.dump(files, open(os.path.join(OUT, 'sounds.json'), 'w'), indent=1); print('done')
