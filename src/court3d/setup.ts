@@ -16,7 +16,7 @@ export function sceneSetup(world: World, v: LiveView, gameId: number | null, qua
   const people: Record<string, Person> = {};
   for (const side of [v.home, v.away]) for (const lp of side.players) {
     const p = world.players[lp.id];
-    if (p) people[lp.id] = { face: p.face, h: p.heightIn / 12, bulk: Math.min(1, Math.max(0, (p.weightLb / p.heightIn - 2.35) / 0.95)), number: lp.jersey };
+    if (p) people[lp.id] = { face: p.face, h: p.heightIn / 12, bulk: Math.min(1, Math.max(0, (p.weightLb / p.heightIn - 2.35) / 0.95)), number: lp.jersey, name: p.lastName };
   }
   const word = (n: string, nick: string) => (n.length <= 12 ? n : nick).toUpperCase();
   const kit = (s: typeof hs, i: number): Kit => { const u = uniformsFor(s)[i]; return { jersey: u.jersey, trim: u.trim, numbers: u.numbers, word: word(s.short, s.nickname) }; };
