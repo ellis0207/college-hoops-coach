@@ -1,0 +1,73 @@
+{
+ "calm": {
+  "sec": 14.0,
+  "loop": true,
+  "pad": 0.15
+ },
+ "busy": {
+  "sec": 14.0,
+  "loop": true,
+  "pad": 0.15
+ },
+ "roar": {
+  "sec": 14.0,
+  "loop": true,
+  "pad": 0.15
+ },
+ "boo": {
+  "sec": 9.0,
+  "loop": true,
+  "pad": 0.15
+ },
+ "cheer1": {
+  "sec": 4.6
+ },
+ "cheer2": {
+  "sec": 5.0
+ },
+ "erupt1": {
+  "sec": 8.2
+ },
+ "erupt2": {
+  "sec": 8.2
+ },
+ "groan1": {
+  "sec": 3.9
+ },
+ "groan2": {
+  "sec": 3.9
+ },
+ "gasp": {
+  "sec": 3.1
+ },
+ "ooh": {
+  "sec": 3.6
+ },
+ "rise": {
+  "sec": 4.2
+ },
+ "applause": {
+  "sec": 6.4
+ },
+ "defense": {
+  "sec": 2.4,
+  "loop": true,
+  "pad": 0.15
+ },
+ "airball": {
+  "sec": 2.4,
+  "loop": true,
+  "pad": 0.15
+ },
+ "claps": {
+  "sec": 2.4,
+  "loop": true,
+  "pad": 0.15
+ },
+ "swish": {
+  "sec": 0.4
+ },
+ "squeaks": {
+  "sec": 1.8
+ }
+}

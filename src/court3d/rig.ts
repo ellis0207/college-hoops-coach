@@ -19,6 +19,8 @@ const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 /** A frame of a clip, in the clip's own bones. */
 class Frame { turns: THREE.Quaternion[]; root = V(); constructor(n: number) { this.turns = Array.from({ length: n }, Q); } }
 
+export interface Stance { hip: THREE.Vector3; lean: number; twist: number; nod: number; look: number; footL: THREE.Vector3; footR: THREE.Vector3; handL: THREE.Vector3; handR: THREE.Vector3; palmL?: THREE.Vector3; palmR?: THREE.Vector3; elbow?: THREE.Vector3 }
+
 export class Rig {
   readonly turns: THREE.Quaternion[];
   readonly root = V();
@@ -251,6 +253,33 @@ export class Rig {
     const up = (q: V3) => { const v = m(q); v.y += lift; return v; };
     this.hand('r', up(s.handR), fr, w, p.mood === 'arms-crossed' || p.mood === 'despair' ? V(-1, -0.5, 0.1) : undefined);
     this.hand('l', up(s.handL), fl, w, p.mood === 'arms-crossed' || p.mood === 'despair' ? V(1, -0.5, 0.1) : undefined);
+  }
+
+  /** Hold a pose given outright, in meters. Used for the fans, whose moves are worked out once and stored. */
+  strike(s: Stance): void {
+    for (const q of this.turns) q.identity();
+    this.root.copy(s.hip);
+    this.turns[0].setFromAxisAngle(X, s.lean * 0.4).premultiply(tq.setFromAxisAngle(Y, s.twist * 0.3));
+    for (const b of ['spine_01', 'spine_02', 'spine_03']) this.turns[this.at[b]].setFromAxisAngle(X, s.lean * 0.2).multiply(tq.setFromAxisAngle(Y, s.twist * 0.23));
+    this.turns[this.at.neck_01].setFromAxisAngle(X, s.nod * 0.4 - s.lean * 0.35).multiply(tq.setFromAxisAngle(Y, s.look * 0.4));
+    this.turns[this.at.head].setFromAxisAngle(X, s.nod * 0.6 - s.lean * 0.3).multiply(tq.setFromAxisAngle(Y, s.look * 0.6));
+    // Shoulders ride up when the arms do.
+    for (const [sd, h, k] of [['l', s.handL, 1], ['r', s.handR, -1]] as const) { const j = this.joints[this.at[`upperarm_${sd}`]]; const up = Math.max(0, Math.min(1, (h.y - s.hip.y - (j.y - this.joints[0].y) + 0.05) / 0.5)); this.turns[this.at[`clavicle_${sd}`]].setFromAxisAngle(ta.set(0, 0, 1), k * up * 0.42); }
+    this.settle();
+    for (const [sd, f, k] of [['l', s.footL, 1], ['r', s.footR, -1]] as const) {
+      const ankle = this.joints[this.at[`foot_${sd}`]];
+      this.limb(`thigh_${sd}`, `calf_${sd}`, ankle, V(f.x, f.y + ankle.y, f.z), V(k * 0.14, 0.25, 1), 1);
+      this.setTurn(this.at[`foot_${sd}`], Q().setFromAxisAngle(Y, k * 0.2)); this.settle();
+    }
+    this.hand('r', s.handR, s.palmR ?? null, 1, s.elbow ? V(-s.elbow.x, s.elbow.y, s.elbow.z) : undefined);
+    this.hand('l', s.handL, s.palmL ?? null, 1, s.elbow);
+    this.fingers(false);
+    this.settle();
+  }
+  /** The matrix that carries a bone's skin from the plain body to this pose: three rows of four. */
+  skin(i: number, out: Float32Array, o: number): void {
+    const j = this.joints[i]; m1.makeRotationFromQuaternion(this.g[i]); const e = m1.elements, p = this.p[i];
+    for (let r = 0; r < 3; r++) { const a = e[r], b = e[4 + r], c = e[8 + r]; out[o + r * 4] = a; out[o + r * 4 + 1] = b; out[o + r * 4 + 2] = c; out[o + r * 4 + 3] = p.getComponent(r) - (a * j.x + b * j.y + c * j.z); }
   }
 
   private fingers(ball: boolean): void {

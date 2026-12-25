@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { FaceParams } from '../core/types';
 import { Rng, clamp, hashString } from '../core/rng';
 import { buildBanners, buildBoard, buildFloor, buildHoop, buildLights, buildSidelines, buildStands, moveNet, tex, type Hoop, type Site } from './arena';
-import { buildCrowd } from './crowd';
+import { Crowd } from './crowd';
+import type { FanKit } from './fans';
+import type { Room } from './mood';
 import type { Cast } from './body';
 import { Figure, twinOf } from './figure';
 import { Picture, arenaLight } from './render';
@@ -54,13 +56,12 @@ export class CourtScene {
   /** What the polished floor cannot mirror: itself. */
   private ground: THREE.Object3D[];
   private netPull = [0, 0];
-  private crowdUniforms = { uTime: { value: 0 }, uHome: { value: 0.1 }, uAway: { value: 0.05 } };
+  private crowd: Crowd;
   private board: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; t: THREE.CanvasTexture; cg: CanvasRenderingContext2D; ct: THREE.CanvasTexture; last: string };
   private focus = new THREE.Vector3(0, 3, 0);
   private look = new THREE.Vector3(0, 3, 0);
   private lastCam = '';
   private lens = { focus: 60, blur: 0 };
-  private noise = { home: 0.1, away: 0.05 };
   private setup: SceneSetup;
   private shadows: boolean;
   /** Things hanging over the floor, which the overhead camera looks past. */
@@ -69,7 +70,7 @@ export class CourtScene {
 
   private cast: Cast;
 
-  constructor(target: HTMLCanvasElement, cast: Cast, setup: SceneSetup) {
+  constructor(target: HTMLCanvasElement, cast: Cast, fans: FanKit, setup: SceneSetup) {
     this.cast = cast;
     this.setup = setup;
     this.shadows = setup.quality !== 'low';
@@ -88,7 +89,7 @@ export class CourtScene {
     this.ground = buildFloor(site, this.picture.floorUniforms);
     this.board = this.scoreboard();
     this.hoops = [buildHoop(site, 1, this.board.ct), buildHoop(site, -1, this.board.ct)];
-    buildCrowd(site, buildStands(site), this.crowdUniforms);
+    this.crowd = new Crowd(site, buildStands(site), cast, fans);
     buildSidelines(site);
     this.sidelines();
     this.hung.push(...buildBoard(site, this.board.t));
@@ -262,27 +263,13 @@ export class CourtScene {
     return { mood, age };
   }
 
-  /** How loud the building is, 0 to 1, for each set of fans. The sound uses the same number. */
-  excitement(marks: Mark[], t: number, base: number): { home: number; away: number } {
-    const lift = { home: base, away: base * 0.5 };
-    for (const m of marks) {
-      const a = t - m.t;
-      if (a < 0 || a > 4 || !m.side) continue;
-      const size = m.kind === 'dunk' || m.kind === 'final' ? 1 : m.kind === 'three' || m.kind === 'block' ? 0.7 : m.kind === 'made' ? 0.35 : m.kind === 'steal' ? 0.45 : m.kind === 'turnover' ? 0.3 : 0;
-      const who = m.kind === 'turnover' ? (m.side === 'home' ? 'away' : 'home') : m.side;
-      const v = (size + (m.big ? 0.2 : 0)) * Math.exp(-a * 0.9);
-      lift[who] = Math.max(lift[who], Math.min(1, base * 0.6 + v));
-    }
-    return lift;
-  }
-
-  /** Draw the script at time t. dt is how much time passed since the last frame, for smoothing. */
-  frame(s: Script, t: number, dt: number, wall: number, base: number, shot: Shot): void {
+  /** Draw the script at time t, with the crowd in the mood it is in. dt is how much time passed since the last frame, for smoothing. */
+  frame(s: Script, t: number, dt: number, wall: number, room: Room, shot: Shot): void {
     const b = this.ballPoint(s, t, t);
     const seg = ballSeg(s, t);
     const seen = new Set<string>();
     const k = 1 - Math.exp(-dt * 11);
-    const room = this.spread(s, t, dt, seg && 'id' in seg ? seg.id : null);
+    const gap = this.spread(s, t, dt, seg && 'id' in seg ? seg.id : null);
     for (const tr of s.tracks) {
       if (!this.setup.people[tr.id]) continue;
       const f = this.figureOf(tr);
@@ -293,13 +280,13 @@ export class CourtScene {
       const want = benchward ? 0 : this.facing(s, tr, t, p);
       f.yaw = dt > 0.4 || p.act === 'jumper' ? want : turn(f.yaw, want, k);
       const has = seg && (seg.kind === 'hold' || seg.kind === 'dribble') && seg.id === tr.id;
-      const shift = room.get(tr.id)!; const dx = b.x - p.x - shift.x, dz = b.z - p.z - shift.z;
+      const shift = gap.get(tr.id)!; const dx = b.x - p.x - shift.x, dz = b.z - p.z - shift.z;
       const local: V3 | null = has ? { x: dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw), y: b.y, z: dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw) } : null;
       const along = p.speed > 0.5 ? (p.vx * Math.sin(f.yaw) + p.vz * Math.cos(f.yaw)) / p.speed : 1;
       const across = p.speed > 0.5 ? (p.vx * Math.cos(f.yaw) - p.vz * Math.sin(f.yaw)) / p.speed : 0;
       const close = Math.abs(p.x - s.attack * RIM_X) < 32;
       f.set({ h: f.h, act: p.act, phase: p.phase, sec: p.sec, len: p.len, speed: p.speed, stride: 0, along, across, guard: tr.side !== s.offense && close && p.speed < 12, ball: local, time: wall }, dt, this.glance(p.x, p.z, f.yaw, b));
-      const o = room.get(tr.id)!;
+      const o = gap.get(tr.id)!;
       f.group.position.set(p.x + o.x, 0, p.z + o.z);
       f.group.rotation.y = f.yaw;
     }
@@ -349,10 +336,7 @@ export class CourtScene {
       const over = s.marks.some((m) => (m.kind === 'buzzer' || m.kind === 'final') && t >= m.t && t - m.t < 3);
       this.hoops[i].light.color.set('#FF2010').multiplyScalar(over ? 6 : 0.02);
     }
-    const e = this.excitement(s.marks, t, base);
-    const ease = 1 - Math.exp(-dt * 5);
-    this.noise.home += (e.home - this.noise.home) * ease; this.noise.away += (e.away - this.noise.away) * ease;
-    this.crowdUniforms.uTime.value = wall; this.crowdUniforms.uHome.value = this.noise.home; this.crowdUniforms.uAway.value = this.noise.away;
+    this.crowd.step(room, t, dt, wall);
     this.aim(s, b, dt, shot, wall);
     this.picture.render(this.scene, this.camera, { hide: this.ground, skip: [], focus: this.lens.focus, blur: this.lens.blur, time: wall });
   }
