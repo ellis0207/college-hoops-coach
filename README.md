@@ -8,6 +8,7 @@ Personal hobby project. Planning docs live in the Claude project (General Plan, 
 ```bash
 npm install
 npm run dev      # open the printed localhost URL
+# with the dev server running, /lab.html shows any 3D game moment (see src/court3d/lab.ts)
 npm test         # data checks, world generation, saves, hidden-rating guard
 npm run build    # production build into dist/
 ```
