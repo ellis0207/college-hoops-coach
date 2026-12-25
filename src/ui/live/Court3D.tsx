@@ -3,6 +3,7 @@ import type { LiveView } from '../../sim/types';
 import { rivalHeat } from '../../media/bonds';
 import { gameById } from '../../season/tourneys';
 import { sceneSetup } from '../../court3d/setup';
+import { loadCast, type Cast } from '../../court3d/body';
 import { CourtScene, type Shot } from '../../court3d/scene';
 import { buildScript, clockAt, shownAt, type Carry, type Script } from '../../court3d/script';
 import { ArenaSound, restingNoise } from '../../court3d/sound';
@@ -31,8 +32,11 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
   const engine = useRef<{ again: () => void } | null>(null);
   const seed = live?.seed;
 
+  const [ready, setReady] = useState(false);
+
   useEffect(() => {
     const box = host.current!;
+    const begin = (cast: Cast): (() => void) => {
     const w = world!;
     const first = now.current.v;
     const setup = sceneSetup(w, first, live!.gameId, quality);
@@ -41,7 +45,8 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
     el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'The game in 3D');
     box.prepend(el);
     let scene: CourtScene;
-    try { scene = new CourtScene(el, setup); } catch (e) { el.remove(); now.current.onFail(e instanceof Error ? e.message : String(e)); return; }
+    try { scene = new CourtScene(el, cast, setup); } catch (e) { el.remove(); now.current.onFail(e instanceof Error ? e.message : String(e)); return () => {}; }
+    setReady(true);
     const sound = new ArenaSound();
     const size = () => scene.setSize(box.clientWidth, box.clientHeight);
     size();
@@ -129,12 +134,18 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
     };
     raf = requestAnimationFrame((ts) => { stamp = ts; loop(ts); });
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); sound.stop(); scene.dispose(); el.remove(); engine.current = null; };
+    };
+    let stop = () => {};
+    let gone = false;
+    loadCast().then((cast) => { if (!gone) stop = begin(cast); }).catch((e) => { if (!gone) now.current.onFail(e instanceof Error ? e.message : String(e)); });
+    return () => { gone = true; stop(); };
     // Rebuilt only for a new game or a new quality setting; everything else is read through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, quality]);
 
   return (
     <div className="court3d" ref={host}>
+      {!ready && <p className="court3d-wait">The teams are coming out.</p>}
       {replaying ? <div className="replay-tag"><strong>Replay</strong><span>{replaying}</span></div> : <button className="replay-btn" onClick={() => engine.current?.again()}>Replay</button>}
     </div>
   );

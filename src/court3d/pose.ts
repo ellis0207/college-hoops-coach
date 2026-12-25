@@ -22,6 +22,13 @@ export interface PoseIn {
   /** Ball position in his own space, when he has it. */
   ball: V3 | null;
   mood?: Mood;
+  /** Speed to his left, -1 to 1. */
+  across?: number;
+  /** Seconds into the act, and how long it lasts. */
+  sec?: number;
+  len?: number;
+  /** Uses the second recorded jump shot. */
+  twin?: boolean;
   time: number;
 }
 export interface Pose { hipY: number; lean: number; sway: number; footL: V3; footR: V3; handL: V3; handR: V3; head: number; toe: number }

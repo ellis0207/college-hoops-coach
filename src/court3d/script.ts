@@ -18,6 +18,8 @@ export const HALF_L = 47;
 export const HALF_W = 25;
 export const BENCH_Z = -30;
 const BALL_R = 0.39;
+/** When the ball leaves the hand, in seconds from the start of the act. The recorded shots are lined up with these. */
+export const RELEASE = { jumper: 0.55, layup: 0.6, dunk: 0.6, freethrow: 0.8, hook: 0.5 } as const;
 
 export type SideKey = 'home' | 'away';
 export interface Pt { x: number; z: number }
@@ -316,7 +318,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
       const a = shotAct(e);
       const from = t;
       const r = rim();
-      act(id, a, t - (a === 'dunk' ? 0.55 : 0.4), t + 0.55);
+      act(id, a, t - RELEASE[a as keyof typeof RELEASE], t + (a === 'hook' ? 0.5 : 0.8));
       const guard = sorted(other(off))[sorted(off).indexOf(id)];
       if (guard && !isZone((off === 'home' ? v.away : v.home).defense)) act(guard, 'block', t - 0.15, t + 0.45);
       const d = dist(at[id], r);
@@ -338,7 +340,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
     } else if (e.kind === 'block') {
       const id = shooterId!;
       const b = e.who!;
-      act(id, e.shot === 'mid' ? 'jumper' : 'layup', t - 0.4, t + 0.5);
+      { const a = e.shot === 'mid' ? 'jumper' : 'layup'; act(id, a, t - RELEASE[a], t + 0.8); }
       const p = at[id];
       go(b, { x: p.x + dir * 1.8, z: p.z * 0.8 }, Math.max(lastKey(b).t, t - 0.6), t, 30);
       act(b, 'block', t - 0.3, t + 0.5);
@@ -429,7 +431,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
       holder = id;
       const wait = 0.9 * clamp(dead * 1.4, 0.35, 1);
       hold(t + wait, false);
-      act(id, 'freethrow', t + wait - 0.35, t + wait + 0.6);
+      act(id, 'freethrow', t + wait - RELEASE.freethrow, t + wait + 0.8);
       const made = e.kind === 'ft-made';
       const r = rim();
       const lip = made ? r : { x: r.x + rng.range(-0.5, 0.5), y: RIM_Y + 0.4, z: rng.range(-0.6, 0.6) };
@@ -500,7 +502,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
 
 // ---------------- reading a script ----------------
 
-export interface PlayerState extends Pt { vx: number; vz: number; speed: number; act: Act | null; phase: number }
+export interface PlayerState extends Pt { vx: number; vz: number; speed: number; act: Act | null; phase: number; sec: number; len: number }
 
 export function playerAt(tr: Track, t: number): PlayerState {
   const k = tr.keys;
@@ -518,9 +520,9 @@ export function playerAt(tr: Track, t: number): PlayerState {
     vx = (b.x - a.x) * de; vz = (b.z - a.z) * de;
   }
   let act: Act | null = null;
-  let phase = 0;
-  for (const c of tr.acts) if (t >= c.t0 && t <= c.t1) { act = c.act; phase = (t - c.t0) / (c.t1 - c.t0); }
-  return { x, z, vx, vz, speed: Math.hypot(vx, vz), act, phase };
+  let phase = 0, sec = 0, len = 0;
+  for (const c of tr.acts) if (t >= c.t0 && t <= c.t1) { act = c.act; sec = t - c.t0; len = c.t1 - c.t0; phase = sec / len; }
+  return { x, z, vx, vz, speed: Math.hypot(vx, vz), act, phase, sec, len };
 }
 
 /** The part of the script under way: who has it, or where it is in the air. */

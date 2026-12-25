@@ -3,16 +3,18 @@ import type { FaceParams } from '../core/types';
 import { Rng, clamp, hashString } from '../core/rng';
 import { buildBanners, buildBoard, buildFloor, buildHoop, buildLights, buildSidelines, buildStands, moveNet, tex, type Hoop, type Site } from './arena';
 import { buildCrowd } from './crowd';
-import { Figure, type Outfit } from './figure';
+import type { Cast } from './body';
+import { Figure, twinOf } from './figure';
 import { Picture, arenaLight } from './render';
-import { DISPLAY, canvas, inkOn, paintJersey, paintStripes, paintTop, type FloorLook, type Kit } from './paint';
-import { ballInHand, pose, type Mood, type V3 } from './pose';
+import { DISPLAY, canvas, inkOn, paintJersey, type FloorLook, type Kit } from './paint';
+import { shotBall } from './rig';
+import { ballInHand, type Mood, type V3 } from './pose';
 import type { Camera } from '../ui/live/cameras';
 import { HALF_L, RIM_X, ballSeg, benchSpot, coachSpot, flight, playerAt, type Mark, type P3, type Script, type SideKey, type Track } from './script';
 
 /** The arena: floor, stands, crowd, benches, lights, players and cameras (5.16-5.18, 5.20). */
 
-export interface Person { face: FaceParams; h: number; bulk: number; number: number }
+export interface Person { face: FaceParams; h: number; bulk: number; number: number; name: string }
 export interface SceneSetup {
   floor: FloorLook;
   logo: string | null;
@@ -65,7 +67,10 @@ export class CourtScene {
   private hung: THREE.Object3D[] = [];
   private disposables: { dispose: () => void }[] = [];
 
-  constructor(target: HTMLCanvasElement, setup: SceneSetup) {
+  private cast: Cast;
+
+  constructor(target: HTMLCanvasElement, cast: Cast, setup: SceneSetup) {
+    this.cast = cast;
     this.setup = setup;
     this.shadows = setup.quality !== 'low';
     this.renderer = new THREE.WebGLRenderer({ canvas: target, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -107,10 +112,10 @@ export class CourtScene {
     const s = this.setup;
     const p = s.people[id];
     const k = s.kits[side];
-    const top = tex(paintJersey(k, p.number));
+    const top = tex(paintJersey(k, p.number, p.name));
     this.jerseys.push(top);
     const shoes = [k.trim, '#F4F4F4', '#17191E', '#F4F4F4'][hashString(`shoe:${id}`) % 4];
-    const f = new Figure({ h: p.h, bulk: p.bulk, face: p.face, id, shadow: this.shadows, outfit: { kind: 'player', top, legs: k.jersey, trim: k.trim, shoes } });
+    const f = new Figure(this.cast, { h: p.h, bulk: p.bulk, face: p.face, id, shadow: this.shadows, outfit: { kind: 'player', top, legs: k.jersey, trim: k.trim, shoes } });
     f.group.visible = false;
     this.scene.add(f.group);
     this.figures.set(id, f);
@@ -127,16 +132,15 @@ export class CourtScene {
       const h0 = hashString(`${s.seed}:${side}`);
       if (face) {
         const polo = h0 % 3 === 0;
-        const top = tex(paintTop(polo ? 'polo' : 'suit', polo ? c[0] : suits[h0 % 4], polo ? inkOn(c[0], c[1]) : c[0])); this.jerseys.push(top);
-        const outfit: Outfit = { kind: 'coach', top, sleeves: polo ? c[0] : suits[h0 % 4], legs: polo ? '#2B2F38' : suits[h0 % 4], trim: c[1], shoes: '#17130F', longSleeves: !polo || h0 % 2 === 0 };
-        const f = new Figure({ h: 6 + ((h0 >> 3) % 5) / 12, bulk: face.build, face, id: `coach:${side}`, shadow: this.shadows, outfit });
+        
+        const f = new Figure(this.cast, { h: 6 + ((h0 >> 3) % 5) / 12, bulk: face.build, face, id: `coach:${side}`, shadow: this.shadows, outfit: { kind: 'coach', suit: !polo, top: polo ? c[0] : suits[h0 % 4], legs: '#2B2F38', trim: polo ? inkOn(c[0], c[1]) : c[0], shoes: '#17130F' } });
         this.scene.add(f.group);
         this.coaches[side] = f;
       }
       for (let i = 0; i < 2; i++) {
         const r = new Rng(`aide:${s.seed}:${side}:${i}`);
         const fp: FaceParams = { shape: r.next(), jaw: r.next(), skin: r.int(0, 7), hairStyle: r.int(1, 3), hairColor: r.int(0, 3), hairline: r.next(), facialHair: r.int(0, 4), eyebrows: 0.5, eyes: 0.5, nose: 0.5, mouth: 0.5, ears: 0.5, glasses: 0, age: 38, build: r.next() };
-        const f = new Figure({ h: 6.1, bulk: 0.5, face: fp, id: `aide:${side}${i}`, shadow: this.shadows, outfit: { kind: 'staff', top: c[0], sleeves: c[0], legs: '#2B2F38', trim: c[1], shoes: '#E8E8E8', longSleeves: true } });
+        const f = new Figure(this.cast, { h: 6.1, bulk: 0.5, face: fp, id: `aide:${side}${i}`, shadow: this.shadows, outfit: { kind: 'staff', top: c[0], legs: '#2B2F38', trim: inkOn(c[0], c[1]), shoes: '#E8E8E8' } });
         const b = benchSpot(side, i);
         this.scene.add(f.group);
         this.aides.push({ f, side, x: b.x, z: b.z });
@@ -146,12 +150,10 @@ export class CourtScene {
   }
 
   private officials(): void {
-    const t = tex(paintStripes()); t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
-    this.jerseys.push(t);
     for (let i = 0; i < 3; i++) {
       const r = new Rng(`ref:${this.setup.seed}:${i}`);
       const face: FaceParams = { shape: r.next(), jaw: r.next(), skin: r.int(0, 7), hairStyle: r.int(0, 3), hairColor: r.pick([0, 1, 7]), hairline: r.next(), facialHair: 0, eyebrows: 0.5, eyes: 0.5, nose: 0.5, mouth: 0.5, ears: 0.5, glasses: 0, age: 46, build: 0.4 };
-      const f = new Figure({ h: 5.95 + r.next() * 0.3, bulk: 0.4, face, id: `ref${i}`, shadow: this.shadows, outfit: { kind: 'ref', top: t, sleeves: '#24272E', legs: '#16181D', trim: '#FFFFFF', shoes: '#101114' } });
+      const f = new Figure(this.cast, { h: 5.95 + r.next() * 0.3, bulk: 0.4, face, id: `ref${i}`, shadow: this.shadows, outfit: { kind: 'ref', top: '#FFFFFF', legs: '#16181D', trim: '#FFFFFF', shoes: '#101114' } });
       this.scene.add(f.group);
       this.refs.push({ f, x: i * 10 - 10, z: 22 });
     }
@@ -207,8 +209,10 @@ export class CourtScene {
     const p = playerAt(tr, t);
     const h = this.setup.people[tr.id].h;
     const yaw = this.facing(s, tr, t, p);
-    const b = ballInHand(p.act, p.phase, h, dribble, clock, p.speed);
-    return { x: p.x + b.x * Math.cos(yaw) + b.z * Math.sin(yaw), y: b.y, z: p.z - b.x * Math.sin(yaw) + b.z * Math.cos(yaw) };
+    const shot = p.act === 'jumper' || p.act === 'layup' || p.act === 'dunk' || p.act === 'freethrow' ? p.act : null;
+    const b = shot ? shotBall(this.cast, shot, p.sec, h, this.figureOf(tr).k, twinOf(tr.id)) : ballInHand(p.act, p.phase, h, dribble, clock, p.speed);
+    const o = this.nudge.get(tr.id) ?? { x: 0, z: 0 };
+    return { x: p.x + o.x + b.x * Math.cos(yaw) + b.z * Math.sin(yaw), y: b.y, z: p.z + o.z - b.x * Math.sin(yaw) + b.z * Math.cos(yaw) };
   }
 
   private facing(s: Script, tr: Track, t: number, p: ReturnType<typeof playerAt>): number {
@@ -217,6 +221,7 @@ export class CourtScene {
     const rimX = s.attack * RIM_X;
     if (p.act && ['jumper', 'layup', 'dunk', 'hook', 'freethrow'].includes(p.act)) return yawTo((p.x > 0 ? RIM_X : -RIM_X) - p.x, -p.z);
     if (p.act === 'huddle') return yawTo((tr.side === 'home' ? -19 : 19) - p.x, -25.5 - p.z);
+    if (p.act === 'block' || p.act === 'rebound') return yawTo(this.ballAt.x - p.x, this.ballAt.z - p.z);
     if (p.act === 'cheer') return yawTo(-p.x * 0.2, 60 - p.z);
     const guard = !offense && p.speed < 15 && Math.abs(p.x - rimX) < 34;
     if (p.speed > 4 && !guard) return yawTo(p.vx, p.vz);
@@ -277,23 +282,25 @@ export class CourtScene {
     const seg = ballSeg(s, t);
     const seen = new Set<string>();
     const k = 1 - Math.exp(-dt * 11);
+    const room = this.spread(s, t, dt, seg && 'id' in seg ? seg.id : null);
     for (const tr of s.tracks) {
       if (!this.setup.people[tr.id]) continue;
-      const f = this.figures.get(tr.id) ?? this.wear(tr.side, tr.id);
+      const f = this.figureOf(tr);
       const p = playerAt(tr, t);
       seen.add(tr.id);
       const benchward = p.z < -26 && p.speed < 0.2 && !p.act;
       f.group.visible = true;
       const want = benchward ? 0 : this.facing(s, tr, t, p);
       f.yaw = dt > 0.4 || p.act === 'jumper' ? want : turn(f.yaw, want, k);
-      f.stride += p.speed * dt * (Math.PI / (0.42 * f.h)) * 0.5;
       const has = seg && (seg.kind === 'hold' || seg.kind === 'dribble') && seg.id === tr.id;
-      const dx = b.x - p.x, dz = b.z - p.z;
+      const shift = room.get(tr.id)!; const dx = b.x - p.x - shift.x, dz = b.z - p.z - shift.z;
       const local: V3 | null = has ? { x: dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw), y: b.y, z: dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw) } : null;
       const along = p.speed > 0.5 ? (p.vx * Math.sin(f.yaw) + p.vz * Math.cos(f.yaw)) / p.speed : 1;
+      const across = p.speed > 0.5 ? (p.vx * Math.cos(f.yaw) - p.vz * Math.sin(f.yaw)) / p.speed : 0;
       const close = Math.abs(p.x - s.attack * RIM_X) < 32;
-      f.set(pose({ h: f.h, act: p.act, phase: p.phase, speed: p.speed, stride: f.stride, along, guard: tr.side !== s.offense && close && p.speed < 12, ball: local, time: wall + f.stride * 0.01 }));
-      f.group.position.set(p.x, 0, p.z);
+      f.set({ h: f.h, act: p.act, phase: p.phase, sec: p.sec, len: p.len, speed: p.speed, stride: 0, along, across, guard: tr.side !== s.offense && close && p.speed < 12, ball: local, time: wall }, dt, this.glance(p.x, p.z, f.yaw, b));
+      const o = room.get(tr.id)!;
+      f.group.position.set(p.x + o.x, 0, p.z + o.z);
       f.group.rotation.y = f.yaw;
     }
     // The bench, coaches and staff.
@@ -306,7 +313,7 @@ export class CourtScene {
         f.group.visible = n < 9;
         const spot = benchSpot(side, n++);
         f.yaw = turn(f.yaw, clamp(yawTo(b.x - spot.x, b.z - spot.z), -1.1, 1.1) * 0.5, dt > 0.4 ? 1 : k * 0.3);
-        f.set(pose({ h: f.h, act: null, phase: 0, speed: 0, stride: 0, along: 1, guard: false, ball: null, mood: mood === 'sit-cheer' && (i + side.length) % 3 === 2 ? 'sit' : mood, time: wall + i * 0.4 }));
+        f.set({ h: f.h, act: null, phase: 0, speed: 0, stride: 0, along: 1, guard: false, ball: null, mood: mood === 'sit-cheer' && (i + side.length) % 3 === 2 ? 'sit' : mood, time: wall + i * 0.4 }, dt, this.glance(spot.x, spot.z, f.yaw, b));
         f.group.position.set(spot.x, 0, spot.z + (mood === 'sit-cheer' ? 0.5 : 0)); f.group.rotation.y = f.yaw;
       });
       const c = this.coaches[side];
@@ -319,14 +326,13 @@ export class CourtScene {
         const step = clamp(tx - (c.group.position.x || tx), -5 * dt, 5 * dt);
         const x = dt > 0.4 ? tx : (c.group.position.x || tx) + step;
         const speed = dt > 0 && dt <= 0.4 ? Math.abs(step) / dt : 0;
-        c.stride += speed * dt * 1.2;
         const idle = ((Math.floor(wall / 7) + (side === 'home' ? 0 : 1)) % 2 === 0 ? 'arms-crossed' : 'stand') as Mood;
         c.yaw = turn(c.yaw, speed > 2.4 ? yawTo(step, 0.3) : yawTo(b.x - x, b.z - z), dt > 0.4 ? 1 : k * 0.5);
-        c.set(pose({ h: c.h, act: null, phase: 0, speed, stride: c.stride, along: 1, guard: false, ball: null, mood: m.mood === 'stand' ? (speed > 1.2 ? undefined : idle) : m.mood, time: wall }));
+        c.set({ h: c.h, act: null, phase: 0, speed, stride: 0, along: 1, guard: false, ball: null, mood: m.mood === 'stand' ? (speed > 1.2 ? undefined : idle) : m.mood, time: wall }, dt, this.glance(x, z, c.yaw, b));
         c.group.position.set(x, 0, z); c.group.rotation.y = c.yaw;
       }
     }
-    for (const a of this.aides) { a.f.set(pose({ h: a.f.h, act: null, phase: 0, speed: 0, stride: 0, along: 1, guard: false, ball: null, mood: 'sit', time: wall + a.x })); a.f.yaw = clamp(yawTo(b.x - a.x, b.z - a.z), -1, 1) * 0.6; a.f.group.position.set(a.x, 0, a.z); a.f.group.rotation.y = a.f.yaw; }
+    for (const a of this.aides) { a.f.set({ h: a.f.h, act: null, phase: 0, speed: 0, stride: 0, along: 1, guard: false, ball: null, mood: 'sit', time: wall + a.x }, dt, this.glance(a.x, a.z, a.f.yaw, b)); a.f.yaw = clamp(yawTo(b.x - a.x, b.z - a.z), -1, 1) * 0.6; a.f.group.position.set(a.x, 0, a.z); a.f.group.rotation.y = a.f.yaw; }
     this.moveRefs(s, t, dt, b);
 
     // The ball, spinning backward in the air.
@@ -351,6 +357,27 @@ export class CourtScene {
     this.picture.render(this.scene, this.camera, { hide: this.ground, skip: [], focus: this.lens.focus, blur: this.lens.blur, time: wall });
   }
 
+  private nudge = new Map<string, { x: number; z: number }>();
+  /** The script lets people stand in the same spot. Shoulders do not, so whoever is not playing the ball gives way. */
+  private spread(s: Script, t: number, dt: number, holder: string | null): Map<string, { x: number; z: number }> {
+    const here = s.tracks.filter((tr) => this.setup.people[tr.id]).map((tr) => { const p = playerAt(tr, t); const firm = tr.id === holder || (p.act && ['jumper', 'layup', 'dunk', 'hook', 'freethrow', 'rebound'].includes(p.act)); return { id: tr.id, x: p.x, z: p.z, ox: p.x, oz: p.z, firm }; });
+    const GAP = 2.7;
+    for (let n = 0; n < 4; n++) for (let i = 0; i < here.length; i++) for (let j = i + 1; j < here.length; j++) {
+      const a = here[i], b = here[j]; let dx = b.x - a.x, dz = b.z - a.z; let d = Math.hypot(dx, dz);
+      if (d >= GAP || (a.firm && b.firm)) continue;
+      if (d < 0.05) { dx = 0.7; dz = i % 2 ? 0.7 : -0.7; d = 1; }
+      const push = (GAP - Math.min(GAP, d)) / d; const wa = a.firm ? 0 : b.firm ? 1 : 0.5;
+      a.x -= dx * push * wa; a.z -= dz * push * wa; b.x += dx * push * (1 - wa); b.z += dz * push * (1 - wa);
+    }
+    const k = dt > 0.4 ? 1 : 1 - Math.exp(-dt * 7);
+    for (const h of here) { const o = this.nudge.get(h.id) ?? { x: h.x - h.ox, z: h.z - h.oz }; o.x += (h.x - h.ox - o.x) * k; o.z += (h.z - h.oz - o.z) * k; this.nudge.set(h.id, o); }
+    return this.nudge;
+  }
+
+  private figureOf(tr: Track): Figure { return this.figures.get(tr.id) ?? this.wear(tr.side, tr.id); }
+  /** How far his head has to turn to watch the ball. */
+  private glance(x: number, z: number, yaw: number, b: P3): number { const d = yawTo(b.x - x, b.z - z) - yaw; return Math.atan2(Math.sin(d), Math.cos(d)); }
+
   private sides = new Map<string, SideKey>();
   private sideOf(id: string): SideKey {
     let s = this.sides.get(id);
@@ -368,9 +395,8 @@ export class CourtScene {
       const v = dt > 0.4 ? d / dt : Math.min(d * 2.2, 17);
       if (d > 0.4) { r.x += (dx / d) * v * dt; r.z += (dz / d) * v * dt; }
       const speed = dt > 0.4 || d <= 0.4 ? 0 : v;
-      r.f.stride += speed * dt * 0.62;
       r.f.yaw = turn(r.f.yaw, speed > 6 ? yawTo(dx, dz) : yawTo(b.x - r.x, b.z - r.z), Math.min(1, dt * 8));
-      r.f.set(pose({ h: r.f.h, act: null, phase: 0, speed, stride: r.f.stride, along: 1, guard: false, ball: null, mood: call && i === Math.floor(call.t * 7) % 3 && speed < 5 ? 'whistle' : undefined, time: t }));
+      r.f.set({ h: r.f.h, act: null, phase: 0, speed, stride: 0, along: 1, guard: false, ball: null, mood: call && i === Math.floor(call.t * 7) % 3 && speed < 5 ? 'whistle' : undefined, time: t + i }, dt, this.glance(r.x, r.z, r.f.yaw, b));
       r.f.group.position.set(r.x, 0, r.z); r.f.group.rotation.y = r.f.yaw;
     });
   }
@@ -406,6 +432,16 @@ export class CourtScene {
     const soft: Partial<Record<Shot['camera'], number>> = { 'cut-coach': 1, replay: 0.35, sideline: 0.12, baseline: 0.1 };
     this.lens.blur = soft[shot.camera] ?? 0;
     this.lens.focus = shot.camera === 'cut-coach' ? cam.position.distanceTo(this.look) : Math.max(8, cam.position.distanceTo(new THREE.Vector3(b.x, 4, b.z)));
+  }
+
+  /** Look from anywhere, for checking the art (lab.ts). who: follow this person. */
+  peek(from: [number, number, number], at: [number, number, number], fov: number, who?: string): void {
+    const g = who === 'coach' ? this.coaches.home?.group : who === 'ref' ? this.refs[0].f.group : who ? this.figures.get(who)?.group : undefined;
+    const cam = this.camera; cam.fov = fov; cam.updateProjectionMatrix();
+    const o = g ? g.position : new THREE.Vector3(); const y = g ? g.rotation.y : 0;
+    const turnBy = (v: [number, number, number]) => new THREE.Vector3(...v).applyAxisAngle(new THREE.Vector3(0, 1, 0), y).add(o);
+    cam.position.copy(turnBy(from)); cam.lookAt(turnBy(at));
+    this.picture.render(this.scene, cam, { hide: this.ground, skip: [], focus: 10, blur: 0, time: 1 });
   }
 
   dispose(): void {

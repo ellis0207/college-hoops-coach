@@ -25,7 +25,7 @@ npm run build    # production build into dist/
 | `src/career/` | Coaching career: creating your coach, the coaching carousel, contracts and offers, staff, the athletic department, meetings, legacy and the Hall of Fame, achievements and challenges (`feats.ts`). `tick.ts` runs it day by day; `effects.ts` is where it touches games and recruiting. |
 | `src/media/` | Headlines, press conferences, the social feed, awards, rivalries, coach relationships, storylines and reputations. `tick.ts` runs it day by day; `lines.ts` and `questions.ts` hold the writing. |
 | `src/league/` | The changing sport: realignment, the rulebook, programs coming and going, NCAA cases and penalties. |
-| `src/court3d/` | The 3D telecast: `script.ts` turns play-by-play into movement, `pose.ts` and `figure.ts` are the players, `scene.ts` the arena and cameras, `sound.ts` the crowd. It only reads what the sim did, and loads the first time a game needs it. |
+| `src/court3d/` | The 3D telecast: `script.ts` turns play-by-play into movement, `body.ts` shapes and dresses each person, `rig.ts` moves them, `scene.ts` the arena and cameras, `sound.ts` the crowd. It only reads what the sim did, and loads the first time a game needs it. |
 | `src/tutorial/` | Tutorial lessons. Each one builds a throwaway world. |
 | `src/save/` | IndexedDB save slots, autosave, file export and import, CSV export. |
 | `src/worker/` | World generation in a Web Worker. |
@@ -36,3 +36,7 @@ npm run build    # production build into dist/
 - **Hidden truth, visible signals.** Ratings, potential, skills, prestige and moods are stored as numbers but the UI never prints them. Go through `src/core/describe.ts`. A test fails if those descriptions ever contain digits.
 - **Data-driven and swappable.** No code names a specific school or coach.
 - **Seeded.** A world seed always produces the same world.
+
+## Where the 3D people come from
+
+The bodies, hair, clothes and skin are built with [MPFB](https://static.makehumancommunity.org/mpfb.html) from MakeHuman's CC0 assets (`scripts/people/build_people.py`). The motion comes from the CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, which was created with funding from NSF EIA-0196217 (`scripts/people/clips.mjs`). Both scripts are run by hand; the game only loads what they wrote to `src/court3d/people/`.

@@ -2,6 +2,7 @@ import { generateWorld } from '../gen/world';
 import { runGame } from '../sim/engine';
 import { prepareTeam } from '../sim/prep';
 import type { LiveView } from '../sim/types';
+import { loadCast } from './body';
 import { CourtScene, type Shot } from './scene';
 import { sceneSetup } from './setup';
 import { buildScript, type Carry, type Script } from './script';
@@ -26,7 +27,7 @@ for (let n = it.next(); !n.done && scripts.length < Number(q.get('n') ?? 40); n 
   prev = { ...v };
 }
 const canvas = document.querySelector('canvas')!;
-const scene = new CourtScene(canvas, sceneSetup(world, first!, null, (q.get('q') ?? 'high') as 'high'));
+const scene = new CourtScene(canvas, await loadCast(), sceneSetup(world, first!, null, (q.get('q') ?? 'high') as 'high'));
 const size = () => scene.setSize(innerWidth, innerHeight);
 size(); addEventListener('resize', size);
 scene.setBoard({ name: 'Kansas', score: 41, fouls: 4 }, { name: 'Duke', score: 38, fouls: 6 }, '7:42', '2ND');
