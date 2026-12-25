@@ -1,140 +1,157 @@
 import * as THREE from 'three';
 import { Rng, hashString } from '../core/rng';
 import { HAIR_COLORS, SKIN_TONES } from '../gen/face';
-import type { Seat, Site } from './arena';
+import { BENCH_Y, SEAT_Y, type Seat, type Site } from './arena';
+import type { Cast } from './body';
+import { FanBrain, moveSheet, type FanKit } from './fans';
+import type { Room } from './mood';
+import { inkOn } from './paint';
 
 /**
- * The people in the seats (5.20). Every fan is one instance of a small body that knows two poses, sitting and up
- * cheering, and the graphics card blends between them, so thousands can move at once.
+ * Fills the seats (5.20). Every fan is one instance of a body from fans.ts with his own size, skin, hair and clothes.
+ * Rows near the floor get the detailed bodies and the upper deck gets simple ones.
  */
 
-export interface CrowdUniforms { uTime: { value: number }; uHome: { value: number }; uAway: { value: number } }
-
-type V = [number, number, number];
-/** Which color a part wears: 0 shirt, 1 skin, 2 hair, 3 trousers, 4 shoes. */
-type Part = 0 | 1 | 2 | 3 | 4;
-
-class Body {
-  sit: number[] = []; stand: number[] = []; sitN: number[] = []; standN: number[] = []; info: number[] = []; index: number[] = [];
-  private sides: number;
-  constructor(sides: number) { this.sides = sides; }
-  private ring(c: V, axis: THREE.Vector3, rx: number, rz: number): { p: V[]; n: V[] } {
-    const up = Math.abs(axis.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
-    const x = new THREE.Vector3().crossVectors(up, axis).normalize(); if (x.x < 0) x.negate();
-    const z = new THREE.Vector3().crossVectors(axis, x).normalize();
-    const p: V[] = [], n: V[] = [];
-    for (let i = 0; i < this.sides; i++) { const a = (i / this.sides) * Math.PI * 2; const u = Math.cos(a), w = Math.sin(a); p.push([c[0] + x.x * u * rx + z.x * w * rz, c[1] + x.y * u * rx + z.y * w * rz, c[2] + x.z * u * rx + z.z * w * rz]); const q = new THREE.Vector3().addScaledVector(x, u / rx).addScaledVector(z, w / rz).normalize(); n.push([q.x, q.y, q.z]); }
-    return { p, n };
+const M = 3.2808;
+/** How often each body turns up: tee, crew, button, slim, ponytail, long. */
+const STUDENTS = [3, 1, 0.01, 3, 3, 2], ADULTS = [2, 2.4, 2, 1.6, 1.8, 2.4];
+const VERT = `
+  uniform sampler2D uMoves; uniform float uRows; uniform vec3 uMouth, uEye;
+  attribute vec4 aInfo, aPlay, aFan; attribute vec3 aShirt, aSkin, aHair, aLegs;
+  varying vec3 vWear, vRest; varying vec2 vUvF; varying vec4 vKind;
+  mat4 boneAt(float b, float row) {
+    float y = row / uRows; float x = b * 3.0; const float W = 1.0 / 84.0;
+    vec4 r0 = texture2D(uMoves, vec2((x + 0.5) * W, y)), r1 = texture2D(uMoves, vec2((x + 1.5) * W, y)), r2 = texture2D(uMoves, vec2((x + 2.5) * W, y));
+    return mat4(r0.x, r1.x, r2.x, 0.0, r0.y, r1.y, r2.y, 0.0, r0.z, r1.z, r2.z, 0.0, r0.w, r1.w, r2.w, 1.0);
   }
-  /** A tube through matching points in both poses. radius: [across, front to back] at each. hand: how much it joins a clap. */
-  tube(part: Part, sit: V[], stand: V[], radius: [number, number][], hand: number[] = []): this {
-    const base = this.sit.length / 3;
-    const axis = (c: V[], i: number) => new THREE.Vector3(...c[Math.min(c.length - 1, i + 1)]).sub(new THREE.Vector3(...c[Math.max(0, i - 1)])).normalize();
-    sit.forEach((c, i) => {
-      const a = this.ring(c, axis(sit, i), ...radius[i]), b = this.ring(stand[i], axis(stand, i), ...radius[i]);
-      for (let k = 0; k < this.sides; k++) { this.sit.push(...a.p[k]); this.stand.push(...b.p[k]); this.sitN.push(...a.n[k]); this.standN.push(...b.n[k]); this.info.push(part, hand[i] ?? 0); }
-    });
-    const S = this.sides;
-    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
-    for (let i = 0; i < sit.length - 1; i++) for (let k = 0; k < S; k++) {
-      const q = [base + i * S + k, base + i * S + ((k + 1) % S), base + (i + 1) * S + ((k + 1) % S), base + (i + 1) * S + k];
-      A.fromArray(this.sit, q[0] * 3); B.fromArray(this.sit, q[1] * 3); C.fromArray(this.sit, q[2] * 3); N.fromArray(this.sitN, q[0] * 3);
-      const out = B.sub(A).cross(C.sub(A)).dot(N) > 0;
-      if (out) this.index.push(q[0], q[1], q[2], q[0], q[2], q[3]); else this.index.push(q[2], q[1], q[0], q[3], q[2], q[0]);
-    }
-    return this;
-  }
-  geometry(): THREE.InstancedBufferGeometry {
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.sit, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.sitN, 3));
-    g.setAttribute('aStand', new THREE.Float32BufferAttribute(this.stand, 3)); g.setAttribute('aStandN', new THREE.Float32BufferAttribute(this.standN, 3));
-    g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.info, 2)); g.setIndex(this.index);
-    return g;
-  }
-}
-
-function fan(sides: number, fine: boolean, long: boolean): THREE.InstancedBufferGeometry {
-  const b = new Body(sides);
-  // Torso, from the lap to the collar.
-  const T: [number, number][] = [[0.48, 0.4], [0.5, 0.4], [0.53, 0.4], [0.62, 0.4], [0.5, 0.3], [0.2, 0.18]];
-  b.tube(0, [[0, 1.05, -0.45], [0, 1.45, -0.48], [0, 1.95, -0.5], [0, 2.5, -0.48], [0, 2.85, -0.46], [0, 2.98, -0.42]], [[0, 2.85, 0.05], [0, 3.25, 0.05], [0, 3.75, 0.05], [0, 4.3, 0.03], [0, 4.65, 0.03], [0, 4.78, 0.05]], T);
-  // Neck, face and hair.
-  const head = (y: number, z: number): V[] => ([[0, -0.52, -0.04], [0, -0.36, 0.03], [0, -0.24, 0.06], [0, 0, 0.03], [0, 0.24, 0], [0, 0.4, -0.02]] as V[]).map((p) => [p[0], p[1] + y, p[2] + z]);
-  const HR: [number, number][] = [[0.17, 0.18], [0.19, 0.24], [0.27, 0.33], [0.31, 0.38], [0.27, 0.33], [0.04, 0.05]];
-  b.tube(1, head(3.45, -0.36), head(5.25, 0.1), HR);
-  if (fine) b.tube(1, [[0, 3.47, 0.02], [0, 3.36, 0.08], [0, 3.32, 0.02]], [[0, 5.27, 0.48], [0, 5.16, 0.54], [0, 5.12, 0.48]], [[0.03, 0.03], [0.06, 0.06], [0.03, 0.03]]);
-  const hair = (y: number, z: number): V[] => ([[0, long ? -0.62 : -0.18, -0.2], [0, 0.02, -0.13], [0, 0.2, -0.05], [0, 0.36, -0.03], [0, 0.48, -0.04]] as V[]).map((p) => [p[0], p[1] + y, p[2] + z]);
-  b.tube(2, hair(3.45, -0.36), hair(5.25, 0.1), [[long ? 0.3 : 0.24, long ? 0.16 : 0.2], [0.34, 0.31], [0.345, 0.385], [0.25, 0.3], [0.03, 0.03]]);
-  for (const s of [-1, 1]) {
-    const L: [number, number][] = [[0.23, 0.23], [0.2, 0.2], [0.17, 0.17], [0.13, 0.13]];
-    b.tube(3, [[s * 0.24, 1.2, -0.4], [s * 0.3, 1.34, 0.3], [s * 0.33, 1.3, 0.78], [s * 0.32, 0.25, 0.72]], [[s * 0.24, 2.95, 0.05], [s * 0.26, 2.2, 0.08], [s * 0.27, 1.55, 0.1], [s * 0.28, 0.25, 0]], L);
-    b.tube(4, [[s * 0.32, 0.16, 0.6], [s * 0.33, 0.12, 0.95], [s * 0.34, 0.1, 1.15]], [[s * 0.28, 0.16, -0.12], [s * 0.29, 0.12, 0.25], [s * 0.3, 0.1, 0.45]], [[0.12, 0.14], [0.15, 0.11], [0.08, 0.06]]);
-    // Sleeve, forearm, hand.
-    b.tube(0, [[s * 0.52, 2.7, -0.47], [s * 0.68, 2.45, -0.45], [s * 0.76, 2.0, -0.32]], [[s * 0.52, 4.5, 0.03], [s * 0.74, 4.72, 0.1], [s * 0.9, 5.12, 0.18]], [[0.16, 0.17], [0.17, 0.17], [0.14, 0.14]], [0, 0, 0.3]);
-    b.tube(1, [[s * 0.76, 2.02, -0.33], [s * 0.75, 1.78, -0.2], [s * 0.5, 1.68, 0.25], [s * 0.34, 1.66, 0.45], [s * 0.26, 1.65, 0.56]], [[s * 0.9, 5.1, 0.18], [s * 0.96, 5.3, 0.22], [s * 0.84, 5.95, 0.3], [s * 0.8, 6.2, 0.32], [s * 0.79, 6.36, 0.33]], [[0.12, 0.12], [0.115, 0.115], [0.08, 0.08], [0.11, 0.07], [0.04, 0.03]], [0.3, 0.4, 0.9, 1, 1]);
-  }
-  return b.geometry();
-}
-
-const HEAD = `
-  uniform float uTime, uHome, uAway; attribute vec3 aStand, aStandN; attribute vec2 aPart; attribute vec3 aFan; attribute vec3 aShirt, aSkin, aHair, aLegs; varying vec3 vWear;
-  float fanUp() {
-    float amp = aFan.y > 1.5 ? uAway : uHome * (aFan.y > 0.5 ? 1.5 : 0.85);
-    float own = fract(aFan.x * 7.13);
-    // The student section stands all night.
-    return max(aFan.y > 0.5 && aFan.y < 1.5 ? 0.78 : 0.0, smoothstep(0.42, 0.8, amp + own * 0.42 - 0.14));
+  mat4 fanPose() {
+    mat4 a = boneAt(aInfo.x, aPlay.y) * aInfo.z; if (aInfo.z < 0.99) a += boneAt(aInfo.y, aPlay.y) * (1.0 - aInfo.z);
+    if (aPlay.z < 0.99) { mat4 b = boneAt(aInfo.x, aPlay.x) * aInfo.z; if (aInfo.z < 0.99) b += boneAt(aInfo.y, aPlay.x) * (1.0 - aInfo.z); a = b * (1.0 - aPlay.z) + a * aPlay.z; }
+    return a;
   }`;
+const FRAG = `
+  uniform sampler2D uPic, uPrint; uniform vec3 uMouth, uEye, uInkHome, uInkAway;
+  varying vec3 vWear, vRest; varying vec2 vUvF; varying vec4 vKind;`;
 
-export function buildCrowd(s: Site, seats: Seat[], uniforms: CrowdUniforms): void {
-  const { fill, colors, seed, quality, neutral } = s.setup;
-  const rng = new Rng(`crowd:${seed}`);
-  // Fill from the floor up, students first, the way real buildings do.
-  const full = seats.filter((q, i) => { const base = q.zone === 'student' ? fill + 0.28 : fill * 1.12 - (q.y / 60) * (1 - fill); return (hashString(`${seed}:${i}`) % 1000) / 1000 < base; });
-  const mat = new THREE.MeshLambertMaterial({ color: '#FFFFFF' });
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = `${HEAD}\n${sh.vertexShader}`
-      .replace('#include <beginnormal_vertex>', 'float up = fanUp(); vec3 objectNormal = normalize(mix(normal, aStandN, up));')
-      .replace('#include <begin_vertex>', `
-        float amp2 = aFan.y > 1.5 ? uAway : uHome;
-        vec3 transformed = mix(position, aStand, up);
-        float beat = uTime * (5.0 + fract(aFan.x * 3.7) * 2.5) + aFan.x * 40.0;
-        // Arms: up and pumping for some, clapping for the rest, still when it is quiet.
-        float claps = step(0.45, fract(aFan.x * 11.3));
-        float stir = smoothstep(0.16, 0.5, amp2 + fract(aFan.x * 5.1) * 0.12);
-        transformed.y -= up * claps * aPart.y * 1.5; transformed.z += up * claps * aPart.y * 0.55;
-        transformed.x *= 1.0 - claps * aPart.y * up * (0.55 + 0.4 * sin(beat * 2.0)) - (1.0 - up) * stir * aPart.y * (0.45 + 0.45 * sin(beat * 2.0));
-        transformed.y += (1.0 - up) * stir * aPart.y * 0.45 + (1.0 - claps) * up * aPart.y * 0.22 * sin(beat);
-        transformed.y += up * 0.4 * amp2 * abs(sin(beat)) * step(0.5, fract(aFan.x * 17.0));
-        transformed.x += 0.05 * sin(uTime * 0.9 + aFan.x * 50.0) * smoothstep(1.0, 3.0, transformed.y);
-        transformed.z += 0.04 * sin(uTime * 0.7 + aFan.x * 90.0) * smoothstep(1.0, 3.0, transformed.y);
-        vWear = aPart.x < 0.5 ? aShirt : aPart.x < 1.5 ? aSkin : aPart.x < 2.5 ? aHair : aPart.x < 3.5 ? aLegs : vec3(0.05);
-        // The body shades itself: laps and feet get less of the light from above.
-        vWear *= mix(0.42, 1.0, smoothstep(0.2, 2.6, transformed.y));`);
-    sh.fragmentShader = `varying vec3 vWear;\n${sh.fragmentShader}`.replace('#include <color_fragment>', 'diffuseColor.rgb *= vWear;');
-  };
-  s.bin.push(mat);
-  const plain = ['#DADCE0', '#23262E', '#59606C', '#7E3029', '#2F4A6E', '#40573F', '#B3A27F', '#101216', '#7B808A', '#4A3A30'];
-  const trousers = ['#1C2431', '#2C3E58', '#15171C', '#4B4337', '#6B6252', '#26303F'];
-  const c = new THREE.Color(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
-  const people = full.map((p) => {
-    const away = p.zone === 'away' || (neutral && p.x > 0);
-    const mine = away ? colors.away : colors.home;
-    const shirt = p.zone === 'student' ? (rng.chance(0.88) ? mine[0] : '#FFFFFF') : rng.chance(0.5) ? mine[rng.chance(0.78) ? 0 : 1] : rng.pick(plain);
-    const skin = rng.pick(SKIN_TONES);
-    const old = p.zone !== 'student' && rng.chance(0.3);
-    const size = rng.range(0.9, 1.04);
-    m.compose(new THREE.Vector3(p.x + rng.range(-0.12, 0.12), p.y, p.z), q.setFromAxisAngle(up, p.yaw + rng.range(-0.22, 0.22)), new THREE.Vector3(size * rng.range(0.92, 1.14), size, size));
-    return { near: Math.abs(p.x) < 62 && p.z > -52 && p.z < 45, long: rng.chance(0.36), mat: m.clone(), fan: [rng.next(), away ? 2 : p.zone === 'student' ? 1 : 0, 0], shirt: c.set(shirt).multiplyScalar(rng.range(0.45, 0.8)).toArray(), skin: c.set(skin).multiplyScalar(0.8).toArray(), hair: c.set(old ? rng.pick(['#9A9A9A', '#D0D0D0', '#6E6A66']) : rng.pick(HAIR_COLORS.slice(0, 6))).multiplyScalar(0.8).toArray(), legs: c.set(rng.pick(trousers)).toArray() };
-  });
-  for (const near of [true, false]) for (const long of [true, false]) {
-    const some = people.filter((p) => p.near === near && p.long === long);
-    if (!some.length) continue;
-    const g = fan(quality === 'low' ? 5 : near ? 9 : 6, near, long);
-    for (const [name, key] of [['aFan', 'fan'], ['aShirt', 'shirt'], ['aSkin', 'skin'], ['aHair', 'hair'], ['aLegs', 'legs']] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(some.flatMap((p) => p[key])), 3));
-    const o = new THREE.InstancedMesh(g, mat, some.length);
-    some.forEach((p, i) => o.setMatrixAt(i, p.mat));
-    o.frustumCulled = false;
-    s.scene.add(o);
+/** The word on the front of a fan's shirt: home on the left, visitors on the right. */
+function print(words: [string, string]): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "800 74px 'Barlow Condensed', sans-serif";
+  words.forEach((w, i) => { g.fillText(w, 128 + i * 256, 66, 236); });
+  return new THREE.CanvasTexture(c);
+}
+
+/** The average skin in each of the four skin pictures, so a fan can be tinted to any tone. */
+function skinBase(pic: THREE.Texture): THREE.Color[] {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 1; const g = c.getContext('2d', { willReadFrequently: true })!; const im = pic.image as HTMLImageElement; const q = im.width / 4;
+  return [0, 1, 2, 3].map((i) => { g.drawImage(im, (i + 0.25) * q, im.height - q * 0.5, 8, 8, i, 0, 1, 1); const d = g.getImageData(i, 0, 1, 1).data; return new THREE.Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, THREE.SRGBColorSpace); });
+}
+
+export class Crowd {
+  readonly count: number;
+  private brain: FanBrain;
+  private groups: { at: Uint32Array; play: THREE.InstancedBufferAttribute }[] = [];
+
+  constructor(s: Site, seats: Seat[], cast: Cast, kit: FanKit) {
+    const { fill, colors, kits, seed, quality, neutral, capacity } = s.setup;
+    const rng = new Rng(`crowd:${seed}`);
+    // Fill from the floor up, students first, the way real buildings do.
+    const full = seats.filter((q, i) => { const base = q.zone === 'student' ? fill + 0.28 : fill * 1.12 - (q.y / 60) * (1 - fill); return (hashString(`${seed}:${i}`) % 1000) / 1000 < base; });
+    this.count = full.length;
+    const prints = print([kits.home.word, kits.away.word]); s.bin.push(prints);
+    const bases = skinBase(kit.pic);
+    const ink = { home: new THREE.Color(inkOn(colors.home[0], colors.home[1])), away: new THREE.Color(inkOn(colors.away[0], colors.away[1])) };
+    const seatY = (capacity < 3500 ? BENCH_Y : SEAT_Y) / M;
+    const plain = ['#C9CCD2', '#23262E', '#59606C', '#7E3029', '#2F4A6E', '#40573F', '#A8977A', '#15171C', '#7B808A', '#4A3A30', '#D8D2C4', '#6B4A66'];
+    const trousers = ['#24344F', '#35496B', '#1B1D22', '#5A5140', '#7A705E', '#2B3546', '#1E2A40'];
+    const hues = HAIR_COLORS.slice(0, 6);
+    const c = new THREE.Color(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    const names = kit.bodies.map((b) => b.name);
+    const people = full.map((p) => {
+      const away = p.zone === 'away' || (neutral && p.x > 0);
+      const student = p.zone === 'student';
+      const mine = away ? colors.away : colors.home;
+      const body = names.indexOf(rng.weighted(names, student ? STUDENTS : ADULTS));
+      const b = kit.bodies[body];
+      const team = student ? rng.chance(0.93) : rng.chance(b.name === 'button' ? 0.25 : 0.62);
+      const second = team && !student && rng.chance(0.2);
+      const shirt = team ? mine[second ? 1 : 0] : rng.pick(plain);
+      const tone = rng.int(0, SKIN_TONES.length - 1), dark = tone >= 4;
+      const base = bases[(b.man ? 0 : 2) + (dark ? 1 : 0)];
+      const old = !student && rng.chance(b.name === 'button' ? 0.7 : b.man ? 0.22 : 0.08);
+      const size = rng.range(0.95, 1.05) * M;
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(p.x + rng.range(-0.1, 0.1), p.y, p.z), q.setFromAxisAngle(up, p.yaw + rng.range(-0.16, 0.16)), new THREE.Vector3(size * rng.range(0.96, 1.08), size, size));
+      c.set(SKIN_TONES[tone]); const skin = [c.r / base.r, c.g / base.g, c.b / base.b].map((v) => Math.min(1.6, v * (dark ? 1.25 : 0.74)));
+      const near = Math.abs(p.x) < 66 && p.z < 45 && p.y < 5.5, mid = p.y < 17;
+      const level = quality === 'low' ? (near ? 1 : 2) : near && quality === 'high' ? 0 : near || mid ? 1 : 2;
+      const wall = p.z < -34 ? 0 : p.z > 32 ? 1 : p.x < 0 ? 2 : 3;
+      return {
+        body, level, wall, m, zone: away ? ('away' as const) : p.zone, own: rng.next(),
+        fan: [team && !second ? (away ? 2 : 1) : 0, dark ? 1 : 0, b.cap && team ? 1 : 0, 0],
+        shirt: c.set(shirt).multiplyScalar(1.18).toArray(), skin, hair: c.set(old ? rng.pick(['#9A9A9A', '#C4C4C4', '#6E6A66']) : dark ? '#17120F' : rng.pick(hues)).multiplyScalar(1.7).toArray(), legs: c.set(rng.pick(trousers)).multiplyScalar(1.5).toArray(),
+      };
+    });
+    this.brain = new FanBrain(people.map((p) => p.zone), Float32Array.from(people, (p) => p.own), Uint8Array.from(people, (p) => (p.level === 2 ? 1 : 0)));
+
+    kit.bodies.forEach((body, bi) => {
+      const mine = people.map((p, i) => [p, i] as const).filter(([p]) => p.body === bi);
+      if (!mine.length) return;
+      const sheet = moveSheet(cast, body, seatY); s.bin.push(sheet);
+      const mat = new THREE.MeshLambertMaterial({ color: '#FFFFFF', side: THREE.DoubleSide });
+      const uniforms = { uMoves: { value: sheet }, uRows: { value: sheet.image.height }, uMouth: { value: body.mouth }, uEye: { value: body.eye }, uPic: { value: kit.pic }, uPrint: { value: prints }, uInkHome: { value: ink.home }, uInkAway: { value: ink.away } };
+      mat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, uniforms);
+        sh.vertexShader = `${VERT}\n${sh.vertexShader}`
+          .replace('#include <beginnormal_vertex>', 'mat4 fp = fanPose(); vec3 objectNormal = normalize(mat3(fp) * normal);')
+          .replace('#include <begin_vertex>', `
+            vec3 transformed = (fp * vec4(position, 1.0)).xyz;
+            float part = aInfo.w; vRest = position; vUvF = uv; vKind = vec4(part, aFan.x, aPlay.w, aFan.z);
+            if (part > 0.5 && part < 1.5) vUvF.x += aFan.y * 0.25;
+            vWear = part < 0.5 ? aShirt : part < 1.5 ? aSkin : part < 2.5 ? aHair : part < 3.5 ? aLegs : part < 4.5 ? vec3(0.32) : part < 5.5 ? vec3(0.05) : aFan.z > 0.5 ? aShirt * 0.8 : aLegs;
+            // The body shades itself: laps and feet get less of the light from above.
+            vWear *= mix(0.4, 1.0, smoothstep(0.1, 0.85, transformed.y));`);
+        sh.fragmentShader = `${FRAG}\n${sh.fragmentShader}`.replace('#include <color_fragment>', `
+          float part = vKind.x;
+          vec3 wear = vWear;
+          if (part < 3.5) {
+            vec3 pic = texture2D(uPic, vUvF).rgb;
+            if (part > 1.5 && part < 2.5 && texture2D(uPic, vUvF + vec2(0.0, 0.25)).r < 0.4) discard;
+            wear *= pic;
+          }
+          if (part < 0.5 && vKind.y > 0.5 && vRest.z > 0.0) {
+            vec2 at = vec2(vRest.x / 0.30 + 0.5, (vRest.y - (uMouth.y - 0.365)) / 0.105);
+            if (at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0) wear = mix(wear, (vKind.y > 1.5 ? uInkAway : uInkHome) * 0.75, textureLod(uPrint, vec2((at.x + (vKind.y > 1.5 ? 1.0 : 0.0)) * 0.5, at.y), 0.0).r);
+          }
+          if (part > 0.5 && part < 1.5 && vRest.z > uMouth.z - 0.05) {
+            // Eyebrows, and a mouth that opens to yell.
+            vec2 e = vec2(abs(vRest.x) - uEye.x, vRest.y - uEye.y - 0.021 + abs(abs(vRest.x) - uEye.x) * 0.14);
+            wear *= 1.0 - 0.6 * smoothstep(1.0, 0.6, length(e / vec2(0.021, 0.0045)));
+            vec2 q = vec2(vRest.x, vRest.y - uMouth.y + 0.008 * vKind.z) / vec2(0.021, 0.003 + 0.017 * vKind.z);
+            wear = mix(wear, vec3(0.05, 0.012, 0.012), smoothstep(1.1, 0.85, length(q)) * smoothstep(0.1, 0.35, vKind.z));
+          }
+          diffuseColor.rgb *= wear;`);
+      };
+      s.bin.push(mat);
+      for (const level of [0, 1, 2]) for (const wall of [0, 1, 2, 3]) {
+        const some = mine.filter(([p]) => p.level === level && p.wall === wall);
+        if (!some.length) continue;
+        const from = body.levels[level]; const g = new THREE.InstancedBufferGeometry(); g.index = from.index; for (const k of Object.keys(from.attributes)) g.setAttribute(k, from.attributes[k]);
+        for (const [name, key, n] of [['aFan', 'fan', 4], ['aShirt', 'shirt', 3], ['aSkin', 'skin', 3], ['aHair', 'hair', 3], ['aLegs', 'legs', 3]] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(some.flatMap(([p]) => p[key])), n));
+        const play = new THREE.InstancedBufferAttribute(new Float32Array(some.length * 4), 4); play.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPlay', play);
+        const o = new THREE.InstancedMesh(g, mat, some.length);
+        const box = new THREE.Box3(); const v = new THREE.Vector3();
+        some.forEach(([p], i) => { o.setMatrixAt(i, p.m); box.expandByPoint(v.setFromMatrixPosition(p.m)); });
+        o.boundingSphere = box.expandByScalar(7).getBoundingSphere(new THREE.Sphere());
+        s.scene.add(o); s.bin.push(g);
+        this.groups.push({ at: Uint32Array.from(some, ([, i]) => i), play });
+      }
+    });
+  }
+
+  /** Move everyone. t is script time, wall is real time. */
+  step(room: Room, t: number, dt: number, wall: number): void {
+    this.brain.step(room, t, dt, wall);
+    const from = this.brain.play;
+    for (const g of this.groups) { const to = g.play.array as Float32Array; for (let i = 0; i < g.at.length; i++) { const a = g.at[i] * 4; to[i * 4] = from[a]; to[i * 4 + 1] = from[a + 1]; to[i * 4 + 2] = from[a + 2]; to[i * 4 + 3] = from[a + 3]; } g.play.needsUpdate = true; }
   }
 }

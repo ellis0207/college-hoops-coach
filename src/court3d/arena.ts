@@ -8,6 +8,8 @@ import { BENCH_Z, RIM_X, RIM_Y, benchSpot } from './script';
 /** The building: floor, hoops, seating bowl, roof, lights, boards and banners (5.16, 5.20). People live elsewhere. */
 
 export interface Site { scene: THREE.Scene; setup: SceneSetup; shadows: boolean; env: THREE.Texture; bin: { dispose: () => void }[] }
+/** The tops of the chairs in an arena and the bleachers in a gym, in feet above the step. */
+export const SEAT_Y = 1.36, BENCH_Y = 1.1;
 export interface Seat { x: number; y: number; z: number; yaw: number; zone: 'home' | 'away' | 'student' }
 
 export const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -277,7 +279,7 @@ function ribbon(s: Site, y: number, out: number): THREE.Object3D {
 
 function buildChairs(s: Site, seats: Seat[], small: boolean): void {
   // A gym has benches: the step is the seat, so there is nothing to add but a board.
-  const g = small ? new Pile().box(2.06, 0.12, 0.9, 0, 0.95, -0.35).geometry() : new Pile().box(1.75, 1.5, 0.16, 0, 1.75, -0.95).box(1.75, 0.18, 1.35, 0, 1.02, -0.2).box(0.12, 0.7, 1, 0.93, 1.25, -0.4).geometry();
+  const g = small ? new Pile().box(2.06, 0.12, 0.9, 0, BENCH_Y - 0.06, -0.35).geometry() : new Pile().box(1.75, 1.5, 0.16, 0, 1.98, -0.95).box(1.75, 0.18, 1.35, 0, SEAT_Y - 0.09, -0.2).box(0.12, 0.8, 1, 0.93, 1.4, -0.4).geometry();
   const m = std({ color: small ? '#C39A62' : shade(s.setup.colors.home[0], -0.45), roughness: 0.62 });
   const o = new THREE.InstancedMesh(g, m, seats.length);
   const mat = new THREE.Matrix4();

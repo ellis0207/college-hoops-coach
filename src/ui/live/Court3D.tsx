@@ -6,7 +6,9 @@ import { sceneSetup } from '../../court3d/setup';
 import { loadCast, type Cast } from '../../court3d/body';
 import { CourtScene, type Shot } from '../../court3d/scene';
 import { buildScript, clockAt, shownAt, type Carry, type Script } from '../../court3d/script';
-import { ArenaSound, restingNoise } from '../../court3d/sound';
+import { ArenaSound } from '../../court3d/sound';
+import { loadFans, type FanKit } from '../../court3d/fans';
+import { planCrowd, readRoom, restingNoise, type CrowdPlan } from '../../court3d/mood';
 import { usePrefs } from '../prefs';
 import { useGame } from '../store';
 
@@ -16,7 +18,7 @@ import { useGame } from '../store';
  */
 
 export interface Shown { n: number; clock: number }
-interface Clip { s: Script; from: number; to: number; label: string }
+interface Clip { s: Script; plan: CrowdPlan; from: number; to: number; label: string }
 
 export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
   v: LiveView; rate: number; playing: boolean;
@@ -36,7 +38,7 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
 
   useEffect(() => {
     const box = host.current!;
-    const begin = (cast: Cast): (() => void) => {
+    const begin = (cast: Cast, fans: FanKit): (() => void) => {
     const w = world!;
     const first = now.current.v;
     const setup = sceneSetup(w, first, live!.gameId, quality);
@@ -45,7 +47,7 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
     el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'The game in 3D');
     box.prepend(el);
     let scene: CourtScene;
-    try { scene = new CourtScene(el, cast, setup); } catch (e) { el.remove(); now.current.onFail(e instanceof Error ? e.message : String(e)); return () => {}; }
+    try { scene = new CourtScene(el, cast, fans, setup); } catch (e) { el.remove(); now.current.onFail(e instanceof Error ? e.message : String(e)); return () => {}; }
     setReady(true);
     const sound = new ArenaSound();
     const size = () => scene.setSize(box.clientWidth, box.clientHeight);
@@ -54,10 +56,12 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
     const hs = w.schools[first.home.id];
     const as = w.schools[first.away.id];
     const g = live!.gameId !== null ? gameById(w.seasonState!, live!.gameId) : undefined;
-    const crowd = { fill: setup.fill, size: setup.capacity, rivalry: rivalHeat(w, first.home.id, first.away.id) >= 55, big: !!g && ['ncaa', 'conf-tourney', 'nit', 'level-champ'].includes(g.kind) };
-    sound.fill = setup.fill;
+    const crowd = { fill: setup.fill, size: setup.capacity, rivalry: rivalHeat(w, first.home.id, first.away.id) >= 55, big: !!g && ['ncaa', 'conf-tourney', 'nit', 'level-champ'].includes(g.kind), neutral: setup.neutral };
+    sound.fill = setup.fill; sound.size = crowd.size; sound.neutral = !!crowd.neutral;
     const wake = () => { const p = usePrefs.getState(); if (p.sound && now.current.playing) sound.start(p.volume); };
     window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);
+    // The click that opened the game counts, so the crowd is there from the tip.
+    if (navigator.userActivation?.hasBeenActive) wake();
 
     const carry: Carry = { pos: {}, holder: null };
     // Coming back to the page in the middle of a game picks up from where it is.
@@ -65,6 +69,9 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
     let prev: LiveView | null = null;
     let cur = first;
     let script = buildScript(null, first, carry, { rate: Math.max(1, now.current.rate), seed: live!.seed, from });
+    /** The crowd's part in the script, from the score it starts at. */
+    const planOf = (before: LiveView | null, played?: { plan: CrowdPlan; dur: number }) => { const p = from > 0 ? cur.plays[from - 1] : null; return planCrowd(script, { period: script.period, clock: script.clock[0]?.c ?? 1200, home: p?.home ?? 0, away: p?.away ?? 0, homeRun: before?.home.run ?? 0, awayRun: before?.away.run ?? 0 }, crowd, `${live!.seed}`, played); };
+    let plan = planOf(null);
     let total = first.plays.length;
     let t = 0;
     let finished = false;
@@ -82,7 +89,9 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
       const jump = next.plays.length - total > 18;
       from = jump ? next.plays.length : total;
       if (jump) carry.pos = {};
+      const played = jump ? undefined : { plan, dur: script.dur };
       script = buildScript(jump ? null : prev, next, carry, { rate: Math.max(1, now.current.rate), seed: live!.seed, from });
+      plan = planOf(jump ? null : prev, played);
       total = next.plays.length;
       t = 0; finished = false; replay = null; setReplaying(null);
     };
@@ -106,8 +115,8 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
           t = script.dur; finished = true;
           const c = script.replay;
           const end = script.marks.filter((m) => ['made', 'three', 'dunk', 'miss', 'block'].includes(m.kind)).pop();
-          if (c) last = { s: script, from: c.from, to: c.to, label: c.label };
-          else if (end) last = { s: script, from: Math.max(0, end.t - 2.2), to: Math.min(script.dur, end.t + 0.8), label: 'The last play' };
+          if (c) last = { s: script, plan, from: c.from, to: c.to, label: c.label };
+          else if (end) last = { s: script, plan, from: Math.max(0, end.t - 2.2), to: Math.min(script.dur, end.t + 0.8), label: 'The last play' };
           if (c && last && p.replays && n.rate <= 4) roll(last); else n.onDone(cur);
         }
       }
@@ -126,18 +135,18 @@ export default function Court3D({ v, rate, playing, onShown, onDone, onFail }: {
       let shot: Shot = { camera: p.camera, mine: live!.ctl?.side };
       if (replay) shot = { camera: 'replay' };
       else if (p.coachCuts && n.rate <= 4) { const m = script.marks.find((x) => (x.kind === 'bark' || x.kind === 'tech') && t >= x.t + 0.1 && t < x.t + 1.7); if (m) shot = { camera: 'cut-coach', side: m.side ?? 'home' }; }
-      scene.frame(replay ? replay.s : script, replay ? replay.t : t, replay ? dt * 0.42 : dt, wall, base, shot);
+      scene.frame(replay ? replay.s : script, replay ? replay.t : t, replay ? dt * 0.42 : dt, wall, readRoom(replay ? replay.plan : plan, replay ? replay.t : t, base, crowd.neutral), shot);
 
       const quiet = !p.sound || !n.playing;
       if (quiet !== hushed) { hushed = quiet; if (quiet) sound.hush(); else sound.wake(); }
-      if (!quiet && !replay) { sound.setVolume(p.volume); sound.update(script, t, scene.excitement(script.marks, t, base), period >= 2 && clock < 240 && Math.abs(hp - ap) < 9); }
+      if (!quiet && !replay) { sound.setVolume(p.volume); sound.update(script, plan, t, readRoom(plan, t, base, crowd.neutral)); }
     };
     raf = requestAnimationFrame((ts) => { stamp = ts; loop(ts); });
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); sound.stop(); scene.dispose(); el.remove(); engine.current = null; };
     };
     let stop = () => {};
     let gone = false;
-    loadCast().then((cast) => { if (!gone) stop = begin(cast); }).catch((e) => { if (!gone) now.current.onFail(e instanceof Error ? e.message : String(e)); });
+    Promise.all([loadCast(), loadFans()]).then(([cast, fans]) => { if (!gone) stop = begin(cast, fans); }).catch((e) => { if (!gone) now.current.onFail(e instanceof Error ? e.message : String(e)); });
     return () => { gone = true; stop(); };
     // Rebuilt only for a new game or a new quality setting; everything else is read through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps

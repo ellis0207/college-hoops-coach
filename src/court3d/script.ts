@@ -31,8 +31,14 @@ export type BallSeg =
   | { t0: number; t1: number; kind: 'hold' | 'dribble'; id: string }
   | { t0: number; t1: number; kind: 'fly'; from: string | P3; to: string | P3; arc: number }
   | { t0: number; t1: number; kind: 'drop'; from: P3; to: P3 };
-export type MarkKind = 'made' | 'dunk' | 'three' | 'miss' | 'block' | 'steal' | 'turnover' | 'whistle' | 'buzzer' | 'horn' | 'tech' | 'bark' | 'timeout' | 'final' | 'tip' | 'injury';
-export interface Mark { t: number; kind: MarkKind; side: SideKey | null; big?: boolean; who?: string }
+export type MarkKind = 'made' | 'dunk' | 'three' | 'miss' | 'block' | 'steal' | 'turnover' | 'whistle' | 'buzzer' | 'horn' | 'tech' | 'bark' | 'timeout' | 'final' | 'tip' | 'injury' | 'shot' | 'foul';
+export interface Mark {
+  t: number; kind: MarkKind; side: SideKey | null; big?: boolean; who?: string;
+  /** The score and clock once this play is known, and the kind of shot. The crowd reads these. */
+  home?: number; away?: number; clock?: number; shot?: PlayEvent['shot'];
+  /** A miss that touched nothing. */
+  air?: boolean;
+}
 export interface Script {
   dur: number;
   period: number;
@@ -300,6 +306,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
     clock.push({ t, c: cNow });
     const show = (when: number) => reveals.push({ t: when, n: o.from + i + 1 });
     const crunch = e.period >= 2 && e.clock <= 90 && Math.abs(e.home - e.away) <= 5;
+    const had = marks.length;
 
     if (e.kind === 'tip' && e.who && e.other) {
       go(e.who, { x: e.who < e.other ? -1 : 1, z: 0 }, t, t + 0.02, 1e6);
@@ -323,7 +330,10 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
       if (guard && !isZone((off === 'home' ? v.away : v.home).defense)) act(guard, 'block', t - 0.15, t + 0.45);
       const d = dist(at[id], r);
       const made = e.kind === 'made';
-      const lip: P3 = made ? r : { x: r.x + rng.range(-0.6, 0.6), y: RIM_Y + 0.4, z: rng.range(-0.7, 0.7) };
+      marks.push({ t, kind: 'shot', side: s, who: id });
+      // Now and then a missed three misses everything. Its own dice, so nothing else in the script moves.
+      const air = !made && e.shot === 'three' && next?.kind === 'dreb' && rng.fork(`air:${i}`).chance(0.07);
+      const lip: P3 = made ? r : air ? { x: r.x - dir * 1.5, y: RIM_Y - 1.2, z: at[id].z > 0 ? -0.9 : 0.9 } : { x: r.x + rng.range(-0.6, 0.6), y: RIM_Y + 0.4, z: rng.range(-0.7, 0.7) };
       if (a === 'dunk') fly(made ? { ...r, y: RIM_Y + 0.35 } : lip, 0.12, 0, id);
       else fly(lip, a === 'layup' ? 0.42 : 0.62 + d * 0.021, a === 'layup' ? 1.6 : 3.2 + d * 0.13, id);
       t = ballT;
@@ -334,7 +344,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
         ballT = t + 0.62; holder = null;
         if (a === 'dunk' || crunch) act(id, 'cheer', t + 0.6, t + 1.7);
         highlight((a === 'dunk' ? 3 : 0) + (/deep/.test(e.text) ? 2 : 0) + (crunch ? 2 : 0) + (threes && rng.chance(0.2) ? 2 : 0), e, from - 2.2, t + 0.9, a === 'dunk' ? 'The dunk' : threes ? 'From downtown' : 'The big bucket');
-      } else marks.push({ t, kind: 'miss', side: s });
+      } else marks.push({ t, kind: 'miss', side: s, air });
       show(t + (made ? 0.05 : 0));
       if (made) t += next && (next.kind === 'foul') ? 0.4 : 0.75;
     } else if (e.kind === 'block') {
@@ -413,7 +423,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
     } else if (e.kind === 'foul') {
       const techy = /echnical/.test(e.text);
       marks.push({ t, kind: 'whistle', side: null });
-      if (techy) marks.push({ t: t + 0.1, kind: 'tech', side: s, big: true });
+      marks.push(techy ? { t: t + 0.1, kind: 'tech', side: s, big: true } : { t: t + 0.05, kind: 'foul', side: s });
       show(t + 0.1);
       if (e.who) act(e.who, 'hands-up', t + 0.1, t + 1.1);
       if (next && (next.kind === 'ft-made' || next.kind === 'ft-miss') && next.who) { off = players.get(next.who)!.side; dir = attackDir(off, period); }
@@ -431,6 +441,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
       holder = id;
       const wait = 0.9 * clamp(dead * 1.4, 0.35, 1);
       hold(t + wait, false);
+      marks.push({ t: t + 0.05, kind: 'shot', side: s, who: id });
       act(id, 'freethrow', t + wait - RELEASE.freethrow, t + wait + 0.8);
       const made = e.kind === 'ft-made';
       const r = rim();
@@ -481,6 +492,7 @@ export function buildScript(prev: LiveView | null, v: LiveView, carry: Carry, o:
       if (e.kind === 'tip') { marks.push({ t, kind: 'horn', side: null }); }
       show(t);
     }
+    for (let j = had; j < marks.length; j++) Object.assign(marks[j], { home: e.home, away: e.away, clock: e.clock, shot: e.shot });
     clock.push({ t, c: cNow });
   });
   // Time that ran off without a play, and anyone who came in without a line in the play-by-play.
